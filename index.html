@@ -80,7 +80,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   opacity:.72;transition:.2s}
 #introSkip:hover{opacity:1;border-color:rgba(255,207,130,.5);color:#ffdca6}
 
-/* 本地演示账号（localStorage） */
+/* 本地账号（localStorage） */
 #authModal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
   background:rgba(3,6,12,.72);backdrop-filter:blur(8px)}
 #authModal.show{display:flex}
@@ -201,7 +201,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     <p>八大行星 · 一颗恒星 · 一次完整的漫游</p>
   </div>
   <div class="actions">
-    <button class="gbtn" id="authBtn" title="本地演示账号">登录 / 注册</button>
+    <button class="gbtn" id="authBtn" title="登录 / 注册">登录 / 注册</button>
     <button class="gbtn pulse" id="bgmBtn" title="开启 / 关闭背景音乐">♪ 开启音乐</button>
     <a class="gbtn gold" href="solar-system.html">进入 3D 总览 →</a>
   </div>
@@ -234,10 +234,9 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 </div>
 
 <div id="authModal" aria-hidden="true">
-  <div class="authCard" role="dialog" aria-label="本地演示账号">
+  <div class="authCard" role="dialog" aria-label="登录或注册">
     <button class="authClose" id="authClose" type="button">×</button>
-    <h3>本地演示账号</h3>
-    <p class="hint">账号只保存在当前浏览器的 localStorage，不上传服务器，也不能跨设备同步。</p>
+    <p class="hint">账号只保存在当前浏览器，不上传服务器，也不能跨设备同步。</p>
     <div id="authForm">
       <div class="authTabs">
         <button type="button" class="on" data-mode="login">登录</button>
@@ -1063,7 +1062,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
       document.getElementById('authAccountName').textContent = '当前本地账号：' + u;
     } else {
       btn.textContent = '登录 / 注册';
-      btn.title = '本地演示账号';
+      btn.title = '登录 / 注册';
       form.style.display = 'block';
       account.style.display = 'none';
     }
