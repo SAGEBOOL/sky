@@ -61,6 +61,48 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   transition:opacity .7s ease;opacity:1}
 #fade.out{opacity:0}
 
+/* 引导动画：深空 → 银河系 → 太阳系 */
+#intro{position:fixed;inset:0;z-index:60;background:#03050a;overflow:hidden;
+  opacity:1;transition:opacity .9s cubic-bezier(.4,0,.2,1)}
+#intro.done{opacity:0;pointer-events:none}
+#intro .shot{position:absolute;inset:0;opacity:0;will-change:transform,opacity;
+  transform:scale(1.02);backface-visibility:hidden}
+#intro .shot img{width:100%;height:100%;object-fit:cover;display:block;
+  transform:translateZ(0)}
+#intro .shot::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 48%,transparent 38%,rgba(3,5,10,.62) 100%)}
+#intro .cap{position:absolute;left:0;right:0;bottom:11vh;z-index:2;text-align:center;
+  font-size:clamp(12px,1.5vw,17px);letter-spacing:.42em;color:#e8f0ff;
+  text-shadow:0 2px 24px rgba(0,0,0,.9);opacity:0;will-change:opacity,transform;
+  transform:translateY(10px)}
+#intro .cap small{display:block;margin-top:10px;font-size:9px;letter-spacing:.28em;color:#8fa2c4}
+#introSkip{position:absolute;right:22px;bottom:22px;z-index:5;padding:7px 14px;
+  border-radius:9px;border:1px solid rgba(180,205,255,.24);background:rgba(8,13,24,.5);
+  color:#b8c9e6;font-size:11px;letter-spacing:.1em;cursor:pointer;backdrop-filter:blur(8px);
+  opacity:.72;transition:.2s}
+#introSkip:hover{opacity:1;border-color:rgba(255,207,130,.5);color:#ffdca6}
+#intro.ready .s1{animation:iS1 3.6s cubic-bezier(.25,.6,.2,1) both}
+#intro.ready .s2{animation:iS2 3.4s cubic-bezier(.4,0,.2,1) 3.3s both}
+#intro.ready .s3{animation:iS3 3.4s cubic-bezier(.4,0,.2,1) 6.4s both}
+#intro.ready .s4{animation:iS4 3.6s cubic-bezier(.2,.7,.2,1) 9.5s both}
+#intro.ready .s1 .cap{animation:iCap 3.6s ease 0s both}
+#intro.ready .s2 .cap{animation:iCap 3.4s ease 3.3s both}
+#intro.ready .s3 .cap{animation:iCap 3.4s ease 6.4s both}
+#intro.ready .s4 .cap{animation:iCapOut 3.6s ease 9.5s both}
+@keyframes iS1{0%{opacity:0;transform:scale(1.24)}12%{opacity:1}78%{opacity:1;transform:scale(1.02)}100%{opacity:0;transform:scale(1)}}
+@keyframes iS2{0%{opacity:0;transform:scale(1.02)}12%{opacity:1}78%{opacity:1;transform:scale(1.28)}100%{opacity:0;transform:scale(1.34)}}
+@keyframes iS3{0%{opacity:0;transform:scale(1.34)}14%{opacity:1}76%{opacity:1;transform:scale(1.06)}100%{opacity:0;transform:scale(1)}}
+@keyframes iS4{0%{opacity:0;transform:scale(1.18)}16%{opacity:1}100%{opacity:1;transform:scale(1)}}
+@keyframes iCap{0%{opacity:0;transform:translateY(12px)}18%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes iCapOut{0%{opacity:0;transform:translateY(12px)}18%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+@media (max-width:760px){
+  #intro .cap{bottom:16vh;letter-spacing:.28em}
+  #introSkip{right:14px;bottom:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  #intro{display:none}
+}
+
 /* 酷蛙引导形象 */
 #mascot{position:fixed;left:2.6vw;bottom:6.5vh;z-index:9;width:min(17vw,222px);
   cursor:pointer;animation:mfloat 6s ease-in-out infinite;will-change:transform}
@@ -124,6 +166,15 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 </style>
 </head>
 <body>
+
+<div id="intro" aria-label="宇宙引导动画">
+  <div class="shot s1"><img src="assets/scenes/极遥远_浩瀚空旷的深空场景_接近全黑的宇宙背景_无数细小冷色_2026-12-04T07-09-56.png" alt="浩瀚宇宙"><div class="cap">浩瀚宇宙<small>从遥远深空出发</small></div></div>
+  <div class="shot s2"><img src="assets/scenes/从深空推进到银河系_宏大壮丽的螺旋星系正面与侧面交叠视角_明_2026-12-04T07-10-24.png" alt="推进银河系"><div class="cap">银河系<small>穿越星际尘埃</small></div></div>
+  <div class="shot s3"><img src="assets/scenes/单一一个银河系_从倾斜角度俯瞰的巨大螺旋星系_明亮银白色星系_2026-12-04T07-11-35.png" alt="银河系"><div class="cap">旋臂之间<small>寻找一颗普通的恒星</small></div></div>
+  <div class="shot s4"><img src="assets/scenes/太阳系全景_中心太阳散发温暖金色光芒_八大行星沿优雅轨道线分_2026-12-04T07-10-49.png" alt="太阳系"><div class="cap">太阳系<small>八大行星 · 一颗恒星</small></div></div>
+  <button id="introSkip" type="button">跳过引导</button>
+</div>
+
 <canvas id="stars"></canvas>
 <svg id="system" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet" aria-label="太阳系天体导航">
   <defs id="defs"></defs>
@@ -745,6 +796,46 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     .catch(() => read('/get/sky.mydsart.work/views')
       .then(d => { el.textContent = fmt(d.value); })
       .catch(() => { el.textContent = fmt(19000); }));
+})();
+</script>
+
+<script>
+// 引导动画：深空 → 银河系 → 太阳系（图片预解码后再播放，避免首帧卡顿）
+(function () {
+  const intro = document.getElementById('intro');
+  if (!intro) return;
+  const KEY = 'sky_intro_done';
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let finished = false;
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+    intro.classList.add('done');
+    setTimeout(() => intro.remove(), 1000);
+  }
+
+  if (reduce || (function () { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } })()) {
+    intro.remove();
+    return;
+  }
+
+  document.getElementById('introSkip').addEventListener('click', finish);
+
+  const urls = Array.from(intro.querySelectorAll('img')).map(img => img.src);
+  const preload = Promise.all(urls.map(src => new Promise(resolve => {
+    const im = new Image();
+    im.onload = im.onerror = () => resolve();
+    im.src = src;
+  })));
+  const timeout = new Promise(resolve => setTimeout(resolve, 2500));
+
+  Promise.race([preload, timeout]).then(() => {
+    if (finished) return;
+    intro.classList.add('ready');
+    setTimeout(finish, 13200);
+  });
 })();
 </script>
 </body>
