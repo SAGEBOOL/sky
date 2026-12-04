@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>太阳系 · 3D 互动教学</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffcf7a'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%237db1ff' stroke-opacity='.6'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:radial-gradient(1200px 900px at 50% 44%,#16243f 0%,#0a1122 46%,#05080f 100%);
+  color:#e9f0ff;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,BlinkMacSystemFont,sans-serif;
+  -webkit-font-smoothing:antialiased;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#system{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
+.body{cursor:pointer}
+.body .core{transition:transform .22s cubic-bezier(.2,.7,.3,1);transform-box:fill-box;transform-origin:center}
+.body:hover .core,.body.on .core{transform:scale(1.3)}
+.body .halo{transition:opacity .25s}
+.body:hover .halo,.body.on .halo{opacity:1}
+.body .label{transition:opacity .25s}
+.body:hover .label,.body.on .label{opacity:1}
+.body .orbit-hl{transition:opacity .25s}
+.body:hover .orbit-hl,.body.on .orbit-hl{opacity:.55}
+.ring{transform-box:fill-box;transform-origin:center;pointer-events:none}
+
+header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;
+  align-items:flex-start;padding:22px 28px;pointer-events:none}
+.brand{pointer-events:auto;min-width:0}
+.brand h1{margin:0;font-size:21px;font-weight:600;letter-spacing:.09em;line-height:1.2;white-space:nowrap}
+.brand h1 b{color:#ffcf82;font-weight:600}
+.brand p{margin:7px 0 0;font-size:10.5px;letter-spacing:.2em;color:#8fa2c4}
+.actions{display:flex;gap:9px;pointer-events:auto;flex-shrink:0}
+.gbtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:11px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(150,180,255,.18);color:#dfe8ff;font-size:12.5px;
+  cursor:pointer;transition:.18s;backdrop-filter:blur(10px);text-decoration:none;white-space:nowrap}
+.gbtn:hover{background:rgba(255,255,255,.12);border-color:rgba(180,205,255,.4)}
+.gbtn.gold{background:linear-gradient(180deg,rgba(255,207,130,.22),rgba(255,207,130,.10));
+  border-color:rgba(255,207,130,.38);color:#ffdca6}
+.gbtn.gold:hover{background:linear-gradient(180deg,rgba(255,207,130,.32),rgba(255,207,130,.16))}
+.gbtn.on{background:linear-gradient(180deg,rgba(125,177,255,.22),rgba(125,177,255,.10));
+  border-color:rgba(125,177,255,.42);color:#cfe1ff}
+@keyframes bpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,207,130,.28)}
+  50%{box-shadow:0 0 0 6px rgba(255,207,130,0)}}
+.gbtn.pulse{animation:bpulse 2.6s ease-in-out infinite}
+#bgmBtn{border-color:rgba(255,207,130,.32);color:#ffdca6}
+
+footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;
+  align-items:center;flex-direction:column;gap:7px;padding:16px 22px 20px;pointer-events:none}
+.dataline{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;
+  font-size:11px;letter-spacing:.05em;color:#a9bcda;text-align:center}
+.dataline b{color:#dce7fa;font-weight:500}
+.dataline i{width:3px;height:3px;border-radius:50%;background:rgba(150,180,255,.42);display:block;flex:0 0 3px}
+.srcline{font-size:9.5px;letter-spacing:.055em;color:#7d92b5;text-align:center;line-height:1.5;padding:0 10px}
+.srcline b{color:#9fb3d2;font-weight:500}
+
+#fade{position:fixed;inset:0;background:#05080f;z-index:50;pointer-events:none;
+  transition:opacity .7s ease;opacity:1}
+#fade.out{opacity:0}
+
+/* 酷蛙引导形象 */
+#mascot{position:fixed;left:2.6vw;bottom:6.5vh;z-index:9;width:min(17vw,222px);
+  cursor:pointer;animation:mfloat 6s ease-in-out infinite;will-change:transform}
+#mascot img{width:100%;display:block;pointer-events:none;
+  filter:drop-shadow(0 20px 44px rgba(0,0,0,.6))}
+#mascot:hover{animation-play-state:paused}
+#mascot:hover img{filter:drop-shadow(0 20px 44px rgba(0,0,0,.6)) drop-shadow(0 0 26px rgba(150,110,255,.4))}
+#mascot .bubble{position:absolute;left:calc(100% - 8px);top:16%;
+  background:rgba(10,16,29,.88);border:1px solid rgba(255,207,130,.32);
+  border-radius:11px;padding:7px 11px;font-size:11.5px;line-height:1.5;color:#ffdca6;
+  white-space:nowrap;opacity:0;transform:translateX(-7px);transition:.26s;
+  pointer-events:none;backdrop-filter:blur(8px);letter-spacing:.03em}
+#mascot:hover .bubble{opacity:1;transform:translateX(0)}
+#mascot.tips-open .bubble{opacity:0}
+
+/* 点击酷蛙出现的操作说明 */
+#tips{position:fixed;left:clamp(190px,21vw,280px);bottom:12vh;z-index:12;width:238px;
+  padding:14px 16px 12px;border-radius:14px;background:rgba(9,15,28,.93);
+  border:1px solid rgba(255,207,130,.34);
+  box-shadow:0 18px 52px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);
+  backdrop-filter:blur(14px);opacity:0;transform:translateY(8px) scale(.97);
+  transition:opacity .24s,transform .24s;pointer-events:none}
+#tips.show{opacity:1;transform:none;pointer-events:auto}
+#tips h4{margin:0 0 11px;font-size:12px;font-weight:600;letter-spacing:.12em;color:#ffdca6;
+  display:flex;justify-content:space-between;align-items:center}
+#tips h4 button{font-size:17px;line-height:1;color:#8fa2c4;cursor:pointer;padding:0 2px}
+#tips h4 button:hover{color:#ffdca6}
+#tips ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+#tips li{font-size:11.5px;line-height:1.5;color:#c7d6ee;display:flex;align-items:center;gap:9px}
+#tips li i{width:5px;height:5px;border-radius:50%;background:#ffcf82;
+  box-shadow:0 0 8px #ffcf82;flex:0 0 5px;display:block}
+#tips li b{color:#ffcf82;font-weight:500}
+#tips p{margin:11px 0 0;font-size:9.5px;color:#7186a8;letter-spacing:.04em;text-align:right}
+#mascot .credit{position:absolute;top:100%;left:0;right:0;margin-top:5px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-size:11px;line-height:1.4;letter-spacing:.055em;white-space:nowrap;
+  pointer-events:none;padding:5px 9px;border-radius:7px;background:rgba(5,8,15,.58);
+  color:#9fb3d2;text-shadow:0 1px 6px rgba(0,0,0,.95)}
+#mascot .credit b{font-weight:500;color:#d0e0f5}
+#mascot .credit small{font-size:9.5px;color:#93a7c6;letter-spacing:.04em}
+@keyframes mfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+@media (max-width:760px){
+  header{padding:14px 16px;flex-direction:column;gap:10px}
+  .brand h1{font-size:15px;white-space:nowrap}
+  .brand p{font-size:9px;letter-spacing:.14em}
+  .actions{justify-content:flex-end;width:100%}
+  .gbtn{height:31px;padding:0 10px;font-size:11px}
+  footer{gap:6px;padding:12px 12px 16px}
+  .dataline{font-size:9px;gap:8px}
+  .srcline{font-size:8px;line-height:1.55;padding:0 6px}
+  #mascot{width:26vw;left:auto;right:3vw;bottom:19vh}
+  #mascot .bubble{display:none}
+  #mascot .credit{right:0;left:auto;align-items:flex-end;font-size:8px;gap:2px;padding:3px 5px}
+  #mascot .credit small{font-size:7.5px}
+  #tips{left:12px;right:12px;width:auto;top:118px;bottom:auto;padding:13px 15px 11px}
+  #tips li{font-size:11px}
+}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<svg id="system" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet" aria-label="太阳系天体导航">
+  <defs id="defs"></defs>
+  <g id="orbits"></g>
+  <g id="bodies"></g>
+</svg>
+
+<header>
+  <div class="brand">
+    <h1>太阳系 <b>· 3D 互动教学</b></h1>
+    <p>八大行星 · 一颗恒星 · 一次完整的漫游</p>
+  </div>
+  <div class="actions">
+    <button class="gbtn pulse" id="bgmBtn" title="开启 / 关闭背景音乐">♪ 开启音乐</button>
+    <a class="gbtn gold" href="index.html">进入 3D 总览 →</a>
+  </div>
+</header>
+
+<footer>
+  <div class="dataline">
+    <span>太阳直径 <b>139.2 万 km</b></span><i></i>
+    <span>八大行星 · 一颗恒星</span><i></i>
+    <span>轨道半长轴 <b>0.39–30.1 AU</b></span><i></i>
+    <span>小行星带 <b>2.1–3.3 AU</b></span>
+  </div>
+  <div class="srcline">数据与采用来源：<b>NASA Planetary Fact Sheet</b> · <b>JPL Solar System Dynamics</b> · <b>IAU</b>　｜　酷蛙形象由用户提供　｜　轨道为教学示意，非真实比例</div>
+</footer>
+
+<div id="mascot" title="点击查看操作说明">
+  <img src="assets/coolfrog.png" alt="酷蛙">
+  <div class="credit"><b>DAGUAN99@126.com</b><small>© 2026 +AI STUDIO. All Rights Reserved.</small></div>
+  <span class="bubble">点击查看操作说明</span>
+</div>
+
+<div id="tips" aria-hidden="true">
+  <h4>操作说明 <button id="tipsClose" title="关闭">×</button></h4>
+  <ul>
+    <li><i></i>移动鼠标探索天体</li>
+    <li><i></i>点击 <b>行星</b> 进入专题</li>
+    <li><i></i>点击 <b>太阳</b> 进入 3D 总览</li>
+  </ul>
+  <p>滚轮可缩放 · 点击空白处关闭</p>
+</div>
+
+<div id="fade"></div>
+
+<script>
+(function(){
+  const NS = 'http://www.w3.org/2000/svg';
+  const DEG = Math.PI / 180;
+  const svg = document.getElementById('system');
+  const defs = document.getElementById('defs');
+  const orbitsG = document.getElementById('orbits');
+  const bodiesG = document.getElementById('bodies');
+
+  const DATA = [
+    { key:'sun',     name:'太阳',   en:'Sun',     page:'index.html',  type:'star', r:36, c1:'#fff4c8', c2:'#ffb648', glow:'#ffcf7a' },
+    { key:'mercury', name:'水星',   en:'Mercury', page:'Mercury.html', orbit:128, angle:205, r:8,  c1:'#d8d2c6', c2:'#8f887c', glow:'#c9c2b4', speed:4.1 },
+    { key:'venus',   name:'金星',   en:'Venus',   page:'Venus.html',   orbit:150, angle:72,  r:11, c1:'#f4e2b0', c2:'#c99a52', glow:'#e8c88a', speed:3.2 },
+    { key:'earth',   name:'地球',   en:'Earth',   page:'Earth.html',   orbit:200, angle:150, r:12, c1:'#8fd0f0', c2:'#2a6fa8', glow:'#6fb4e8', speed:2.4 },
+    { key:'moon',    name:'月球',   en:'Moon',    page:'moon.html',    parent:'earth', orbit:28, angle:40, r:5.5, c1:'#e2e6ec', c2:'#8b919b', glow:'#cfd6e0', speed:6.5 },
+    { key:'mars',    name:'火星',   en:'Mars',    page:'Mars.html',    orbit:220, angle:-35, r:10, c1:'#e8a072', c2:'#9c4a2c', glow:'#d0855a', speed:2.0 },
+    { key:'jupiter', name:'木星',   en:'Jupiter', page:'Jupiter.html', orbit:274, angle:212, r:19, c1:'#eed7b4', c2:'#a87a52', glow:'#d8b48a', speed:1.35 },
+    { key:'saturn',  name:'土星',   en:'Saturn',  page:'Saturn.html',  orbit:292, angle:32,  r:16, c1:'#f2dfa8', c2:'#b08a4a', glow:'#e0c88a', speed:1.20, ring:true },
+    { key:'uranus',  name:'天王星', en:'Uranus',  page:'Uranus.html',  orbit:344, angle:158, r:13, c1:'#c2f0f4', c2:'#4f9aa8', glow:'#8fd0d8', speed:0.95 },
+    { key:'neptune', name:'海王星', en:'Neptune', page:'Neptune.html', orbit:358, angle:-22, r:13, c1:'#a8c4f4', c2:'#3455a8', glow:'#5b7fd4', speed:0.88 }
+  ];
+  const ORBITS = [128, 150, 200, 220, 274, 292, 344, 358];
+  const OCOL = ['rgba(214,190,150,.20)','rgba(214,190,150,.17)','rgba(150,185,230,.19)',
+    'rgba(210,150,120,.19)','rgba(200,180,155,.18)','rgba(205,190,150,.16)',
+    'rgba(140,185,225,.17)','rgba(130,170,230,.18)'];
+
+  let CX = 450, CY = 450, S = 1, portrait = false;
+  let ROT = 5 * DEG, K = .46;   // 斜俯视观察角与盘面压缩比（随时间缓慢变化）
+  let ZOOM = 1;                 // 滚轮 / 捏合缩放倍率
+
+  // 缩放只改 viewBox：坐标系不变，天体位置与交互无需重算
+  function applyZoom() {
+    const baseW = portrait ? 470 : 900, baseH = 900;
+    const w = baseW / ZOOM, h = baseH / ZOOM;
+    svg.setAttribute('viewBox',
+      (CX - w / 2).toFixed(2) + ' ' + (CY - h / 2).toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2));
+  }
+  function setZoom(z) {
+    ZOOM = Math.max(.7, Math.min(2.4, z));
+    applyZoom();
+  }
+  const byKey = {};
+  DATA.forEach(b => { byKey[b.key] = b; b.angle = b.angle || 0; b.hover = false; });
+
+  function el(tag, attrs) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  function makeGradient(id, c1, c2, cx, cy) {
+    const g = el('radialGradient', { id, cx: cx || '32%', cy: cy || '28%', r: '78%' });
+    g.appendChild(el('stop', { offset: '0%', 'stop-color': c1 }));
+    g.appendChild(el('stop', { offset: '62%', 'stop-color': c2 }));
+    g.appendChild(el('stop', { offset: '100%', 'stop-color': '#000', 'stop-opacity': '.55' }));
+    defs.appendChild(g);
+  }
+
+  function makeGlow(id, color) {
+    const g = el('radialGradient', { id });
+    g.appendChild(el('stop', { offset: '0%', 'stop-color': color, 'stop-opacity': '.55' }));
+    g.appendChild(el('stop', { offset: '45%', 'stop-color': color, 'stop-opacity': '.18' }));
+    g.appendChild(el('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': '0' }));
+    defs.appendChild(g);
+  }
+
+  function build() {
+    defs.innerHTML = '';
+    orbitsG.innerHTML = '';
+    bodiesG.innerHTML = '';
+
+    const w = window.innerWidth, h = window.innerHeight;
+    portrait = h > w;
+    const vbW = portrait ? 470 : 900;
+    const vbH = 900;
+    CX = vbW / 2; CY = vbH / 2;
+    applyZoom();   // 保持当前缩放倍率，窗口尺寸变化不重置缩放
+    S = portrait ? 0.60 : 1.15;
+    const bs = portrait ? 0.72 : 1;
+    const fs = portrait ? 12 : 14.5;
+
+    // 轨道盘整体做透视压缩 + 轻微倾斜，形成斜俯瞰的观察视角
+    ROT = (portrait ? 9 : 5) * DEG;
+    K = portrait ? .62 : .49;
+    orbitsG.setAttribute('transform',
+      'translate(' + CX + ',' + CY + ') rotate(' + (ROT / DEG).toFixed(3) + ') scale(1,' + K.toFixed(4) + ')');
+
+    ORBITS.forEach((r, i) => {
+      orbitsG.appendChild(el('circle', {
+        cx: 0, cy: 0, r: (r * S).toFixed(2), fill: 'none',
+        stroke: OCOL[i], 'stroke-width': portrait ? 1.1 : 1,
+        'vector-effect': 'non-scaling-stroke'
+      }));
+    });
+
+    // 小行星带：火星与木星轨道之间的碎石环
+    const belt = el('g', { id: 'belt' });
+    const bN = portrait ? 260 : 430;
+    const bC = ['#c9b493', '#9a8e79', '#d8c39a', '#8d938f'];
+    for (let i = 0; i < bN; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const rr = (246 + (Math.random() - .5) * 22) * S;
+      belt.appendChild(el('circle', {
+        cx: (Math.cos(a) * rr).toFixed(2), cy: (Math.sin(a) * rr).toFixed(2),
+        r: (.45 + Math.random() * .95).toFixed(2),
+        fill: bC[Math.floor(Math.random() * bC.length)],
+        opacity: (.16 + Math.random() * .44).toFixed(2)
+      }));
+    }
+    orbitsG.appendChild(belt);
+
+    DATA.forEach(b => {
+      const r = b.r * bs * (portrait ? 1.05 : 1);
+      const gr = b.key;
+      makeGradient('g-' + gr, b.c1, b.c2, b.type === 'star' ? '38%' : '32%', b.type === 'star' ? '34%' : '26%');
+      makeGlow('gl-' + gr, b.glow);
+
+      const g = el('g', { class: 'body' });
+      g.dataset.key = b.key;
+
+      const halo = el('circle', { r: r * 2.6, fill: 'url(#gl-' + gr + ')', class: 'halo', opacity: b.type === 'star' ? '.9' : '.42' });
+      g.appendChild(halo);
+
+      if (b.ring) {
+        const ring = el('ellipse', {
+          rx: r * 2.05, ry: r * 0.62, fill: 'none',
+          stroke: b.c1, 'stroke-width': r * 0.18, opacity: '.6',
+          class: 'ring', transform: 'rotate(-18)'
+        });
+        g.appendChild(ring);
+      }
+
+      const core = el('circle', { r: r, fill: 'url(#g-' + gr + ')', class: 'core' });
+      g.appendChild(core);
+
+      if (b.type === 'star') {
+        g.appendChild(el('circle', { r: r * 1.14, fill: 'none', stroke: b.glow, 'stroke-width': 1.2, opacity: '.5' }));
+      }
+
+      const label = el('text', {
+        class: 'label', x: r + 10, y: 5, fill: '#e9f0ff',
+        'font-size': fs, 'font-family': '"PingFang SC","Microsoft YaHei",sans-serif',
+        'font-weight': '500', opacity: '.62', 'text-anchor': 'start',
+        style: 'pointer-events:none;letter-spacing:.04em'
+      });
+      label.textContent = b.name;
+      g.appendChild(label);
+
+      const sub = el('text', {
+        class: 'label', x: r + 10, y: 5 + fs + 3, fill: '#8fa2c4',
+        'font-size': fs * 0.72, 'font-family': '"PingFang SC","Microsoft YaHei",sans-serif',
+        opacity: '.5', 'text-anchor': 'start', style: 'pointer-events:none;letter-spacing:.08em'
+      });
+      sub.textContent = b.type === 'star' ? '进入 3D 总览' : b.en;
+      g.appendChild(sub);
+
+      if (portrait && b.type !== 'star') sub.style.display = 'none';
+      if (b.type === 'star') {
+        // 太阳标签置于球体上方，避免与近端内行星标签挤压
+        label.setAttribute('x', 0);
+        label.setAttribute('y', -(r + 20));
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('font-size', fs + 1.5);
+        sub.style.display = 'none';
+      } else if (b.key === 'moon') {
+        label.setAttribute('x', 0);
+        label.setAttribute('y', r + 15);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('font-size', fs * 0.82);
+        sub.style.display = 'none';
+      }
+
+      g.addEventListener('mouseenter', () => { b.hover = true; g.classList.add('on'); });
+      g.addEventListener('mouseleave', () => { b.hover = false; g.classList.remove('on'); });
+      g.addEventListener('click', () => { window.location.href = b.page; });
+
+      b.el = g; b.labelEl = label; b.subEl = sub; b.rr = r;
+      b.haloEl = halo; b.baseHalo = b.type === 'star' ? .9 : .42;
+      bodiesG.appendChild(g);
+    });
+
+    place(true);
+  }
+
+  // 局部极坐标 -> 斜俯视屏幕坐标（先压扁黄道面，再整体旋转）
+  function projLocal(a, or) {
+    const px = Math.cos(a) * or;
+    const py = Math.sin(a) * or * K;
+    const cr = Math.cos(ROT), sr = Math.sin(ROT);
+    return [px * cr - py * sr, px * sr + py * cr];
+  }
+
+  function place(init) {
+    DATA.forEach(b => {
+      let depth = 0;
+      if (b.type === 'star') {
+        b.x = CX; b.y = CY;
+      } else if (b.parent) {
+        const p = byKey[b.parent];
+        const a = b.angle * DEG;
+        const d = projLocal(a, b.orbit * S);
+        b.x = p.x + d[0]; b.y = p.y + d[1];
+        depth = Math.sin(a);
+      } else {
+        const a = b.angle * DEG;
+        const d = projLocal(a, b.orbit * S);
+        b.x = CX + d[0]; b.y = CY + d[1];
+        depth = Math.sin(a);
+      }
+      if (!b.el) return;
+      // 近端（盘面下半）略大、光晕更亮，远端略小偏暗
+      const sc = 1 + depth * .15;
+      b.el.setAttribute('transform',
+        'translate(' + b.x.toFixed(2) + ',' + b.y.toFixed(2) + ') scale(' + sc.toFixed(3) + ')');
+      if (b.haloEl && b.type !== 'star') {
+        b.haloEl.setAttribute('opacity', (b.baseHalo * (.62 + .38 * (depth + 1) / 2)).toFixed(2));
+      }
+      if (b.type === 'star' || b.key === 'moon') return;
+      const right = b.x < CX;
+      const r = b.rr;
+      if (b.labelEl) {
+        b.labelEl.setAttribute('x', right ? r + 10 : -r - 10);
+        b.labelEl.setAttribute('text-anchor', right ? 'start' : 'end');
+      }
+      if (b.subEl) {
+        b.subEl.setAttribute('x', right ? r + 10 : -r - 10);
+        b.subEl.setAttribute('text-anchor', right ? 'start' : 'end');
+      }
+    });
+  }
+
+  let last = performance.now(), t0 = last;
+  function tick(now) {
+    const dt = Math.min(64, now - last) / 1000;
+    last = now;
+    const T = (now - t0) / 1000;
+    // 镜头极缓慢地倾斜、抬升，让斜俯视观察视角保持动态
+    ROT = ((portrait ? 9 : 5) + Math.sin(T * .085) * 2.5) * DEG;
+    K = (portrait ? .62 : .49) + Math.sin(T * .062 + 1.2) * .034;
+    orbitsG.setAttribute('transform',
+      'translate(' + CX + ',' + CY + ') rotate(' + (ROT / DEG).toFixed(3) + ') scale(1,' + K.toFixed(4) + ')');
+    DATA.forEach(b => {
+      if (b.type === 'star') return;
+      if (b.hover) return;
+      b.angle += b.speed * dt * 1.6;
+    });
+    place();
+    requestAnimationFrame(tick);
+  }
+
+  // 深空：星云 / 银河 / 多层星点 / 流星
+  const cv = document.getElementById('stars');
+  const ctx = cv.getContext('2d');
+  const neb = document.createElement('canvas');
+  const nctx = neb.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+  let stars = [], meteors = [], nextMeteor = 0, lastSky = performance.now();
+
+  function renderNebula() {
+    nctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    nctx.clearRect(0, 0, W, H);
+    const R = Math.max(W, H);
+    const clouds = [
+      { x: W * .16, y: H * .24, r: R * .46, c: [80, 125, 205], o: .15 },
+      { x: W * .82, y: H * .72, r: R * .42, c: [118, 85, 190], o: .12 },
+      { x: W * .55, y: H * .10, r: R * .32, c: [55, 150, 175], o: .085 },
+      { x: W * .30, y: H * .86, r: R * .36, c: [45, 95, 175], o: .10 }
+    ];
+    clouds.forEach(cl => {
+      const gr = nctx.createRadialGradient(cl.x, cl.y, 0, cl.x, cl.y, cl.r);
+      gr.addColorStop(0, 'rgba(' + cl.c.join(',') + ',' + cl.o + ')');
+      gr.addColorStop(.45, 'rgba(' + cl.c.join(',') + ',' + (cl.o * .42) + ')');
+      gr.addColorStop(1, 'rgba(' + cl.c.join(',') + ',0)');
+      nctx.fillStyle = gr;
+      nctx.fillRect(0, 0, W, H);
+    });
+    nctx.save();
+    nctx.translate(W * .5, H * .46);
+    nctx.rotate(-.42);
+    nctx.scale(1, .30);
+    const gg = nctx.createRadialGradient(0, 0, 0, 0, 0, R * .62);
+    gg.addColorStop(0, 'rgba(165,190,245,.13)');
+    gg.addColorStop(.45, 'rgba(115,150,220,.055)');
+    gg.addColorStop(1, 'rgba(90,120,190,0)');
+    nctx.fillStyle = gg;
+    nctx.beginPath();
+    nctx.arc(0, 0, R * .62, 0, Math.PI * 2);
+    nctx.fill();
+    nctx.restore();
+    nctx.save();
+    nctx.translate(W * .5, H * .46);
+    nctx.rotate(-.42);
+    const dust = Math.round(W * H / 2600);
+    for (let i = 0; i < dust; i++) {
+      const x = (Math.random() - .5) * R * 1.25;
+      const y = (Math.random() - .5) * R * .20 * (.35 + Math.random());
+      const a = Math.random() * .28 + .05;
+      const s = Math.random() < .12 ? 1.3 : .7;
+      nctx.fillStyle = 'rgba(205,220,255,' + a + ')';
+      nctx.fillRect(x, y, s, s);
+    }
+    nctx.restore();
+  }
+
+  function initStars() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    neb.width = W * dpr; neb.height = H * dpr;
+    renderNebula();
+    const n = Math.round(W * H / 3600);
+    stars = [];
+    for (let i = 0; i < n; i++) {
+      const layer = Math.random();
+      stars.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: (.25 + Math.random() * 1.05) * (layer > .85 ? 1.5 : 1),
+        a: .10 + Math.random() * .5,
+        p: Math.random() * Math.PI * 2,
+        s: .25 + Math.random() * .7,
+        drift: (.15 + Math.random() * .5) * (layer > .85 ? 2 : 1),
+        warm: Math.random() < .08
+      });
+    }
+    meteors = [];
+    nextMeteor = performance.now() + 2600 + Math.random() * 4200;
+  }
+
+  function spawnMeteor() {
+    const dir = Math.random() < .5 ? 1 : -1;
+    const ang = (26 + Math.random() * 24) * Math.PI / 180;
+    const speed = 380 + Math.random() * 420;
+    meteors.push({
+      x: W * (.12 + Math.random() * .76),
+      y: H * (.04 + Math.random() * .34),
+      vx: Math.cos(ang) * speed * dir,
+      vy: Math.sin(ang) * speed,
+      life: 0, max: .85 + Math.random() * .65,
+      len: 70 + Math.random() * 110
+    });
+  }
+
+  function starLoop(t) {
+    const dt = Math.min(.05, (t - lastSky) / 1000);
+    lastSky = t;
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(neb, 0, 0, W, H);
+    for (const s of stars) {
+      const tw = .70 + .30 * Math.sin(t * .001 * s.s + s.p);
+      ctx.globalAlpha = s.a * tw;
+      ctx.fillStyle = s.warm ? '#ffe9c4' : '#dfe9ff';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+      s.x += s.drift * dt;
+      if (s.x > W + 2) s.x = -2;
+    }
+    ctx.globalAlpha = 1;
+    if (t > nextMeteor) {
+      spawnMeteor();
+      nextMeteor = t + 7000 + Math.random() * 13000;
+    }
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      m.life += dt;
+      if (m.life >= m.max) { meteors.splice(i, 1); continue; }
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      const fade = Math.sin(Math.PI * m.life / m.max);
+      const sp = Math.hypot(m.vx, m.vy);
+      const ux = m.vx / sp, uy = m.vy / sp;
+      const tx = m.x - ux * m.len, ty = m.y - uy * m.len;
+      const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
+      g.addColorStop(0, 'rgba(255,255,255,' + (.92 * fade) + ')');
+      g.addColorStop(.22, 'rgba(180,215,255,' + (.5 * fade) + ')');
+      g.addColorStop(1, 'rgba(130,175,255,0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      const glowR = 8 + 6 * fade;
+      const hg = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, glowR);
+      hg.addColorStop(0, 'rgba(225,240,255,' + (.5 * fade) + ')');
+      hg.addColorStop(.4, 'rgba(170,205,255,' + (.18 * fade) + ')');
+      hg.addColorStop(1, 'rgba(150,190,255,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, glowR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,' + fade + ')';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(starLoop);
+  }
+
+  // 背景音乐：程序化氛围音，悠长深远、渐近渐远
+  const Bgm = (() => {
+    let ac = null, master = null, on = false, sparkleTimer = null;
+    const NOTES = [55, 82.41, 110, 130.81, 164.81, 196, 220, 246.94, 329.63];
+    function build() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ac = new AC();
+      master = ac.createGain();
+      master.gain.value = 0;
+      const swell = ac.createGain();
+      swell.gain.value = .74;
+      const slfo = ac.createOscillator();
+      slfo.frequency.value = .014;
+      const slg = ac.createGain();
+      slg.gain.value = .24;
+      slfo.connect(slg); slg.connect(swell.gain); slfo.start();
+      master.connect(swell); swell.connect(ac.destination);
+      const delay = ac.createDelay(2);
+      delay.delayTime.value = .48;
+      const fb = ac.createGain(); fb.gain.value = .34;
+      const wet = ac.createGain(); wet.gain.value = .42;
+      delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 1050; lp.Q.value = .5;
+      lp.connect(master); lp.connect(delay);
+      NOTES.forEach((f, i) => {
+        const osc = ac.createOscillator();
+        osc.type = i < 2 ? 'sine' : (i % 2 ? 'triangle' : 'sine');
+        osc.frequency.value = f;
+        osc.detune.value = (Math.random() - .5) * 7;
+        const vg = ac.createGain(); vg.gain.value = .5;
+        const lfo = ac.createOscillator();
+        lfo.frequency.value = .017 + Math.random() * .036;
+        const lg = ac.createGain(); lg.gain.value = .46;
+        lfo.connect(lg); lg.connect(vg.gain); lfo.start();
+        const amp = ac.createGain();
+        amp.gain.value = i < 2 ? .15 : (.035 + Math.random() * .035);
+        osc.connect(vg); vg.connect(amp);
+        if (ac.createStereoPanner) {
+          const pan = ac.createStereoPanner();
+          const plfo = ac.createOscillator();
+          plfo.frequency.value = .009 + Math.random() * .012;
+          const pg = ac.createGain(); pg.gain.value = .55;
+          plfo.connect(pg); pg.connect(pan.pan); plfo.start();
+          amp.connect(pan); pan.connect(lp);
+        } else {
+          amp.connect(lp);
+        }
+        osc.start();
+      });
+      return true;
+    }
+    function sparkle() {
+      if (!on || !ac) return;
+      const o = ac.createOscillator();
+      o.type = 'sine';
+      const fs = [523.25, 587.33, 659.25, 783.99, 880];
+      o.frequency.value = fs[Math.floor(Math.random() * fs.length)];
+      const g = ac.createGain();
+      const now = ac.currentTime;
+      g.gain.setValueAtTime(.0001, now);
+      g.gain.linearRampToValueAtTime(.012 + Math.random() * .008, now + 1.4);
+      g.gain.exponentialRampToValueAtTime(.0001, now + 6);
+      o.connect(g); g.connect(master);
+      o.start(now); o.stop(now + 6.2);
+      sparkleTimer = setTimeout(sparkle, 7000 + Math.random() * 15000);
+    }
+    function start() {
+      if (on) return;
+      if (!ac && !build()) return;
+      ac.resume();
+      const t = ac.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(master.gain.value, t);
+      master.gain.linearRampToValueAtTime(.6, t + 3.2);
+      on = true;
+      clearTimeout(sparkleTimer);
+      sparkleTimer = setTimeout(sparkle, 4500);
+    }
+    function stop() {
+      if (!on || !ac) return;
+      const t = ac.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(master.gain.value, t);
+      master.gain.linearRampToValueAtTime(0, t + 2.4);
+      on = false;
+      clearTimeout(sparkleTimer);
+    }
+    return { start, stop, get on() { return on; }, get ac() { return ac; }, get master() { return master; } };
+  })();
+
+  const bgmBtn = document.getElementById('bgmBtn');
+  bgmBtn.addEventListener('click', () => {
+    bgmBtn.classList.remove('pulse');
+    if (Bgm.on) {
+      Bgm.stop();
+      bgmBtn.classList.remove('on');
+      bgmBtn.textContent = '♪ 开启音乐';
+    } else {
+      Bgm.start();
+      bgmBtn.classList.add('on');
+      bgmBtn.textContent = '♪ 音乐开';
+    }
+  });
+  // 滚轮缩放；触屏双指捏合同效。仅改 viewBox，天体交互坐标不受影响
+  window.addEventListener('wheel', e => {
+    e.preventDefault();
+    setZoom(ZOOM * Math.exp(-e.deltaY * .0009));
+  }, { passive: false });
+  let pinch = null;
+  const touchDist = e => Math.hypot(
+    e.touches[0].clientX - e.touches[1].clientX,
+    e.touches[0].clientY - e.touches[1].clientY);
+  window.addEventListener('touchstart', e => {
+    if (e.touches.length === 2 && touchDist(e) > 0) pinch = { d: touchDist(e), z: ZOOM };
+  }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    const d = touchDist(e);
+    if (d > 0) setZoom(pinch.z * d / pinch.d);
+  }, { passive: true });
+  window.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; }, { passive: true });
+
+  // 点击酷蛙显示操作说明（说明不再常驻展示）
+  const mascot = document.getElementById('mascot');
+  const tips = document.getElementById('tips');
+  function setTips(on) {
+    tips.classList.toggle('show', on);
+    mascot.classList.toggle('tips-open', on);
+    tips.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
+  mascot.addEventListener('click', e => { e.stopPropagation(); setTips(!tips.classList.contains('show')); });
+  tips.addEventListener('click', e => e.stopPropagation());
+  document.getElementById('tipsClose').addEventListener('click', () => setTips(false));
+  document.addEventListener('click', () => setTips(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setTips(false); });
+
+  window.__home = {
+    spawnMeteor, Bgm, bodies: DATA, setTips, setZoom,
+    get view() { return { rot: ROT / DEG, k: K }; },
+    get zoom() { return ZOOM; },
+    get tipsOpen() { return tips.classList.contains('show'); }
+  };
+
+  let rt;
+  window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { build(); initStars(); }, 180);
+  });
+
+  build();
+  initStars();
+  requestAnimationFrame(tick);
+  requestAnimationFrame(starLoop);
+  requestAnimationFrame(() => document.getElementById('fade').classList.add('out'));
+})();
+</script>
+</body>
+</html>

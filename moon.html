@@ -1,0 +1,2767 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>月球 · 3D 互动教学模型</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='26' fill='%23cfd8e6'/><circle cx='24' cy='24' r='6' fill='%23aab6c8'/><circle cx='40' cy='36' r='4' fill='%23aab6c8'/></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#05070e}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;color:#dfe7f4;
+  -webkit-font-smoothing:antialiased}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer}
+canvas{display:block}
+
+#stage{position:fixed;inset:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+
+#labels{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.lbl{position:absolute;display:flex;align-items:center;gap:6px;padding:3px 8px 3px 6px;border-radius:8px;
+  background:rgba(8,12,22,.72);border:1px solid rgba(150,180,230,.16);backdrop-filter:blur(6px);
+  font-size:11.5px;letter-spacing:.02em;white-space:nowrap;transform:translate(-50%,-50%);
+  opacity:0;transition:opacity .3s;pointer-events:auto;cursor:pointer;color:#dbe4f2}
+.lbl.on{opacity:1}
+.lbl i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 6px currentColor}
+.lbl.sel{border-color:rgba(255,215,154,.6);color:#ffe3b4;background:rgba(30,22,10,.82)}
+#leaders{position:fixed;inset:0;pointer-events:none;z-index:7}
+#leaders line{stroke:rgba(160,190,235,.35);stroke-width:1}
+
+#ui{position:fixed;inset:0;z-index:20;pointer-events:none;transition:opacity .3s,visibility .3s}
+body.ui-hidden #ui{opacity:0;visibility:hidden}
+body.ui-hidden #labels{opacity:0}
+
+.topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;padding:14px 18px;pointer-events:none}
+.brand{pointer-events:auto}
+.brand h1{font-size:17px;font-weight:600;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
+.brand h1 b{color:#cfd8e6;font-weight:600}
+.brand h1 span{color:#ffd79a}
+.brand p{font-size:9.5px;letter-spacing:.22em;color:#5f7290;margin-top:3px}
+
+.modes{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:3px;padding:4px;
+  background:rgba(10,16,28,.78);border:1px solid rgba(150,180,230,.14);border-radius:12px;
+  backdrop-filter:blur(14px);pointer-events:auto;max-width:calc(100vw - 380px);overflow-x:auto}
+.modes::-webkit-scrollbar{display:none}
+.modes button{height:30px;padding:0 13px;border-radius:9px;font-size:12px;color:#9fb0cd;white-space:nowrap;transition:.16s}
+.modes button:hover{color:#e7eefb;background:rgba(255,255,255,.06)}
+.modes button.on{background:rgba(255,215,154,.16);color:#ffd79a}
+
+.mode-tip{position:absolute;left:50%;top:58px;transform:translateX(-50%);font-size:11.5px;color:#7e91b0;
+  letter-spacing:.03em;pointer-events:none;text-align:center;max-width:min(720px,calc(100vw - 420px))}
+
+.btn{height:30px;padding:0 11px;border-radius:8px;font-size:11.5px;color:#c6d3e7;
+  background:rgba(255,255,255,.05);border:1px solid rgba(150,180,230,.13);transition:.16s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.11);color:#fff}
+.btn.primary{background:rgba(255,215,154,.16);border-color:rgba(255,215,154,.38);color:#ffd79a}
+.btn.primary:hover{background:rgba(255,215,154,.26)}
+.btn.icon{width:30px;padding:0;display:flex;align-items:center;justify-content:center}
+.btn.wide{width:100%;height:32px}
+.btn.on{color:#ffd79a;border-color:rgba(255,215,154,.4);background:rgba(255,215,154,.12)}
+.btn:disabled{opacity:.38;cursor:default}
+
+/* ---------- 面板 ---------- */
+.panel{position:absolute;top:94px;right:18px;width:308px;background:rgba(10,15,26,.84);
+  border:1px solid rgba(150,180,230,.14);border-radius:16px;backdrop-filter:blur(18px);
+  box-shadow:0 18px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;
+  max-height:calc(100vh - 210px);pointer-events:auto;overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 14px;
+  border-bottom:1px solid rgba(150,180,230,.1);flex:none}
+.panel-head h2{font-size:12.5px;font-weight:600;color:#e4ecfa;letter-spacing:.04em}
+.panel-head h2 small{display:block;font-size:9.5px;color:#66799a;letter-spacing:.12em;margin-top:2px;font-weight:400}
+.chevbtn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:7px;color:#7e90b0}
+.chevbtn:hover{background:rgba(255,255,255,.07)}
+.panel .chev{transition:.25s}
+.panel.collapsed .chev{transform:rotate(-90deg)}
+.panel.collapsed .panel-body{display:none}
+.panel-body{padding:12px 14px 14px;overflow-y:auto;overscroll-behavior:contain}
+.panel-body::-webkit-scrollbar{width:5px}
+.panel-body::-webkit-scrollbar-thumb{background:rgba(150,180,230,.22);border-radius:3px}
+
+.row{margin-bottom:13px}
+.row:last-child{margin-bottom:0}
+.row-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:8px}
+.row-top label{font-size:12px;color:#c6d3e7;display:flex;align-items:center}
+.row-top .val{font-size:12px;color:#ffd79a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row-top .val small{color:#7f92b2;font-size:10px;margin-left:2px}
+.tag{font-size:9px;padding:1px 5px;border-radius:4px;margin-left:5px;letter-spacing:.05em;font-weight:400;flex:none}
+.tag.play{background:rgba(125,177,255,.15);color:#8fbaff}
+.tag.model{background:rgba(255,215,154,.15);color:#ffcf82}
+.note{font-size:10.5px;color:#6f82a4;line-height:1.65;margin:6px 0 0}
+.note b{color:#8fa6cc;font-weight:500}
+.note.dyn{color:#ffd79a;opacity:.85;margin:-3px 0 0}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(150,180,230,.18)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;
+  background:#ffd79a;box-shadow:0 0 0 3px rgba(255,215,154,.16),0 2px 6px rgba(0,0,0,.45);transition:box-shadow .2s}
+input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(255,215,154,.2)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(150,180,230,.18)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#ffd79a}
+
+.views{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.views button{height:29px;border-radius:8px;font-size:11px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(150,180,230,.12);color:#c3d0e6;transition:.16s}
+.views button:hover{background:rgba(255,255,255,.11);color:#fff}
+.seg{display:grid;gap:5px}
+.seg button{height:28px;border-radius:8px;font-size:11px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(150,180,230,.12);color:#b8c6dd;transition:.16s}
+.seg button.on{background:rgba(255,215,154,.16);border-color:rgba(255,215,154,.4);color:#ffd79a}
+
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tg{display:flex;align-items:center;justify-content:space-between;height:30px;padding:0 9px;border-radius:8px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(150,180,230,.1);font-size:11.5px;color:#b7c6de;
+  transition:.16s}
+.tg:hover{background:rgba(255,255,255,.08)}
+.tg .dot{width:26px;height:14px;border-radius:7px;background:rgba(150,180,230,.2);position:relative;transition:.2s;flex:none}
+.tg .dot::after{content:'';position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;
+  background:#8ea3c4;transition:.2s}
+.tg.on .dot{background:rgba(255,215,154,.32)}
+.tg.on .dot::after{left:14px;background:#ffd79a}
+
+/* ---------- 信息卡 ---------- */
+.info{position:absolute;left:18px;top:96px;width:312px;background:rgba(10,15,26,.88);
+  border:1px solid rgba(150,180,230,.15);border-radius:16px;backdrop-filter:blur(18px);pointer-events:auto;
+  overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.55);transform:translateY(8px);opacity:0;visibility:hidden;
+  transition:transform .25s,opacity .25s,visibility .25s;display:flex;flex-direction:column;max-height:calc(100vh - 230px)}
+.info.show{transform:none;opacity:1;visibility:visible}
+.info-head{display:flex;justify-content:space-between;gap:10px;padding:13px 14px 11px;flex:none;
+  border-bottom:1px solid rgba(150,180,230,.1)}
+.info-head h3{font-size:15px;font-weight:600;color:#eef3fc;display:flex;align-items:baseline;gap:6px}
+.info-head h3 small{font-size:9.5px;color:#6d80a0;letter-spacing:.1em;font-weight:400}
+.info-head p{font-size:10.5px;color:#8497b6;margin-top:4px;letter-spacing:.04em}
+.x{width:24px;height:24px;border-radius:7px;color:#7e90b0;font-size:16px;line-height:1;flex:none}
+.x:hover{background:rgba(255,255,255,.09);color:#fff}
+.info-body{padding:12px 14px 14px;overflow-y:auto;font-size:11.8px;line-height:1.78;color:#a9bad4}
+.info-body::-webkit-scrollbar{width:5px}
+.info-body::-webkit-scrollbar-thumb{background:rgba(150,180,230,.22);border-radius:3px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:11px}
+.stat{background:rgba(255,255,255,.04);border:1px solid rgba(150,180,230,.09);border-radius:8px;padding:6px 9px}
+.stat span{display:block;font-size:9.5px;color:#7186a6;letter-spacing:.04em}
+.stat b{font-size:12.5px;color:#ffd79a;font-weight:500}
+.info-body p{margin-bottom:8px}
+.info-body p:last-child{margin-bottom:0}
+.info-body em{color:#ffd79a;font-style:normal}
+.info-src{font-size:9.5px;color:#5e7191;margin-top:10px;padding-top:8px;border-top:1px solid rgba(150,180,230,.09);line-height:1.6}
+
+/* ---------- 底部控制 ---------- */
+.dock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(760px,calc(100vw - 36px));
+  background:rgba(10,15,26,.84);border:1px solid rgba(150,180,230,.14);border-radius:16px;
+  backdrop-filter:blur(18px);padding:10px 14px 12px;box-shadow:0 18px 50px rgba(0,0,0,.5);pointer-events:auto}
+.dock-top{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.dock-top .spacer{flex:1}
+.timeline{display:flex;align-items:center;gap:10px}
+.timeline input{flex:1}
+.tlabel{font-size:10.5px;color:#8ea3c4;min-width:150px;text-align:right;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- 分步讲解 ---------- */
+.tour{position:absolute;left:50%;bottom:112px;transform:translate(-50%,14px);width:min(520px,calc(100vw - 36px));
+  background:rgba(12,18,30,.93);border:1px solid rgba(255,215,154,.24);border-radius:14px;
+  padding:13px 15px;backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(0,0,0,.55);
+  opacity:0;visibility:hidden;transition:.28s;pointer-events:auto}
+.tour.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.tour-head{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.tour-idx{font-size:10px;color:#ffd79a;letter-spacing:.1em;background:rgba(255,215,154,.13);
+  padding:2px 7px;border-radius:5px}
+.tour-title{font-size:13px;font-weight:600;color:#f0f4fb;flex:1}
+.tour-text{font-size:12px;line-height:1.8;color:#a9bad4}
+.tour-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+
+/* ---------- 其它 ---------- */
+#restore{position:fixed;top:16px;right:18px;z-index:60;display:none;height:32px;padding:0 13px;
+  border-radius:9px;background:rgba(12,18,30,.9);border:1px solid rgba(150,180,230,.2);color:#c6d3e7;
+  font-size:12px;align-items:center;gap:6px;backdrop-filter:blur(10px)}
+#restore.show{display:flex}
+#toast{position:fixed;left:50%;bottom:120px;transform:translate(-50%,10px);z-index:300;
+  background:rgba(14,20,34,.95);border:1px solid rgba(255,215,154,.3);color:#ffe0b2;
+  padding:9px 16px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.3s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#veil{position:fixed;inset:0;background:#05070e;opacity:0;pointer-events:none;z-index:40;transition:opacity .22s}
+#loader{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:16px;background:#05070e;transition:opacity .5s}
+#loader.done{opacity:0;pointer-events:none}
+.spinner{width:34px;height:34px;border:2px solid rgba(150,180,230,.18);border-top-color:#ffd79a;
+  border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader p{font-size:11.5px;color:#7d90b0;letter-spacing:.14em}
+
+.hint{position:absolute;left:18px;bottom:18px;font-size:10.5px;color:#5f7290;letter-spacing:.03em;pointer-events:none}
+.hint b{color:#8ea3c4;font-weight:500}
+
+/* ---------- 读数条 ---------- */
+.hud{position:absolute;left:18px;top:96px;width:200px;background:rgba(10,15,26,.72);
+  border:1px solid rgba(150,180,230,.12);border-radius:12px;backdrop-filter:blur(12px);
+  padding:10px 12px;pointer-events:none;display:flex;gap:10px;align-items:center}
+.hud canvas{width:46px;height:46px;border-radius:50%;flex:none}
+body.card-open .hud{opacity:0;transition:opacity .2s}
+.hud .hud-txt{min-width:0}
+.hud b{display:block;font-size:12px;color:#ffd79a;font-weight:500;letter-spacing:.02em}
+.hud span{display:block;font-size:9.5px;color:#7186a6;margin-top:3px;line-height:1.5}
+body.no-hud .hud{display:none}
+
+@media (max-width:900px){
+  .brand h1{font-size:14px}
+  .brand p{display:none}
+  .modes{top:56px;left:10px;right:10px;transform:none;max-width:none;border-radius:12px;justify-content:flex-start}
+  .mode-tip{display:none}
+  .panel{top:auto;bottom:122px;right:10px;left:10px;width:auto;max-height:52vh}
+  .info{left:10px;right:10px;top:auto;bottom:122px;width:auto;max-height:52vh}
+  .hud{top:auto;bottom:calc(52vh + 132px);left:10px;width:auto;max-width:calc(100vw - 20px)}
+  .dock{width:calc(100vw - 20px);bottom:10px;padding:8px 10px 10px}
+  .dock-top{gap:6px;overflow-x:auto}
+  .dock-top::-webkit-scrollbar{display:none}
+  .tlabel{min-width:92px;font-size:10px}
+  .hint{display:none}
+  .tour{bottom:190px;padding:12px 13px}
+  .tour-text{font-size:11.5px}
+  .btn{height:32px;padding:0 10px;font-size:12px}
+  .btn.icon{width:32px}
+  #toast{top:110px;bottom:auto;transform:translate(-50%,-10px);max-width:calc(100vw - 40px);text-align:center}
+  #toast.show{transform:translate(-50%,0)}
+}
+
+/* 语音朗读 */
+.voice-btn{margin-left:8px;padding:2px 8px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.06);color:#ffd98a;font-size:11px;line-height:1.4;cursor:pointer;vertical-align:middle;transition:background .18s,color .18s}
+.voice-btn:hover{background:rgba(255,217,138,.18);color:#ffe9b8}
+.voice-btn.playing{background:rgba(255,217,138,.28);color:#fff2cf}
+.voice-all{margin-left:12px;padding:3px 12px;font-size:11px}
+.voice-hl{background:rgba(255,217,138,.10);border-radius:6px;box-shadow:inset 2px 0 0 rgba(255,217,138,.7)}
+.stat{position:relative}
+.info-src{position:relative}
+.voice-toggle{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:4px 11px;border:1px solid rgba(255,217,138,.35);border-radius:12px;background:rgba(255,217,138,.10);color:#ffd98a;font-size:11px;line-height:1.3;cursor:pointer;white-space:nowrap;transition:background .18s}
+.voice-toggle:hover{background:rgba(255,217,138,.22)}
+.voice-toggle.off{opacity:.5}
+.voice-rate-label{font-size:10px;color:#8b98ab;margin-left:6px;white-space:nowrap;letter-spacing:.04em}
+.voice-rate{flex:0 0 68px;width:68px;max-width:68px;min-width:68px;height:16px;margin-left:2px;vertical-align:middle;accent-color:#ffd98a}
+.voice-bar{display:flex;align-items:center;gap:4px;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+  <svg id="leaders"></svg>
+
+  <div id="ui">
+    <div class="topbar">
+      <div class="brand">
+        <h1><b>月球</b><span>MOON</span></h1>
+        <p>3D INTERACTIVE MINIATURE</p>
+      </div>
+      <button class="btn" id="btnBack" style="margin-left:14px;pointer-events:auto" title="返回太阳系运行主页">← 太阳系</button>
+      <button class="btn" id="btnTourTop" style="margin-left:auto;pointer-events:auto">分步讲解</button>
+    </div>
+
+    <div class="modes" id="modes"></div>
+    <div class="mode-tip" id="modeTip"></div>
+
+    <div class="hud" id="hud">
+      <canvas id="hudCv" width="112" height="112"></canvas>
+      <div class="hud-txt">
+        <b id="hudA">—</b>
+        <span id="hudB">—</span>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel">
+      <div class="panel-head">
+        <h2 id="panelTitle">模型参数<small id="panelSub">MODEL</small></h2>
+        <button class="chevbtn" id="panelToggle" title="折叠面板">
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+
+    <section class="info" id="info"></section>
+
+    <div class="dock">
+      <div class="dock-top">
+        <button class="btn icon" id="btnPlay" title="播放 / 暂停（空格）">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button> <button class="voice-toggle" id="voiceReadCard" title="朗读当前知识卡">♪ 朗读本卡</button><span class="voice-rate-label">语速</span><input class="voice-rate" id="voiceRate" type="range" min="0.7" max="1.3" step="0.1" value="1" title="朗读语速">
+        <button class="btn icon" id="btnStep" title="单步前进">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7z"/><path d="M17 5h2.2v14H17z"/></svg>
+        </button>
+        <button class="btn icon" id="btnReset" title="重置全部（R）">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.9 9h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <div class="spacer"></div>
+        <button class="btn" id="btnTour">分步讲解</button>
+        <button class="btn icon" id="btnExport" title="导出高清图片">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.2" r="3.1"/></svg>
+        </button>
+        <button class="btn icon" id="btnHide" title="隐藏界面">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2.5 2.5l19 19"/><path d="M10.6 6.2A10.6 10.6 0 0 1 12 6c6.8 0 9.8 6 9.8 6a17 17 0 0 1-3.1 3.9"/><path d="M6.3 7.4A17 17 0 0 0 2.2 12S5.2 18 12 18c1.9 0 3.5-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        </button>
+      </div>
+      <div class="timeline">
+        <input type="range" id="rTime" min="0" max="100" step="0.01" value="0">
+        <span class="tlabel" id="tlabel">—</span>
+      </div>
+    </div>
+
+    <div class="tour" id="tour">
+      <div class="tour-head">
+        <span class="tour-idx" id="tourIdx">1 / 5</span>
+        <strong class="tour-title" id="tourTitle">—</strong>
+        <button class="x" id="tourClose">×</button>
+      </div>
+      <p class="tour-text" id="tourText">—</p>
+      <div class="tour-nav">
+        <button class="btn" id="tourPrev">上一步</button>
+        <button class="btn primary" id="tourNext">下一步</button>
+      </div>
+    </div>
+
+    <div class="hint">拖动旋转 · 滚轮缩放 · 右键平移 · <b>教学示意，非真实比例</b></div>
+  </div>
+</div>
+
+<button class="btn" id="restore">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 12S5.5 6 12 6s9.5 6 9.5 6-3 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/></svg>
+  显示界面
+</button>
+<div id="toast"></div>
+<div id="veil"></div>
+<div id="loader">
+  <div class="spinner"></div>
+  <p>正在装配月球模型…</p>
+</div>
+
+<script type="module">
+/* =========================================================
+   月球 · 3D 互动教学模型
+   五个模块：地月系统 / 环形山 / 剖面结构 / 阿波罗11号 / 嫦娥与鹊桥
+   ========================================================= */
+const DEG = Math.PI / 180, RAD = 180 / Math.PI, TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const clamp01 = v => clamp(v, 0, 1);
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const easeIn = t => t * t;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------------- 载入 Three.js ---------------- */
+let THREE = null;
+const CDNS = [
+  './vendor/three.module.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  'https://unpkg.com/three@0.160.0/build/three.module.js',
+  'https://esm.sh/three@0.160.0'
+];
+async function loadThree() {
+  for (const url of CDNS) {
+    try {
+      const m = await import(/* @vite-ignore */ url);
+      if (m && m.WebGLRenderer) return m;
+    } catch (e) { console.warn('[three] CDN 失败：', url); }
+  }
+  throw new Error('three.js 加载失败');
+}
+
+/* ---------------- 状态 ---------------- */
+const state = {
+  module: 'a', playing: true, speed: 1, t: 0,
+  showLabels: true, showAux: true, autoRotate: false,
+  selected: null, tour: -1,
+  intro: { t: 0, dur: 1.4, active: true },
+  a: { sunInt: 1, sunAng: 16, moonSpeed: 1, showRay: true },
+  b: { impacts: 3, meteorSize: 1, meteorSpeed: 1, showSection: false },
+  c: { explode: 0, hi: 'all', coreMode: 'layered' },
+  d: { phase: 0, showSite: true, showArm: true },
+  e: { mission: 'ce4', relay: true, linkSpeed: 1, showTraj: true, phase: 0 }
+};
+
+/* ---------------- 模块定义 ---------------- */
+const PHASE_D = [
+  { n: '发射升空', d: '1969-07-16 13:32 UTC', s: '土星5号从肯尼迪航天中心39A发射台升空，推力约 3400 吨。' },
+  { n: '进入地球轨道', d: '1969-07-16', s: '三级火箭依次工作，飞船进入近地轨道，检查各系统后再次点火。' },
+  { n: '地月转移', d: '1969-07-16 → 07-19', s: '沿地月转移轨道飞行约 3 天，行程约 38 万千米。' },
+  { n: '进入月球轨道', d: '1969-07-19', s: '服务舱主发动机反推减速，飞船被月球引力捕获。' },
+  { n: '鹰号分离', d: '1969-07-20', s: '阿姆斯特朗与奥尔德林进入鹰号登月舱，与哥伦比亚号分离。' },
+  { n: '动力下降', d: '1969-07-20', s: '下降发动机工作约 12 分钟，边下降边调整着陆姿态。' },
+  { n: '着陆静海', d: '1969-07-20 20:17 UTC', s: '鹰号在月球正面静海着陆，燃料仅剩约 20 秒余量。' },
+  { n: '出舱与月面活动', d: '1969-07-21', s: '阿姆斯特朗率先踏上月面，两人活动约 2 小时 31 分。' },
+  { n: '返回地球', d: '1969-07-24', s: '上升级与指令舱对接，飞船返回地球溅落太平洋。' }
+];
+const PHASE_E4 = [
+  { n: '环月飞行', d: '2019-01-03 前', s: '嫦娥四号进入 100 千米环月轨道，等待着陆窗口。' },
+  { n: '动力下降', d: '2019-01-03', s: '着陆器从约 15 千米高度开始动力下降，全程约 12 分钟。' },
+  { n: '悬停避障', d: '2019-01-03', s: '在约 100 米高度悬停，用激光与光学敏感器扫描地形。' },
+  { n: '软着陆', d: '2019-01-03 10:26 UTC', s: '在月球背面冯·卡门撞击坑着陆，人类首次月背软着陆。' },
+  { n: '玉兔二号驶离', d: '2019-01-03 晚', s: '巡视器沿导轨驶上月面，开始巡视探测。' }
+];
+const PHASE_E6 = [
+  { n: '环月飞行', d: '2024-05', s: '嫦娥六号进入环月轨道，等待着陆窗口。' },
+  { n: '动力下降', d: '2024-06-02', s: '着陆器从环月轨道开始动力下降。' },
+  { n: '着陆采样', d: '2024-06-02 → 06-03', s: '在阿波罗盆地着陆，用钻取与表取两种方式采集样品。' },
+  { n: '上升器起飞', d: '2024-06-04', s: '上升器从月面起飞，把样品送入环月轨道。' },
+  { n: '交会对接与返回', d: '2024-06-25', s: '与轨道器对接转移样品，返回器带回 1935.3 克月背样品。' }
+];
+
+const MODS = {
+  a: {
+    name: '地月系统', sub: 'EARTH–MOON', tip: '月球是地球唯一的天然卫星；它自己不发光，月光是反射的太阳光',
+    timeline: { mode: 'time', dur: 48, label: '月球公转' },
+    views: { all: { n: '地月全景', r: 96, phi: 62, theta: 30 }, top: { n: '俯视轨道', r: 82, phi: 8, theta: 0 }, moon: { n: '月球近景', r: 12, phi: 68, theta: 40, target: 'moon' }, ray: { n: '反射光路径', r: 62, phi: 78, theta: 96, tgt: [4, 5.5, 0] } },
+    params: [
+      { t: 'range', k: 'sunInt', label: '太阳光强度', min: 0.3, max: 2, step: 0.05, fmt: v => v.toFixed(2), unit: '×', tag: '模型' },
+      { t: 'range', k: 'sunAng', label: '阳光入射方向', min: -60, max: 60, step: 1, fmt: v => v.toFixed(0), unit: '°', tag: '模型' },
+      { t: 'range', k: 'moonSpeed', label: '月球公转速度', min: 0, max: 3, step: 0.1, fmt: v => v.toFixed(1), unit: '×', tag: '播放' },
+      { t: 'tg', k: 'showRay', label: '反射光路径' }
+    ]
+  },
+  b: {
+    name: '环形山与撞击', sub: 'CRATERS', tip: '环形山主要由陨石撞击形成：撞击→溅射→坑壁隆起→留下环形山',
+    timeline: { mode: 'time', dur: 60, label: '撞击演示' },
+    views: { surf: { n: '月面全景', r: 150, phi: 66, theta: 24 }, close: { n: '环形山近景', r: 48, phi: 68, theta: 26, tgt: [1, 0.6, 7] }, section: { n: '环形山剖面', r: 74, phi: 80, theta: 8, tgt: [0, 11, 19] }, top: { n: '俯视月面', r: 168, phi: 12, theta: 0 } },
+    params: [
+      { t: 'range', k: 'impacts', label: '撞击次数', min: 1, max: 6, step: 1, fmt: v => v.toFixed(0), unit: '次', tag: '模型' },
+      { t: 'range', k: 'meteorSize', label: '陨石大小', min: 0.5, max: 2, step: 0.1, fmt: v => v.toFixed(1), unit: '×', tag: '模型' },
+      { t: 'range', k: 'meteorSpeed', label: '撞击速度', min: 0.5, max: 2, step: 0.1, fmt: v => v.toFixed(1), unit: '×', tag: '模型' },
+      { t: 'tg', k: 'showSection', label: '环形山剖面' }
+    ]
+  },
+  c: {
+    name: '月球剖面', sub: 'INTERIOR', tip: '月球内部像一层层套起来的球：月壳—月幔—月核',
+    timeline: { mode: 'time', dur: 10, label: '展开进度' },
+    views: { all: { n: '剖面全景', r: 40, phi: 66, theta: 42 }, crust: { n: '月壳近景', r: 23, phi: 72, theta: 30 }, bound: { n: '幔核边界', r: 17, phi: 74, theta: 46 }, core: { n: '月核分层', r: 12, phi: 76, theta: 50 } },
+    params: [
+      { t: 'range', k: 'explode', label: '剖面展开程度', min: 0, max: 100, step: 1, fmt: v => v.toFixed(0), unit: '%', tag: '模型' },
+      { t: 'seg', k: 'hi', label: '圈层高亮', opts: [['all', '全部'], ['crust', '月壳'], ['mantle', '月幔'], ['core', '月核']] },
+      { t: 'seg', k: 'coreMode', label: '月核显示', opts: [['layered', '内核+外核'], ['solid', '整体月核']] }
+    ]
+  },
+  d: {
+    name: '阿波罗11号', sub: 'APOLLO 11', tip: '1969 年 7 月 20 日，人类第一次载人登月，着陆点在月球正面静海',
+    timeline: { mode: 'phase', phases: PHASE_D },
+    views: { all: { n: '任务全景', r: 240, phi: 72, theta: 30 }, site: { n: '静海着陆点', r: 54, phi: 72, theta: 34, target: 'site' }, lm: { n: '登月舱近景', r: 24, phi: 74, theta: 52, target: 'lm' }, arm: { n: '航天员视角', r: 20, phi: 78, theta: 8, tgt: [-3.6, 1.2, 2.4] } },
+    params: [
+      { t: 'tg', k: 'showSite', label: '着陆点标记' },
+      { t: 'tg', k: 'showArm', label: '航天员模型' }
+    ]
+  },
+  e: {
+    name: '嫦娥与鹊桥', sub: 'CHANG’E', tip: '月球挡住了月背与地球的直接通信，鹊桥中继星在 L2 点把信号转回地球',
+    timeline: { mode: 'phase', phases: PHASE_E4 },
+    views: { all: { n: '地月—L2 全景', r: 108, phi: 62, theta: 78 }, far: { n: '月球背面', r: 26, phi: 68, theta: 84, target: 'moon' }, site: { n: '着陆区近景', r: 12, phi: 72, theta: 78, target: 'lander' }, relay: { n: '鹊桥近景', r: 14, phi: 70, theta: 62, target: 'queqiao' }, link: { n: '通信链路侧视', r: 96, phi: 86, theta: 92 } },
+    params: [
+      { t: 'seg', k: 'mission', label: '任务切换', opts: [['ce4', '嫦娥四号'], ['ce6', '嫦娥六号']] },
+      { t: 'tg', k: 'relay', label: '中继星' },
+      { t: 'range', k: 'linkSpeed', label: '链路动画速度', min: 0.3, max: 2, step: 0.1, fmt: v => v.toFixed(1), unit: '×', tag: '播放' },
+      { t: 'tg', k: 'showTraj', label: '着陆轨迹' }
+    ]
+  }
+};
+
+/* ---------------- 知识卡 ---------------- */
+const INFO = {
+  moon: { name: '月球', en: 'Moon', type: '地球唯一的天然卫星', stats: [['直径', '3476 km'], ['距地球', '平均 38.44 万 km'], ['表面重力', '地球的 1/6'], ['自转周期', '27.3 天'], ['大气', '几乎没有']],
+    body: ['月球绕地球公转，同时也在自转。它的自转周期和公转周期相同，所以<em>永远以同一面朝着地球</em>——我们在地球上只能看到月球正面。', '月球本身<em>不发光</em>，我们看到的月光是它<em>反射的太阳光</em>。'],
+    src: '数据来源：NASA Moon Fact Sheet' },
+  earth: { name: '地球', en: 'Earth', type: '行星 · 月球的母星', stats: [['直径', '12742 km'], ['月地直径比', '约 4 : 1'], ['地月距离', '约 30 个地球直径']],
+    body: ['地球与月球互相绕转，严格说是绕<em>共同质心</em>转动。由于地球质量大得多，这个质心在地球内部，所以看起来是月球绕地球转。', '月球引力是地球<em>潮汐</em>的主要来源。'],
+    src: '数据来源：NASA Planetary Fact Sheet' },
+  sun: { name: '太阳', en: 'Sun', type: '恒星 · 太阳系的光源', stats: [['直径', '139.2 万 km'], ['光到地球', '约 8 分 20 秒'], ['光到月球', '约 8 分 20 秒']],
+    body: ['太阳是太阳系唯一的光源。月球和地球都靠反射太阳光被看见。', '阳光到达月球后，被月面反射，其中一部分射向地球，我们才看到月亮。'],
+    src: '数据来源：NASA Sun Fact Sheet' },
+  ray: { name: '反射光路径', en: 'Reflection', type: '月球不发光', stats: [['反射率', '约 12%'], ['亮度', '太阳的 1/40 万']],
+    body: ['太阳光射到月面，月面把其中一部分向各个方向反射。射向地球的那一小部分进入我们的眼睛，我们就看到了月亮。', '由于反射率只有约 12%，月球看起来比太阳暗得多；但因为没有大气散射，它在夜空中仍然很亮。'],
+    src: '数据来源：NASA / 科普中国' },
+  crater: { name: '环形山', en: 'Crater', type: '撞击坑', stats: [['成因', '陨石撞击'], ['典型形状', '中央平底 + 隆起坑壁'], ['月球上数量', '直径 1 km 以上超过 3 万个']],
+    body: ['陨石以每秒十几千米到几十千米的速度撞上月面，瞬间产生高温高压，把岩石熔融、气化并向四周抛射。', '抛出的物质落回表面，在坑口堆成一圈<em>隆起的坑壁</em>，坑底被压实下沉，就形成了环形山。', '月球几乎没有大气，陨石不会像在地球上那样被烧掉，所以月面布满了环形山。'],
+    src: '数据来源：NASA Lunar Impact Crater 资料' },
+  crust: { name: '月壳', en: 'Crust', type: '最外层的岩石圈层', stats: [['平均厚度', '约 60–65 km'], ['常见表述', '约 60–100 km'], ['成分', '斜长岩为主的岩石']],
+    body: ['月壳是月球最外面的一层岩石，相对很薄——如果月球像一个篮球，月壳大约只有一张纸那么厚。', '月壳厚度并不均匀：正面较薄，背面较厚。阿波罗任务带回的样品主要来自月壳。'],
+    src: '数值为科学估算范围，不同研究略有差异（43±10 km / 60–100 km 等）' },
+  mantle: { name: '月幔', en: 'Mantle', type: '厚度最大的圈层', stats: [['深度范围', '月壳之下至约 1000 km'], ['状态', '固态'], ['体积占比', '绝大部分']],
+    body: ['月幔位于月壳之下，是月球<em>体积占比最大</em>的一层。它主要由橄榄石、辉石等富镁铁矿物组成。', '月幔物质处于固态，但在漫长地质时间里可以极其缓慢地流动。'],
+    src: '数据来源：科普中国月球内部结构条目' },
+  core: { name: '月核', en: 'Core', type: '体积很小的中心圈层', stats: [['整体半径', '约 350 km（简化值）'], ['固态内核', '半径约 258 km'], ['液态外核', '半径约 362 km']],
+    body: ['月核是月球最中心的部分，主要由铁等金属组成，<em>体积占比很小</em>。', '2023 年《自然》杂志的研究认为月核可以分为<em>固态内核</em>和<em>液态外核</em>两层。', '月核很小，说明月球整体含铁量比地球少，这也是月球密度较低的原因之一。'],
+    src: '分层参考 2023 年《自然》月核研究；科普简化表述为“金属核心半径约 350 km”' },
+  eagle: { name: '鹰号登月舱', en: 'Eagle', type: '阿波罗11号登月舱', stats: [['总质量', '约 15 吨'], ['乘员', '2 人'], ['着陆点', '静海']],
+    body: ['鹰号分为<em>下降级</em>和<em>上升级</em>：下降级带着着陆腿和下降发动机，上升级是航天员乘坐的舱室。', '离开月面时，上升级点火起飞，下降级留在月面上。'],
+    src: '数据来源：NASA 阿波罗11号任务资料' },
+  columbia: { name: '哥伦比亚号', en: 'Columbia', type: '指令舱 / 服务舱', stats: [['乘员', '柯林斯（1 人）'], ['状态', '绕月飞行等待']],
+    body: ['指令舱“哥伦比亚号”由柯林斯独自驾驶，在环月轨道上等待鹰号返回。', '这是整个任务中唯一始终有人在飞船上的一段时间。'],
+    src: '数据来源：NASA 阿波罗11号任务资料' },
+  arm: { name: '阿姆斯特朗与奥尔德林', en: 'Astronauts', type: '首批踏上月面的人类', stats: [['登月时间', '1969-07-20'], ['月面活动', '约 2 小时 31 分'], ['带回样品', '约 21.5 kg']],
+    body: ['阿姆斯特朗第一个踏上月面，说出“这是个人的一小步，却是人类的一大步”。', '奥尔德林随后下舱。两人在月面架设仪器、采集岩石与土壤样品、插上旗帜。', '指令舱驾驶员<em>柯林斯</em>留在环月轨道，没有登月。'],
+    src: '数据来源：NASA 阿波罗11号任务资料' },
+  flag: { name: '月面旗帜', en: 'Flag', type: '任务纪念标志', stats: [['架设时间', '1969-07-21'], ['特点', '带横杆撑开']],
+    body: ['因为月球上没有空气，旗帜不会飘动。为了让旗帜展开，航天员在旗杆上加了一根横杆把它撑起来。', '这也是判断“旗帜为什么不动”的常见问题的答案。'],
+    src: '数据来源：NASA 阿波罗11号任务资料' },
+  site: { name: '静海', en: 'Sea of Tranquility', type: '阿波罗11号着陆点', stats: [['位置', '月球正面 · 静海'], ['坐标', '0.67°N, 23.47°E'], ['着陆时间', '1969-07-20 20:17 UTC']],
+    body: ['静海是月球正面一片平坦的玄武岩平原，“海”其实没有水，是古代熔岩流填满低地后凝固形成的。', '平坦的地形对第一次登月更安全，所以被选为着陆点。'],
+    src: '数据来源：NASA 阿波罗11号着陆点资料' },
+  ce4: { name: '嫦娥四号', en: 'Chang’e-4', type: '人类首次月背软着陆', stats: [['着陆时间', '2019-01-03'], ['着陆点', '冯·卡门撞击坑'], ['所属盆地', '南极—艾特肯盆地']],
+    body: ['嫦娥四号在月球<em>背面</em>着陆，这是人类第一次在月背软着陆。', '因为月球本体挡住了无线电，月背无法与地球直接通信，所以任务同时发射了<em>鹊桥</em>中继星。'],
+    src: '数据来源：国家航天局嫦娥四号任务发布' },
+  yutu2: { name: '玉兔二号', en: 'Yutu-2', type: '月背巡视器', stats: [['驶离时间', '2019-01-03'], ['工作方式', '太阳能 + 月夜休眠']],
+    body: ['玉兔二号从着陆器导轨驶上月面，是人类在月背行驶的第一辆巡视器。', '它用雷达探测月壤分层，用光谱仪分析矿物成分。'],
+    src: '数据来源：国家航天局嫦娥四号任务发布' },
+  queqiao: { name: '鹊桥中继星', en: 'Queqiao', type: '月背通信中继', stats: [['位置', '地月 L2 点附近 Halo 轨道'], ['距月球背面', '最远约 7.9 万 km'], ['距地球', '约 50 万 km']],
+    body: ['鹊桥运行在地月 <em>L2 点</em>附近的 Halo 轨道上，这个位置能同时“看到”地球和月球背面。', '它把嫦娥四号的信号接收下来，再转发给地球；地球的指令也经它转给着陆器。'],
+    src: '数据来源：国家航天局 / 鹊桥中继星任务资料' },
+  l2: { name: '地月 L2 点', en: 'Lagrange 2', type: '引力平衡点', stats: [['位置', '月球背面之外'], ['特点', '可长期驻留，遮挡最少']],
+    body: ['L2 点是地球与月球引力共同作用下的平衡位置之一，位于月球背面一侧。', '在这里的探测器可以相对稳定地停驻，并且不容易被月球挡住与地球的视线。'],
+    src: '数据来源：轨道力学基础 / 国家航天局任务资料' },
+  fengka: { name: '冯·卡门撞击坑', en: 'Von Kármán', type: '嫦娥四号着陆区', stats: [['直径', '约 186 km'], ['所在盆地', '南极—艾特肯盆地'], ['特点', '太阳系最古老撞击盆地之一']],
+    body: ['冯·卡门撞击坑位于月球背面的南极—艾特肯盆地内，是月球上最古老、最深的撞击盆地的一部分。', '这里可能保存着月球深部物质，对研究月球早期历史很有价值。'],
+    src: '数据来源：国家航天局嫦娥四号任务发布' },
+  ce6: { name: '嫦娥六号', en: 'Chang’e-6', type: '人类首次月背采样返回', stats: [['返回时间', '2024-06-25'], ['样品质量', '1935.3 g'], ['采样地点', '南极—艾特肯盆地']],
+    body: ['嫦娥六号从月球背面采集样品并带回地球，这是人类<em>第一次</em>拿到月背的实物样品。', '它是<em>采样返回</em>任务，不载人。样品对研究月球正面与背面的差异非常关键。'],
+    src: '数据来源：国家航天局嫦娥六号任务发布' }
+};
+
+/* =========================================================
+   场景与渲染
+   ========================================================= */
+let renderer, scene, camera, controls;
+let built = {};          // key -> { group, update, labels, picks, hud }
+let labelItems = [];
+let leaderEls = [];
+let clock = null;
+let starField = null;
+const tmpV = { a: null, b: null };
+
+/* 确定性随机，保证每次刷新月面纹理一致 */
+let _seed = 20240701;
+function rnd() { _seed = (_seed * 1103515245 + 12345) & 0x7fffffff; return _seed / 0x7fffffff; }
+function rndRange(a, b) { return a + rnd() * (b - a); }
+
+/* ---------------- 纹理与几何辅助 ---------------- */
+function makeTex(w, h, draw, repeat) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (repeat) t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = 4;
+  return t;
+}
+
+function glowTex() {
+  return makeTex(256, 256, (g, w, h) => {
+    const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    rg.addColorStop(0, 'rgba(255,255,255,1)');
+    rg.addColorStop(.22, 'rgba(255,238,200,.72)');
+    rg.addColorStop(.5, 'rgba(255,200,120,.22)');
+    rg.addColorStop(1, 'rgba(255,180,90,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  });
+}
+
+function moonTex(base = '#c9ced6', dark = '120,128,142', craters = 340, W = 2048, H = 1024) {
+  return makeTex(W, H, (g, w, h) => {
+    const K = w / 1024;
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    /* 月海：由多个低透明度圆叠出边缘不规则的深色低地 */
+    for (let i = 0; i < 11; i++) {
+      const cx = rndRange(w * .05, w * .95), cy = rndRange(h * .14, h * .86);
+      const R0 = rndRange(60, 130) * K;
+      for (let k = 0; k < 7; k++) {
+        const x = cx + rndRange(-R0 * .55, R0 * .55), y = cy + rndRange(-R0 * .35, R0 * .35);
+        const r = R0 * rndRange(.45, .8);
+        const rg = g.createRadialGradient(x, y, 0, x, y, r);
+        rg.addColorStop(0, `rgba(${dark},.30)`);
+        rg.addColorStop(.6, `rgba(${dark},.13)`);
+        rg.addColorStop(1, `rgba(${dark},0)`);
+        g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      }
+    }
+    /* 细颗粒噪声 */
+    for (let i = 0; i < 26000; i++) {
+      const x = rndRange(0, w), y = rndRange(0, h), a = rndRange(.02, .065);
+      g.fillStyle = rnd() > .5 ? `rgba(255,255,255,${a})` : `rgba(40,44,54,${a})`;
+      g.fillRect(x, y, 2, 2);
+    }
+    /* 小环形山：暗坑 + 向阳侧亮边 */
+    for (let i = 0; i < craters; i++) {
+      const x = rndRange(0, w), y = rndRange(0, h);
+      const r = (1.6 + Math.pow(rnd(), 3.0) * 20) * K;
+      g.beginPath(); g.arc(x, y, r, 0, TAU);
+      g.fillStyle = `rgba(${dark},${.14 + rnd() * .24})`; g.fill();
+      g.beginPath(); g.arc(x, y, r, Math.PI * 1.05, Math.PI * 1.95);
+      g.strokeStyle = `rgba(250,252,255,${.09 + rnd() * .16})`;
+      g.lineWidth = Math.max(1, r * .15); g.stroke();
+    }
+  });
+}
+
+function earthTex() {
+  return makeTex(1024, 512, (g, w, h) => {
+    g.fillStyle = '#123a6b'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2f6fb5';
+    for (let i = 0; i < 26; i++) {
+      const x = rndRange(0, w), y = rndRange(h * .1, h * .9), r = rndRange(30, 110);
+      g.beginPath(); g.ellipse(x, y, r, r * rndRange(.5, .9), rndRange(0, TAU), 0, TAU); g.fill();
+    }
+    g.fillStyle = '#3f8f52';
+    const blobs = [[.18, .38, 90], [.26, .62, 70], [.46, .34, 110], [.55, .55, 60], [.7, .3, 95], [.82, .68, 80], [.35, .78, 55]];
+    blobs.forEach(([u, v, r]) => {
+      for (let k = 0; k < 6; k++) {
+        g.beginPath();
+        g.ellipse(u * w + rndRange(-r, r), v * h + rndRange(-r * .6, r * .6), r * rndRange(.4, .8), r * rndRange(.3, .6), rndRange(0, TAU), 0, TAU);
+        g.fill();
+      }
+    });
+    g.fillStyle = 'rgba(255,255,255,.9)';
+    g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12);
+    g.fillStyle = 'rgba(255,255,255,.55)';
+    for (let i = 0; i < 22; i++) {
+      g.beginPath();
+      g.ellipse(rndRange(0, w), rndRange(0, h * .18), rndRange(20, 70), rndRange(6, 16), 0, 0, TAU); g.fill();
+      g.beginPath();
+      g.ellipse(rndRange(0, w), rndRange(h * .82, h), rndRange(20, 70), rndRange(6, 16), 0, 0, TAU); g.fill();
+    }
+  });
+}
+
+function roundedRect(w, h, r) {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2 + r, -h / 2);
+  s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+  s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+  s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+  s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  return s;
+}
+
+function makeBase(size, title, sub) {
+  const g = new THREE.Group();
+  const geo = new THREE.ExtrudeGeometry(roundedRect(size, size, size * 0.055), {
+    depth: 1.15, bevelEnabled: true, bevelSize: 0.26, bevelThickness: 0.26, bevelSegments: 2, curveSegments: 18, steps: 1
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.computeBoundingBox();
+  const topY = geo.boundingBox.max.y;
+  const slab = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x1a2334, roughness: .92, metalness: .06 }));
+  slab.position.y = -topY;
+  g.add(slab);
+
+  const tex = makeTex(1024, 1024, (c, w, h) => {
+    c.fillStyle = '#0d1522'; c.fillRect(0, 0, w, h);
+    const rg = c.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .72);
+    rg.addColorStop(0, 'rgba(96,132,190,.26)');
+    rg.addColorStop(.55, 'rgba(40,64,104,.14)');
+    rg.addColorStop(1, 'rgba(6,10,18,.42)');
+    c.fillStyle = rg; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(150,190,255,.075)';
+    for (let x = 28; x < w; x += 28) for (let y = 28; y < h; y += 28) c.fillRect(x, y, 2, 2);
+    c.strokeStyle = 'rgba(160,196,255,.06)'; c.lineWidth = 1.5;
+    for (let r = 90; r < w * .5; r += 58) { c.beginPath(); c.arc(w / 2, h / 2, r, 0, TAU); c.stroke(); }
+    const rr = (x, y, ww, hh, rad) => {
+      c.beginPath();
+      c.moveTo(x + rad, y);
+      c.arcTo(x + ww, y, x + ww, y + hh, rad); c.arcTo(x + ww, y + hh, x, y + hh, rad);
+      c.arcTo(x, y + hh, x, y, rad); c.arcTo(x, y, x + ww, y, rad); c.closePath();
+    };
+    c.strokeStyle = 'rgba(230,205,160,.42)'; c.lineWidth = 4; rr(30, 30, w - 60, h - 60, 26); c.stroke();
+    c.strokeStyle = 'rgba(230,205,160,.14)'; c.lineWidth = 2; rr(48, 48, w - 96, h - 96, 20); c.stroke();
+    c.textAlign = 'center';
+    c.fillStyle = 'rgba(238,226,200,.46)';
+    c.font = '600 24px "PingFang SC","Microsoft YaHei",sans-serif';
+    c.fillText(title || '月球 · 教学示意模型', w / 2, h - 84);
+    c.fillStyle = 'rgba(158,180,214,.34)';
+    c.font = '15px "PingFang SC","Microsoft YaHei",sans-serif';
+    c.fillText(sub || '尺寸与距离经压缩 · 非真实比例', w / 2, h - 52);
+  });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(size * .985, size * .985),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: .95, metalness: 0 }));
+  top.rotation.x = -Math.PI / 2;
+  top.position.y = 0.015;
+  g.add(top);
+  return g;
+}
+
+/* 圆形轨道线 */
+function circleLine(r, color, opacity, seg = 128) {
+  const pts = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = i / seg * TAU;
+    pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  return new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+}
+
+/* 曲线路径（带虚线感） */
+function pathLine(points, color, opacity, dash) {
+  const geo = new THREE.BufferGeometry().setFromPoints(points);
+  const mat = dash
+    ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 1.2, gapSize: 1.1, depthWrite: false })
+    : new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  const l = new THREE.Line(geo, mat);
+  if (dash) l.computeLineDistances();
+  return l;
+}
+
+/* 星光背景 */
+function makeStars() {
+  const N = 2200;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = 260 + Math.random() * 420;
+    const th = Math.random() * TAU, ph = Math.acos(Math.random() * 2 - 1);
+    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i * 3 + 1] = r * Math.cos(ph) * 0.75;
+    pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  return new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xbfd2ef, size: 1.5, sizeAttenuation: false, transparent: true, opacity: .78 }));
+}
+
+/* ---------------- 自研轨道控制器 ---------------- */
+class OrbitCam {
+  constructor(cam, dom) {
+    this.camera = cam; this.dom = dom;
+    this.target = new THREE.Vector3(0, 0, 0);
+    this.sph = new THREE.Spherical(90, THREE.MathUtils.degToRad(62), THREE.MathUtils.degToRad(28));
+    this.ptrs = new Map();
+    this.mode = null; this.pinch = 0;
+    this.mid = { x: 0, y: 0 }; this.last = { x: 0, y: 0 };
+    this.moved = 0; this.tween = null; this.vT = 0; this.vP = 0;
+    this.minR = 1.2; this.maxR = 340;
+    this.onTap = null;
+    this.bind(); this.apply();
+  }
+  bind() {
+    const d = this.dom;
+    d.addEventListener('pointerdown', e => this.down(e));
+    d.addEventListener('pointermove', e => this.move(e));
+    d.addEventListener('pointerup', e => this.up(e));
+    d.addEventListener('pointercancel', e => this.up(e));
+    d.addEventListener('wheel', e => {
+      e.preventDefault(); this.tween = null;
+      this.sph.radius *= Math.exp(e.deltaY * 0.0012); this.apply();
+    }, { passive: false });
+    d.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  down(e) {
+    this.dom.setPointerCapture?.(e.pointerId);
+    this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this.moved = 0;
+    if (this.ptrs.size === 2) {
+      this.mode = 'pinch';
+      const [a, b] = [...this.ptrs.values()];
+      this.pinch = Math.hypot(a.x - b.x, a.y - b.y);
+      this.mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    } else {
+      this.mode = (e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey) ? 'pan' : 'rotate';
+      this.last = { x: e.clientX, y: e.clientY };
+    }
+    this.tween = null;
+  }
+  move(e) {
+    if (!this.ptrs.has(e.pointerId)) return;
+    this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.mode === 'pinch' && this.ptrs.size >= 2) {
+      const [a, b] = [...this.ptrs.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (this.pinch > 0 && dist > 0) this.sph.radius *= this.pinch / dist;
+      this.pinch = dist;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      this.pan(mid.x - this.mid.x, mid.y - this.mid.y);
+      this.mid = mid; this.apply(); return;
+    }
+    const dx = e.clientX - this.last.x, dy = e.clientY - this.last.y;
+    this.last = { x: e.clientX, y: e.clientY };
+    this.moved += Math.abs(dx) + Math.abs(dy);
+    if (this.mode === 'rotate') {
+      this.sph.theta -= dx * 0.0052;
+      this.sph.phi -= dy * 0.0052;
+      this.vT = -dx * 0.0045; this.vP = -dy * 0.0045;
+    } else if (this.mode === 'pan') {
+      this.pan(dx, dy);
+    }
+    this.apply();
+  }
+  up(e) {
+    const single = this.ptrs.size === 1;
+    this.ptrs.delete(e.pointerId);
+    if (this.ptrs.size === 0) this.mode = null;
+    if (single && this.moved < 9) this.onTap?.(e);
+  }
+  pan(dx, dy) {
+    const k = this.sph.radius * 0.0016;
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
+    this.target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+  }
+  flyTo(o, dur = 1.0) {
+    const to = {
+      r: o.r, phi: THREE.MathUtils.degToRad(o.phi), theta: THREE.MathUtils.degToRad(o.theta),
+      t: (o.target || new THREE.Vector3()).clone()
+    };
+    let d = to.theta - this.sph.theta;
+    while (d > Math.PI) d -= TAU;
+    while (d < -Math.PI) d += TAU;
+    to.theta = this.sph.theta + d;
+    this.tween = {
+      t: 0, dur,
+      from: { r: this.sph.radius, phi: this.sph.phi, theta: this.sph.theta, t: this.target.clone() },
+      to
+    };
+  }
+  update(dt) {
+    if (this.tween) {
+      const tw = this.tween; tw.t += dt;
+      const k = clamp01(tw.t / tw.dur), e = easeInOut(k);
+      this.sph.radius = lerp(tw.from.r, tw.to.r, e);
+      this.sph.phi = lerp(tw.from.phi, tw.to.phi, e);
+      this.sph.theta = lerp(tw.from.theta, tw.to.theta, e);
+      this.target.lerpVectors(tw.from.t, tw.to.t, e);
+      if (k >= 1) this.tween = null;
+    } else if (!this.mode) {
+      if (Math.abs(this.vT) > 1e-5 || Math.abs(this.vP) > 1e-5) {
+        this.sph.theta += this.vT; this.sph.phi += this.vP;
+        this.vT *= 0.9; this.vP *= 0.9;
+      } else if (state.autoRotate) {
+        this.sph.theta += dt * 0.075;
+      }
+    }
+    this.apply();
+  }
+  apply() {
+    this.sph.phi = clamp(this.sph.phi, 0.1, Math.PI - 0.14);
+    this.sph.radius = clamp(this.sph.radius, this.minR, this.maxR);
+    const s = this.sph;
+    this.camera.position.set(
+      this.target.x + s.radius * Math.sin(s.phi) * Math.sin(s.theta),
+      this.target.y + s.radius * Math.cos(s.phi),
+      this.target.z + s.radius * Math.sin(s.phi) * Math.cos(s.theta)
+    );
+    this.camera.lookAt(this.target);
+  }
+}
+
+/* ---------------- 标注 ---------------- */
+function setLabels(items) {
+  const box = $('#labels'), svg = $('#leaders');
+  box.innerHTML = ''; svg.innerHTML = '';
+  labelItems = []; leaderEls = [];
+  items.forEach(it => {
+    const el = document.createElement('div');
+    el.className = 'lbl';
+    el.innerHTML = `<i style="color:${it.color || '#ffd79a'}"></i><b>${it.name}</b>`;
+    el.addEventListener('click', ev => { ev.stopPropagation(); if (it.key) select(it.key); });
+    box.appendChild(el);
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    ln.setAttribute('visibility', 'hidden');
+    svg.appendChild(ln);
+    labelItems.push({ ...it, el });
+    leaderEls.push(ln);
+  });
+  if (state.intro.active) labelItems.forEach(it => it.el.classList.remove('on'));
+  else labelItems.forEach(it => it.el.classList.add('on'));
+}
+
+function updateLabels() {
+  const W = innerWidth, H = innerHeight;
+  if (!state.showLabels) {
+    labelItems.forEach((it, i) => { it.el.classList.remove('on'); leaderEls[i].setAttribute('visibility', 'hidden'); });
+    return;
+  }
+  const used = [];
+  labelItems.forEach((it, i) => {
+    const ln = leaderEls[i];
+    if (it.hidden && it.hidden()) { it.el.classList.remove('on'); ln.setAttribute('visibility', 'hidden'); return; }
+    const wp = it.pos();
+    const p = wp.clone().project(camera);
+    if (p.z > 1 || p.z < -1) { it.el.classList.remove('on'); ln.setAttribute('visibility', 'hidden'); return; }
+    const x = (p.x * .5 + .5) * W, y = (-p.y * .5 + .5) * H;
+    if (x < -80 || x > W + 80 || y < -40 || y > H + 40) { it.el.classList.remove('on'); ln.setAttribute('visibility', 'hidden'); return; }
+    let px = 0;
+    if (it.rad) {
+      const q = wp.clone().addScaledVector(camera.up, it.rad).project(camera);
+      px = Math.hypot((q.x * .5 + .5) * W - x, (-q.y * .5 + .5) * H - y);
+    }
+    const offs = [[0, -(px + 15)], [0, px + 15], [px + 44, 0], [-(px + 44), 0], [0, -(px + 34)], [0, px + 34]];
+    let best = null;
+    for (const [ox, oy] of offs) {
+      const bx = x + ox, by = y + oy, bw = 78, bh = 20;
+      const rect = { x: bx - bw / 2, y: by - bh / 2, w: bw, h: bh };
+      if (bx < bw / 2 + 4 || bx > W - bw / 2 - 4 || by < bh / 2 + 4 || by > H - bh / 2 - 4) continue;
+      if (!used.some(u => !(rect.x > u.x + u.w || rect.x + rect.w < u.x || rect.y > u.y + u.h || rect.y + rect.h < u.y))) {
+        best = { bx, by, rect }; break;
+      }
+    }
+    if (!best) { it.el.classList.remove('on'); ln.setAttribute('visibility', 'hidden'); return; }
+    used.push(best.rect);
+    it.el.classList.add('on');
+    it.el.style.transform = `translate(${best.bx}px,${best.by}px) translate(-50%,-50%)`;
+    it.el.classList.toggle('sel', state.selected === it.key);
+    const dx = best.bx - x, dy = best.by - y;
+    const len = Math.hypot(dx, dy) || 1;
+    const sx = x + dx / len * px, sy = y + dy / len * px;
+    const ex = best.bx - dx / len * 26, ey = best.by - dy / len * 9;
+    ln.setAttribute('x1', sx); ln.setAttribute('y1', sy);
+    ln.setAttribute('x2', ex); ln.setAttribute('y2', ey);
+    ln.setAttribute('visibility', 'visible');
+  });
+}
+
+/* ---------------- 拾取与信息卡 ---------------- */
+const ray = { r: null, m: null };
+function onTap(e) {
+  if (!ray.r) { ray.r = new THREE.Raycaster(); ray.m = new THREE.Vector2(); }
+  const rect = renderer.domElement.getBoundingClientRect();
+  ray.m.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  ray.m.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  ray.r.setFromCamera(ray.m, camera);
+  const b = built[state.module];
+  if (!b || !b.picks) return;
+  const targets = b.picks.filter(o => o.visible);
+  const hits = ray.r.intersectObjects(targets, true);
+  if (!hits.length) return;
+  let o = hits[0].object;
+  while (o && !o.userData.key) o = o.parent;
+  if (o && o.userData.key) select(o.userData.key);
+}
+
+const VOICE_META = {"site":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"静海 Sea of Tranquility。阿波罗11号着陆点","t":[0.1,4.846]},{"kind":"stat","text":"位置，月球正面 · 静海","t":[4.796,7.948]},{"kind":"stat","text":"坐标，0.67°N, 23.47°E","t":[7.948,13.478]},{"kind":"stat","text":"着陆时间，1969-07-20 20:17 UTC","t":[13.478,19.279]},{"kind":"body","text":"静海是月球正面一片平坦的玄武岩平原，“海”其实没有水，是古代熔岩流填满低地后凝固形成的。","t":[19.279,29.048]},{"kind":"body","text":"平坦的地形对第一次登月更安全，所以被选为着陆点。","t":[29.048,34.66]},{"kind":"src","text":"数据来源：NASA 阿波罗11号着陆点资料","t":[34.66,39.279]}]},"columbia":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"哥伦比亚号 Columbia。指令舱 / 服务舱","t":[0.1,4.37]},{"kind":"stat","text":"乘员，柯林斯（1 人）","t":[4.32,7.065]},{"kind":"stat","text":"状态，绕月飞行等待","t":[7.065,9.904]},{"kind":"body","text":"指令舱“哥伦比亚号”由柯林斯独自驾驶，在环月轨道上等待鹰号返回。","t":[9.904,17.255]},{"kind":"body","text":"这是整个任务中唯一始终有人在飞船上的一段时间。","t":[17.255,22.581]},{"kind":"src","text":"数据来源：NASA 阿波罗11号任务资料","t":[22.581,26.929]}]},"moon":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"月球 Moon。地球唯一的天然卫星","t":[0.1,3.691]},{"kind":"stat","text":"直径，3476 km","t":[3.641,7.01]},{"kind":"stat","text":"距地球，平均 38.44 万 km","t":[7.01,11.209]},{"kind":"stat","text":"表面重力，地球的 1/6","t":[11.209,14.456]},{"kind":"stat","text":"自转周期，27.3 天","t":[14.456,17.663]},{"kind":"stat","text":"大气，几乎没有","t":[17.663,20.027]},{"kind":"body","text":"月球绕地球公转，同时也在自转。它的自转周期和公转周期相同，所以<em>永远以同一面朝着地球</em>——我们在地球上只能看到月球正面。","t":[20.027,34.211]},{"kind":"body","text":"月球本身<em>不发光</em>，我们看到的月光是它<em>反射的太阳光</em>。","t":[34.211,41.263]},{"kind":"src","text":"数据来源：NASA Moon Fact Sheet","t":[41.263,44.673]}]},"earth":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"地球 Earth。行星 · 月球的母星","t":[0.1,3.745]},{"kind":"stat","text":"直径，12742 km","t":[3.695,7.404]},{"kind":"stat","text":"月地直径比，约 4 : 1","t":[7.404,10.366]},{"kind":"stat","text":"地月距离，约 30 个地球直径","t":[10.366,13.763]},{"kind":"body","text":"地球与月球互相绕转，严格说是绕<em>共同质心</em>转动。由于地球质量大得多，这个质心在地球内部，所以看起来是月球绕地球转。","t":[13.763,27.35]},{"kind":"body","text":"月球引力是地球<em>潮汐</em>的主要来源。","t":[27.35,31.779]},{"kind":"src","text":"数据来源：NASA Planetary Fact Sheet","t":[31.779,35.788]}]},"ce6":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"嫦娥六号 Chang’e-6。人类首次月背采样返回","t":[0.1,5.158]},{"kind":"stat","text":"返回时间，2024-06-25","t":[5.108,9.225]},{"kind":"stat","text":"样品质量，1935.3 g","t":[9.225,13.233]},{"kind":"stat","text":"采样地点，南极—艾特肯盆地","t":[13.233,16.684]},{"kind":"body","text":"嫦娥六号从月球背面采集样品并带回地球，这是人类<em>第一次</em>拿到月背的实物样品。","t":[16.684,25.896]},{"kind":"body","text":"它是<em>采样返回</em>任务，不载人。样品对研究月球正面与背面的差异非常关键。","t":[25.896,34.538]},{"kind":"src","text":"数据来源：国家航天局嫦娥六号任务发布","t":[34.538,39.279]}]},"fengka":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"冯·卡门撞击坑 Von Kármán。嫦娥四号着陆区","t":[0.1,5.022]},{"kind":"stat","text":"直径，约 186 km","t":[4.972,7.989]},{"kind":"stat","text":"所在盆地，南极—艾特肯盆地","t":[7.989,11.494]},{"kind":"stat","text":"特点，太阳系最古老撞击盆地之一","t":[11.494,15.638]},{"kind":"body","text":"冯·卡门撞击坑位于月球背面的南极—艾特肯盆地内，是月球上最古老、最深的撞击盆地的一部分。","t":[15.638,25.516]},{"kind":"body","text":"这里可能保存着月球深部物质，对研究月球早期历史很有价值。","t":[25.516,32.092]},{"kind":"src","text":"数据来源：国家航天局嫦娥四号任务发布","t":[32.092,36.861]}]},"sun":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"太阳 Sun。恒星 · 太阳系的光源","t":[0.1,3.895]},{"kind":"stat","text":"直径，139.2 万 km","t":[3.845,7.432]},{"kind":"stat","text":"光到地球，约 8 分 20 秒","t":[7.432,10.557]},{"kind":"stat","text":"光到月球，约 8 分 20 秒","t":[10.557,13.641]},{"kind":"body","text":"太阳是太阳系唯一的光源。月球和地球都靠反射太阳光被看见。","t":[13.641,20.394]},{"kind":"body","text":"阳光到达月球后，被月面反射，其中一部分射向地球，我们才看到月亮。","t":[20.394,27.758]},{"kind":"src","text":"数据来源：NASA Sun Fact Sheet","t":[27.758,31.182]}]},"ray":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"反射光路径 Reflection。月球不发光","t":[0.1,4.153]},{"kind":"stat","text":"反射率，约 12%","t":[4.103,6.97]},{"kind":"stat","text":"亮度，太阳的 1/40 万","t":[6.97,10.163]},{"kind":"body","text":"太阳光射到月面，月面把其中一部分向各个方向反射。射向地球的那一小部分进入我们的眼睛，我们就看到了月亮。","t":[10.163,21.358]},{"kind":"body","text":"由于反射率只有约 12%，月球看起来比太阳暗得多；但因为没有大气散射，它在夜空中仍然很亮。","t":[21.358,31.888]},{"kind":"src","text":"数据来源：NASA / 科普中国","t":[31.888,35.176]}]},"l2":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"地月 L2 点 Lagrange 2。引力平衡点","t":[0.1,4.275]},{"kind":"stat","text":"位置，月球背面之外","t":[4.225,6.983]},{"kind":"stat","text":"特点，可长期驻留，遮挡最少","t":[6.983,10.747]},{"kind":"body","text":"L2 点是地球与月球引力共同作用下的平衡位置之一，位于月球背面一侧。","t":[10.747,18.451]},{"kind":"body","text":"在这里的探测器可以相对稳定地停驻，并且不容易被月球挡住与地球的视线。","t":[18.451,26.29]},{"kind":"src","text":"数据来源：轨道力学基础 / 国家航天局任务资料","t":[26.29,31.603]}]},"core":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"月核 Core。体积很小的中心圈层","t":[0.1,3.704]},{"kind":"stat","text":"整体半径，约 350 km（简化值）","t":[3.654,8.002]},{"kind":"stat","text":"固态内核，半径约 258 km","t":[8.002,11.997]},{"kind":"stat","text":"液态外核，半径约 362 km","t":[11.997,16.046]},{"kind":"body","text":"月核是月球最中心的部分，主要由铁等金属组成，<em>体积占比很小</em>。","t":[16.046,23.668]},{"kind":"body","text":"2023 年《自然》杂志的研究认为月核可以分为<em>固态内核</em>和<em>液态外核</em>两层。","t":[23.668,32.581]},{"kind":"body","text":"月核很小，说明月球整体含铁量比地球少，这也是月球密度较低的原因之一。","t":[32.581,40.978]},{"kind":"src","text":"分层参考 2023 年《自然》月核研究；科普简化表述为“金属核心半径约 350 km”","t":[40.978,50.312]}]},"crust":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"月壳 Crust。最外层的岩石圈层","t":[0.1,3.759]},{"kind":"stat","text":"平均厚度，约 60–65 km","t":[3.709,7.486]},{"kind":"stat","text":"常见表述，约 60–100 km","t":[7.486,11.154]},{"kind":"stat","text":"成分，斜长岩为主的岩石","t":[11.154,14.538]},{"kind":"body","text":"月壳是月球最外面的一层岩石，相对很薄——如果月球像一个篮球，月壳大约只有一张纸那么厚。","t":[14.538,23.913]},{"kind":"body","text":"月壳厚度并不均匀：正面较薄，背面较厚。阿波罗任务带回的样品主要来自月壳。","t":[23.913,32.391]},{"kind":"src","text":"数值为科学估算范围，不同研究略有差异（43±10 km / 60–100 km 等）","t":[32.391,41.154]}]},"mantle":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"月幔 Mantle。厚度最大的圈层","t":[0.1,3.691]},{"kind":"stat","text":"深度范围，月壳之下至约 1000 km","t":[3.641,7.934]},{"kind":"stat","text":"状态，固态","t":[7.934,9.972]},{"kind":"stat","text":"体积占比，绝大部分","t":[9.972,12.717]},{"kind":"body","text":"月幔位于月壳之下，是月球<em>体积占比最大</em>的一层。它主要由橄榄石、辉石等富镁铁矿物组成。","t":[12.717,23.097]},{"kind":"body","text":"月幔物质处于固态，但在漫长地质时间里可以极其缓慢地流动。","t":[23.097,29.565]},{"kind":"src","text":"数据来源：科普中国月球内部结构条目","t":[29.565,34.171]}]},"queqiao":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"鹊桥中继星 Queqiao。月背通信中继","t":[0.1,4.425]},{"kind":"stat","text":"位置，地月 L2 点附近 Halo 轨道","t":[4.375,8.396]},{"kind":"stat","text":"距月球背面，最远约 7.9 万 km","t":[8.396,12.567]},{"kind":"stat","text":"距地球，约 50 万 km","t":[12.567,15.543]},{"kind":"body","text":"鹊桥运行在地月 <em>L2 点</em>附近的 Halo 轨道上，这个位置能同时“看到”地球和月球背面。","t":[15.543,24.782]},{"kind":"body","text":"它把嫦娥四号的信号接收下来，再转发给地球；地球的指令也经它转给着陆器。","t":[24.782,33.097]},{"kind":"src","text":"数据来源：国家航天局 / 鹊桥中继星任务资料","t":[33.097,38.328]}]},"arm":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"阿姆斯特朗与奥尔德林 Astronauts。首批踏上月面的人类","t":[0.1,6.15]},{"kind":"stat","text":"登月时间，1969-07-20","t":[6.1,9.932]},{"kind":"stat","text":"月面活动，约 2 小时 31 分","t":[9.932,13.451]},{"kind":"stat","text":"带回样品，约 21.5 kg","t":[13.451,16.942]},{"kind":"body","text":"阿姆斯特朗第一个踏上月面，说出“这是个人的一小步，却是人类的一大步”。","t":[16.942,24.225]},{"kind":"body","text":"奥尔德林随后下舱。两人在月面架设仪器、采集岩石与土壤样品、插上旗帜。","t":[24.225,32.73]},{"kind":"body","text":"指令舱驾驶员<em>柯林斯</em>留在环月轨道，没有登月。","t":[32.73,38.573]},{"kind":"src","text":"数据来源：NASA 阿波罗11号任务资料","t":[38.573,42.921]}]},"eagle":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"鹰号登月舱 Eagle。阿波罗11号登月舱","t":[0.1,4.615]},{"kind":"stat","text":"总质量，约 15 吨","t":[4.565,7.078]},{"kind":"stat","text":"乘员，2 人","t":[7.078,9.144]},{"kind":"stat","text":"着陆点，静海","t":[9.144,11.413]},{"kind":"body","text":"鹰号分为<em>下降级</em>和<em>上升级</em>：下降级带着着陆腿和下降发动机，上升级是航天员乘坐的舱室。","t":[11.413,22.961]},{"kind":"body","text":"离开月面时，上升级点火起飞，下降级留在月面上。","t":[22.961,28.913]},{"kind":"src","text":"数据来源：NASA 阿波罗11号任务资料","t":[28.913,33.26]}]},"ce4":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"嫦娥四号 Chang’e-4。人类首次月背软着陆","t":[0.1,4.927]},{"kind":"stat","text":"着陆时间，2019-01-03","t":[4.877,8.519]},{"kind":"stat","text":"着陆点，冯·卡门撞击坑","t":[8.519,11.698]},{"kind":"stat","text":"所属盆地，南极—艾特肯盆地","t":[11.698,15.203]},{"kind":"body","text":"嫦娥四号在月球<em>背面</em>着陆，这是人类第一次在月背软着陆。","t":[15.203,22.214]},{"kind":"body","text":"因为月球本体挡住了无线电，月背无法与地球直接通信，所以任务同时发射了<em>鹊桥</em>中继星。","t":[22.214,32.377]},{"kind":"src","text":"数据来源：国家航天局嫦娥四号任务发布","t":[32.377,37.146]}]},"flag":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"月面旗帜 Flag。任务纪念标志","t":[0.1,3.786]},{"kind":"stat","text":"架设时间，1969-07-21","t":[3.736,7.771]},{"kind":"stat","text":"特点，带横杆撑开","t":[7.771,10.353]},{"kind":"body","text":"因为月球上没有空气，旗帜不会飘动。为了让旗帜展开，航天员在旗杆上加了一根横杆把它撑起来。","t":[10.353,20.19]},{"kind":"body","text":"这也是判断“旗帜为什么不动”的常见问题的答案。","t":[20.19,24.673]},{"kind":"src","text":"数据来源：NASA 阿波罗11号任务资料","t":[24.673,29.021]}]},"yutu2":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"玉兔二号 Yutu-2。月背巡视器","t":[0.1,3.922]},{"kind":"stat","text":"驶离时间，2019-01-03","t":[3.872,7.595]},{"kind":"stat","text":"工作方式，太阳能 + 月夜休眠","t":[7.595,11.385]},{"kind":"body","text":"玉兔二号从着陆器导轨驶上月面，是人类在月背行驶的第一辆巡视器。","t":[11.385,18.722]},{"kind":"body","text":"它用雷达探测月壤分层，用光谱仪分析矿物成分。","t":[18.722,23.926]},{"kind":"src","text":"数据来源：国家航天局嫦娥四号任务发布","t":[23.926,28.695]}]},"crater":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"环形山 Crater。撞击坑","t":[0.1,3.175]},{"kind":"stat","text":"成因，陨石撞击","t":[3.125,5.638]},{"kind":"stat","text":"典型形状，中央平底 + 隆起坑壁","t":[5.638,9.619]},{"kind":"stat","text":"月球上数量，直径 1 km 以上超过 3 万个","t":[9.619,14.252]},{"kind":"body","text":"陨石以每秒十几千米到几十千米的速度撞上月面，瞬间产生高温高压，把岩石熔融、气化并向四周抛射。","t":[14.252,25.434]},{"kind":"body","text":"抛出的物质落回表面，在坑口堆成一圈<em>隆起的坑壁</em>，坑底被压实下沉，就形成了环形山。","t":[25.434,35.135]},{"kind":"body","text":"月球几乎没有大气，陨石不会像在地球上那样被烧掉，所以月面布满了环形山。","t":[35.135,43.423]},{"kind":"src","text":"数据来源：NASA Lunar Impact Crater 资料","t":[43.423,47.703]}]}};
+/* ---------------- 语音朗读（Edge TTS 预生成音频） ---------------- */
+const Voice = (() => {
+  const PAGE = (document.title.match(/地球|月球|火星|太阳|土星|木星|水星|天王星|海王星|金星/) || [''])[0];
+  let enabled = true, rate = 1, audio = null, meta = null, playing = false;
+  let watchEnd = 0, watchFn = null;
+
+  const fileStem = {
+    '地球': 'Earth', '月球': 'moon', '火星': 'Mars', '太阳': 'sun',
+    '土星': 'Saturn', '木星': 'Jupiter', '水星': 'Mercury',
+    '天王星': 'Uranus', '海王星': 'Neptune', '金星': 'Venus'
+  }[PAGE] || '';
+
+  function base() { return './voice/' + fileStem + '/'; }
+  function metaOf(key) { return (typeof VOICE_META !== 'undefined' && VOICE_META[key]) || null; }
+
+  function ensureAudio() {
+    if (!audio) {
+      audio = new Audio();
+      audio.preload = 'auto';
+      audio.addEventListener('ended', () => stop());
+      window.__voiceAudio = audio;
+    }
+    return audio;
+  }
+
+  function clearWatch() {
+    if (audio && watchFn) audio.removeEventListener('timeupdate', watchFn);
+    watchFn = null; watchEnd = 0;
+  }
+
+  function stop() {
+    clearWatch();
+    if (audio) { audio.pause(); }
+    playing = false;
+    document.querySelectorAll('.voice-btn.playing').forEach(b => b.classList.remove('playing'));
+    document.querySelectorAll('.voice-hl').forEach(e => e.classList.remove('voice-hl'));
+  }
+
+  function mark(btn) {
+    document.querySelectorAll('.voice-btn.playing').forEach(b => b.classList.remove('playing'));
+    if (btn) btn.classList.add('playing');
+  }
+
+  function tick() {
+    if (!playing || !audio || !meta) return;
+    const t = audio.currentTime;
+    const segs = meta.segments || [];
+    let idx = -1;
+    for (let i = 0; i < segs.length; i++) {
+      const [a, b] = segs[i].t;
+      if (t >= a - .12 && t < b + .12) { idx = i; break; }
+    }
+    const box = $('#info');
+    if (box) {
+      box.querySelectorAll('[data-voice-i]').forEach((n, i) => n.classList.toggle('voice-hl', i === idx));
+      box.querySelectorAll('.voice-btn[data-voice-i]').forEach((n, i) => n.classList.toggle('playing', i === idx));
+    }
+  }
+
+  function startPlay(key, index, btn) {
+    if (!enabled) return;
+    const m = metaOf(key);
+    if (!m || !m.segments || !m.segments.length) {
+      if (btn) { const t0 = btn.textContent; btn.textContent = '无语音'; setTimeout(() => { btn.textContent = t0; }, 1400); }
+      return;
+    }
+    stop();
+    meta = m;
+    const a = ensureAudio();
+    const src = base() + key + '.mp3';
+    const seg = index >= 0 ? m.segments[index] : null;
+    if (index >= 0 && !seg) return;
+
+    const begin = () => {
+      if (index === -1) {
+        a.currentTime = 0;
+      } else {
+        a.currentTime = Math.max(0, seg.t[0] - .04);
+      }
+      a.playbackRate = rate;
+      playing = true;
+      mark(btn);
+      if (seg) {
+        watchEnd = seg.t[1];
+        watchFn = () => {
+          if (a.currentTime >= watchEnd - .03) { clearWatch(); stop(); }
+        };
+        a.addEventListener('timeupdate', watchFn);
+      }
+      a.play().catch(() => { clearWatch(); stop(); });
+    };
+
+    if (a.getAttribute('src') !== src) {
+      a.src = src;
+      const once = () => { a.removeEventListener('loadedmetadata', once); begin(); };
+      a.addEventListener('loadedmetadata', once);
+      a.load();
+    } else if (a.readyState >= 1) {
+      begin();
+    } else {
+      const once = () => { a.removeEventListener('loadedmetadata', once); begin(); };
+      a.addEventListener('loadedmetadata', once);
+    }
+  }
+
+  function playCurrent(btn) {
+    const key = (typeof state !== 'undefined' && state.selected) || null;
+    if (key) return startPlay(key, -1, btn);
+    if (btn) { const t0 = btn.textContent; btn.textContent = '先点天体'; setTimeout(() => { btn.textContent = t0; }, 1400); }
+  }
+
+  function setEnabled(v) { enabled = v; if (!v) stop(); }
+  function setRate(v) { rate = v; if (audio) audio.playbackRate = v; }
+
+  function decorate(key) {
+    const box = $('#info');
+    if (!box) return;
+    box.querySelectorAll('.voice-btn').forEach(b => b.remove());
+    const head = box.querySelector('.info-head > div');
+    if (head) {
+      const b = document.createElement('button');
+      b.className = 'voice-btn voice-all';
+      b.textContent = '♪ 朗读全部';
+      b.title = '朗读整张知识卡';
+      b.addEventListener('click', e => { e.stopPropagation(); startPlay(key, -1, b); });
+      head.appendChild(b);
+    }
+    box.querySelectorAll('[data-voice-i]').forEach(n => {
+      const b = document.createElement('button');
+      b.className = 'voice-btn';
+      b.dataset.voiceI = n.dataset.voiceI;
+      b.textContent = '♪';
+      b.title = '朗读这一段';
+      b.addEventListener('click', e => { e.stopPropagation(); startPlay(key, +n.dataset.voiceI, b); });
+      n.appendChild(b);
+    });
+  }
+
+  setInterval(tick, 100);
+  return {
+    play: startPlay, playCurrent, stop, setEnabled, setRate, decorate,
+    get enabled() { return enabled; }, get rate() { return rate; }, get playing() { return playing; }
+  };
+})();
+
+if (typeof VOICE_META !== 'undefined') window.__voiceMeta = VOICE_META;
+
+
+function select(key) {
+  const d = INFO[key];
+  if (!d) return;
+  state.selected = key;
+  const box = $('#info');
+  box.innerHTML = `
+    <div class="info-head">
+      <div class="voice-title" data-voice-i="0"><h3>${d.name}<small>${d.en}</small></h3><p>${d.type}</p></div>
+      <button class="x" data-close>×</button>
+    </div>
+    <div class="info-body">
+      <div class="stats">${d.stats.map(([k, v], i) => `<div class="stat" data-voice-i="${1 + i}"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      ${d.body.map((p, i) => `<p data-voice-i="${1 + d.stats.length + i}">${p}</p>`).join('')}
+      <div class="info-src" data-voice-i="${1 + d.stats.length + d.body.length}">${d.src}</div>
+    </div>`;
+  box.classList.add('show');
+  Voice.decorate(key);
+  document.body.classList.add('card-open');
+  labelItems.forEach(it => it.el.classList.toggle('sel', it.key === key));
+  if (innerWidth <= 900) $('#panel').classList.add('collapsed');
+}
+function deselect() {
+  Voice.stop();
+  state.selected = null;
+  $('#info').classList.remove('show');
+  document.body.classList.remove('card-open');
+  labelItems.forEach(it => it.el.classList.remove('sel'));
+}
+
+/* ---------------- 面板 ---------------- */
+function buildPanel() {
+  const m = MODS[state.module];
+  const st = state[state.module];
+  let html = '';
+  for (const p of m.params) {
+    if (p.t === 'range') {
+      html += `<div class="row">
+        <div class="row-top"><label>${p.label}${p.tag ? `<span class="tag ${p.tag === '播放' ? 'play' : 'model'}">${p.tag}</span>` : ''}</label>
+        <span class="val"><b id="pv_${p.k}">${p.fmt(st[p.k])}</b><small>${p.unit || ''}</small></span></div>
+        <input type="range" id="pr_${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${st[p.k]}">
+      </div>`;
+    } else if (p.t === 'seg') {
+      html += `<div class="row"><div class="row-top"><label>${p.label}</label></div>
+        <div class="seg" style="grid-template-columns:repeat(${p.opts.length},1fr)" data-seg="${p.k}">
+          ${p.opts.map(([v, n]) => `<button data-v="${v}" class="${st[p.k] === v ? 'on' : ''}">${n}</button>`).join('')}
+        </div></div>`;
+    } else if (p.t === 'tg') {
+      html += `<div class="row"><div class="row-top"><label>${p.label}</label></div>
+        <div class="toggles"><button class="tg ${st[p.k] ? 'on' : ''}" data-tg="${p.k}"><span>显示</span><i class="dot"></i></button></div></div>`;
+    }
+  }
+  html += `<div class="row"><div class="row-top"><label>预设视角</label></div>
+    <div class="views" id="viewsBox"></div></div>`;
+  html += `<div class="row"><div class="row-top"><label>显示开关</label></div>
+    <div class="toggles">
+      <button class="tg ${state.showLabels ? 'on' : ''}" data-g="labels"><span>名称标注</span><i class="dot"></i></button>
+      <button class="tg ${state.showAux ? 'on' : ''}" data-g="aux"><span>辅助信息</span><i class="dot"></i></button>
+      <button class="tg ${state.autoRotate ? 'on' : ''}" data-g="auto"><span>自动旋转</span><i class="dot"></i></button>
+    </div></div>`;
+  html += `<p class="note dyn" id="dynNote"></p>`;
+  html += `<p class="note">所有尺寸、距离、厚度与时间均经压缩，仅用于理解关系。真实数据见点击后的知识卡。</p>`;
+  $('#panelBody').innerHTML = html;
+  $('#panelTitle').innerHTML = `${m.name}<small>${m.sub}</small>`;
+
+  /* 预设视角 */
+  const vb = $('#viewsBox');
+  vb.innerHTML = Object.entries(m.views).map(([k, v]) => `<button data-view="${k}">${v.n}</button>`).join('');
+  vb.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const v = m.views[b.dataset.view];
+    const bd = built[state.module];
+    const tgt = (v.target && bd && bd.viewTarget) ? bd.viewTarget(v.target)
+      : v.tgt ? new THREE.Vector3(v.tgt[0], v.tgt[1], v.tgt[2])
+        : new THREE.Vector3(0, v.ty ?? 0, 0);
+    controls.flyTo({ r: v.r, phi: v.phi, theta: v.theta, target: tgt }, 1.0);
+  }));
+
+  /* 滑块 */
+  for (const p of m.params) {
+    if (p.t !== 'range') continue;
+    const el = $('#pr_' + p.k);
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      st[p.k] = v;
+      $('#pv_' + p.k).textContent = p.fmt(v);
+      updateDynNote();
+    });
+  }
+  /* 分段 */
+  $$('[data-seg]').forEach(seg => {
+    const k = seg.dataset.seg;
+    seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      st[k] = b.dataset.v;
+      seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      updateDynNote();
+    }));
+  });
+  /* 开关 */
+  $$('[data-tg]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.tg;
+    st[k] = !st[k];
+    b.classList.toggle('on', st[k]);
+    updateDynNote();
+  }));
+  /* 全局显示开关 */
+  $$('[data-g]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.g;
+    if (k === 'labels') state.showLabels = !state.showLabels;
+    if (k === 'aux') state.showAux = !state.showAux;
+    if (k === 'auto') state.autoRotate = !state.autoRotate;
+    b.classList.toggle('on', k === 'labels' ? state.showLabels : k === 'aux' ? state.showAux : state.autoRotate);
+    document.body.classList.toggle('no-hud', !state.showAux);
+  }));
+  updateDynNote();
+}
+
+function updateDynNote() {
+  const el = $('#dynNote');
+  if (!el) return;
+  const m = state.module;
+  if (!MODS[m]) return;
+  let t = MODS[m].tip;
+  if (m === 'c') {
+    const e = state.c.explode;
+    t = e < 4 ? '展开 0%：只看到完整的月球外壳。把滑块往右拖，各圈层会依次分离。'
+      : e > 96 ? '已完全展开：从内到外依次是固态内核、液态外核、月幔、月壳。'
+        : `展开 ${e.toFixed(0)}%：圈层正在分离，注意每一层的厚度差别。`;
+  } else if (m === 'b') {
+    t = state.b.showSection ? '剖面视图：可以看到坑壁隆起、坑底下沉的内部结构。' : MODS.b.tip;
+  } else if (m === 'e') {
+    t = state.e.relay ? '中继星已开启：着陆器 → 鹊桥 → 地球，信号接通。' : '中继星关闭：月球挡住了月背与地球之间的直线，信号中断。';
+  } else if (m === 'd') {
+    const ph = Math.round(clamp(state.d.phase, 0, PHASE_D.length - 1));
+    t = PHASE_D[ph].s;
+  }
+  el.textContent = t;
+}
+
+/* ---------------- 时间轴 ---------------- */
+let scrubbing = false;
+function timelineInfo() {
+  const m = MODS[state.module];
+  return (m && m.timeline) || { mode: 'time', dur: 1, label: '时间' };
+}
+function syncTimeline() {
+  const tl = timelineInfo();
+  const el = $('#rTime');
+  if (tl.mode === 'time') {
+    el.min = 0; el.max = tl.dur; el.step = 0.05;
+    if (!scrubbing) el.value = state.t;
+    $('#tlabel').textContent = `${tl.label || '时间'} · ${state.t.toFixed(1)} s`;
+  } else {
+    const ph = tl.phases;
+    el.min = 0; el.max = ph.length - 1; el.step = 0.01;
+    if (!scrubbing) el.value = state.d.phase;
+    const i = Math.round(clamp(state.d.phase, 0, ph.length - 1));
+    $('#tlabel').textContent = `${i + 1}/${ph.length} · ${ph[i].n} · ${ph[i].d}`;
+  }
+}
+function setPhase(v) {
+  const ph = timelineInfo().phases;
+  state.d.phase = clamp(v, 0, ph.length - 1);
+  syncTimeline();
+  updateDynNote();
+}
+
+/* ---------------- 模块切换 ---------------- */
+function veilTo(op, ms, cb) {
+  const v = $('#veil');
+  v.style.transition = `opacity ${ms}ms`;
+  v.style.opacity = op;
+  if (cb) setTimeout(cb, ms * .82);
+}
+
+function setModule(key, fly = true) {
+  if (key === state.module && built[key] && built[key].group.parent) {
+    if (fly) applyView(Object.keys(MODS[key].views)[0]);
+    return;
+  }
+  const prev = built[state.module];
+  const doSwap = () => {
+    if (prev && prev.group) prev.group.visible = false;
+    state.module = key;
+    const b = built[key];
+    if (!b) return;
+    b.group.visible = true;
+    b.group.scale.setScalar(0.93);
+    b.appear = 0;
+    setLabels(b.labels || []);
+    $$('#modes button').forEach(x => x.classList.toggle('on', x.dataset.m === key));
+    $('#modeTip').textContent = MODS[key].tip;
+    buildPanel();
+    deselect();
+    state.selected = null;
+    const tl = MODS[key].timeline;
+    if (tl.mode === 'phase') state.d.phase = 0; else state.t = 0;
+    syncTimeline();
+    updateDynNote();
+    if (fly) applyView(Object.keys(MODS[key].views)[0]);
+    updateHud();
+  };
+  veilTo(0.9, 200, doSwap);
+  setTimeout(() => veilTo(0, 260), 210);
+}
+
+function applyView(k) {
+  const m = MODS[state.module];
+  const v = m.views[k];
+  if (!v) return;
+  const b = built[state.module];
+  const tgt = (v.target && b && b.viewTarget) ? b.viewTarget(v.target)
+    : v.tgt ? new THREE.Vector3(v.tgt[0], v.tgt[1], v.tgt[2])
+      : new THREE.Vector3(0, v.ty ?? 0, 0);
+  controls.flyTo({ r: v.r, phi: v.phi, theta: v.theta, target: tgt }, 1.0);
+}
+
+/* ---------------- HUD ---------------- */
+const hudCv = () => $('#hudCv');
+function drawPhaseIcon(elong, waxing) {
+  const cv = hudCv();
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  const W = cv.width, R = W * .40, cx = W / 2, cy = W / 2;
+  g.clearRect(0, 0, W, W);
+  g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fillStyle = '#1a2130'; g.fill();
+  g.save();
+  g.translate(cx, 0);
+  if (!waxing) g.scale(-1, 1);
+  g.translate(-cx, 0);
+  const a = Math.cos(clamp(elong, 0, 180) * DEG) * R;
+  g.beginPath();
+  g.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2, false);
+  g.ellipse(cx, cy, Math.abs(a), R, 0, Math.PI / 2, -Math.PI / 2, a < 0);
+  g.closePath();
+  g.fillStyle = '#e8edf6'; g.fill();
+  g.restore();
+  g.beginPath(); g.arc(cx, cy, R, 0, TAU);
+  g.strokeStyle = 'rgba(180,200,230,.35)'; g.lineWidth = 2; g.stroke();
+}
+
+function updateHud() {
+  const m = state.module;
+  if (!MODS[m]) return;
+  const A = $('#hudA'), B = $('#hudB'), cv = hudCv();
+  document.body.classList.toggle('no-hud', !state.showAux);
+  cv.style.display = (m === 'a') ? 'block' : 'none';
+  const b = built[m];
+  if (b && b.hud) {
+    const r = b.hud();
+    if (r) { A.textContent = r.a; B.innerHTML = r.b; return; }
+  }
+  A.textContent = MODS[m].name;
+  B.textContent = MODS[m].tip;
+}
+
+/* ---------------- 分步讲解 ---------------- */
+const TOUR = [
+  { m: 'a', view: 'all', sel: 'moon', title: '月球：地球唯一的天然卫星', text: '月球绕地球公转，同时也在自转。它的自转周期等于公转周期，所以永远以同一面朝向地球——我们在地球上只能看到月球的正面。' },
+  { m: 'a', view: 'ray', sel: 'ray', title: '月光是反射的太阳光', text: '月球本身不发光。太阳光射到月面，被反射出去，其中很小一部分射向地球，进入我们的眼睛，我们才看到月亮。随着月球绕地球转动，我们看到的亮面比例不断变化，这就是月相。' },
+  { m: 'b', view: 'close', sel: 'crater', title: '环形山是怎么来的', text: '陨石以极高的速度撞上月面，瞬间产生高温高压，把岩石熔融并抛向四周。抛出的物质落回表面，在坑口堆成一圈隆起的坑壁，坑底被压实下沉，就成了环形山。月球几乎没有大气，陨石不会被烧掉，所以月面布满环形山。' },
+  { m: 'c', view: 'all', sel: 'core', title: '月球内部是分层的', text: '月球内部像一层层套起来的球：最外面是相对很薄的月壳，中间是厚度最大的月幔，中心是体积很小的月核。这些结构无法直接看到，是科学家用地震波、重力场和月球样品推测出来的。' },
+  { m: 'd', view: 'site', sel: 'eagle', title: '人类第一次登上月球', text: '1969 年 7 月 20 日，阿波罗11号的登月舱“鹰号”在月球正面静海着陆。阿姆斯特朗和奥尔德林走上月面，柯林斯留在指令舱绕月飞行。这是人类第一次载人登月。' },
+  { m: 'e', view: 'all', sel: 'queqiao', title: '月背通信与鹊桥', text: '月球本体挡住了月背与地球之间的无线电。2019 年嫦娥四号在月球背面冯·卡门撞击坑软着陆，靠的是提前发射的鹊桥中继星：它停在地月 L2 点附近，把着陆器的信号转发回地球。' }
+];
+function startTour(i = 0) { $('#tour').classList.add('show'); applyTour(i); }
+function applyTour(i) {
+  const s = TOUR[i];
+  if (!s) return endTour();
+  state.tour = i;
+  setModule(s.m, false);
+  setTimeout(() => {
+    applyView(s.view);
+    if (s.sel) select(s.sel); else deselect();
+  }, 240);
+  $('#tourIdx').textContent = `${i + 1} / ${TOUR.length}`;
+  $('#tourTitle').textContent = s.title;
+  $('#tourText').textContent = s.text;
+  $('#tourPrev').style.visibility = i === 0 ? 'hidden' : 'visible';
+  $('#tourNext').textContent = i === TOUR.length - 1 ? '完成' : '下一步';
+}
+function endTour() { state.tour = -1; $('#tour').classList.remove('show'); }
+
+/* ---------------- 重置 ---------------- */
+function resetAll() {
+  state.playing = true; state.speed = 1; state.t = 0;
+  state.showLabels = true; state.showAux = true; state.autoRotate = false;
+  state.a = { sunInt: 1, sunAng: 16, moonSpeed: 1, showRay: true };
+  state.b = { impacts: 3, meteorSize: 1, meteorSpeed: 1, showSection: false };
+  state.c = { explode: 0, hi: 'all', coreMode: 'layered' };
+  state.d = { phase: 0, showSite: true, showArm: true };
+  state.e = { mission: 'ce4', relay: true, linkSpeed: 1, showTraj: true, phase: 0 };
+  state.intro = { t: 0, dur: 1.4, active: true };
+  document.body.classList.remove('ui-hidden', 'no-hud');
+  $('#restore').classList.remove('show');
+  deselect(); endTour();
+  const key = state.module;
+  state.module = ''; setModule(key, true);
+  updatePlayIcon();
+  setTimeout(() => { updateHud(); }, 60);
+}
+
+/* ---------------- 播放控制 ---------------- */
+function updatePlayIcon() {
+  $('#btnPlay').innerHTML = state.playing
+    ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>`
+    : `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+}
+
+/* ---------------- 高清导出 ---------------- */
+function exportPNG() {
+  const longEdge = 2560;
+  const W = camera.aspect >= 1 ? longEdge : Math.round(longEdge * camera.aspect);
+  const H = camera.aspect >= 1 ? Math.round(longEdge / camera.aspect) : longEdge;
+  const size = new THREE.Vector2();
+  renderer.getSize(size);
+  const pr = renderer.getPixelRatio(), ar = camera.aspect;
+
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#05070e'; g.fillRect(0, 0, W, H);
+  g.drawImage(renderer.domElement, 0, 0, W, H);
+
+  if (state.showLabels) {
+    const fs = Math.max(20, Math.round(H * 0.0185));
+    g.textBaseline = 'middle';
+    g.font = `500 ${fs}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    for (const it of labelItems) {
+      const p = it.pos().clone().project(camera);
+      if (p.z > 1) continue;
+      const x = (p.x * .5 + .5) * W, y = (-p.y * .5 + .5) * H;
+      let px = 0;
+      if (it.rad) {
+        const q = it.pos().clone().addScaledVector(camera.up, it.rad).project(camera);
+        px = Math.hypot((q.x * .5 + .5) * W - x, (-q.y * .5 + .5) * H - y);
+      }
+      const lx = x, ly = y - px - fs * 1.1;
+      g.strokeStyle = 'rgba(160,190,235,.4)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, y - px); g.lineTo(lx, ly + fs * .4); g.stroke();
+      g.beginPath(); g.arc(lx - fs * 1.5, ly, fs * .17, 0, TAU);
+      g.fillStyle = it.color || '#ffd79a'; g.fill();
+      g.shadowColor = 'rgba(0,0,0,.92)'; g.shadowBlur = fs * .5;
+      g.fillStyle = 'rgba(236,244,255,.96)';
+      g.fillText(it.name, lx - fs * 1.2, ly);
+      g.shadowBlur = 0;
+    }
+  }
+  g.font = '22px "PingFang SC","Microsoft YaHei",sans-serif';
+  g.fillStyle = 'rgba(150,172,206,.8)';
+  g.fillText(`月球 · ${MODS[state.module].name}（教学示意模型，非真实比例）`, 44, H - 46);
+  g.fillStyle = 'rgba(120,140,175,.65)';
+  g.fillText('数据来源：NASA / 国家航天局 / 科普中国', 44, H - 20);
+
+  renderer.setPixelRatio(pr);
+  renderer.setSize(size.x, size.y, false);
+  camera.aspect = ar; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+
+  cv.toBlob(b => {
+    if (!b) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = `月球_${MODS[state.module].name}_教学图.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('已导出高清图片');
+  }, 'image/png');
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ---------------- 事件绑定 ---------------- */
+function bindUI() {
+  $('#btnBack').addEventListener('click', () => { window.location.href = 'index.html'; });
+
+  const modes = $('#modes');
+  modes.innerHTML = Object.entries(MODS).map(([k, m], i) =>
+    `<button data-m="${k}" class="${k === state.module ? 'on' : ''}">${'ABCDE'[i]} · ${m.name}</button>`).join('');
+  modes.addEventListener('click', e => {
+    const b = e.target.closest('button[data-m]');
+    if (!b) return;
+    endTour();
+    setModule(b.dataset.m);
+  });
+
+  $('#panelToggle').addEventListener('click', e => {
+    e.stopPropagation();
+    $('#panel').classList.toggle('collapsed');
+  });
+
+  $('#btnPlay').addEventListener('click', () => { state.playing = !state.playing; updatePlayIcon(); });
+  $('#btnStep').addEventListener('click', () => {
+    state.playing = false; updatePlayIcon();
+    if (MODS[state.module].timeline.mode === 'phase') setPhase(Math.floor(state.d.phase) + 1);
+    else { state.t += 5; if (state.t > MODS[state.module].timeline.dur) state.t = 0; syncTimeline(); }
+  });
+  $('#btnReset').addEventListener('click', resetAll);
+
+  const rt = $('#rTime');
+  rt.addEventListener('pointerdown', () => scrubbing = true);
+  window.addEventListener('pointerup', () => scrubbing = false);
+  rt.addEventListener('input', () => {
+    if (MODS[state.module].timeline.mode === 'phase') {
+      state.d.phase = parseFloat(rt.value);
+      state.playing = false; updatePlayIcon();
+    } else {
+      state.t = parseFloat(rt.value);
+      state.playing = false; updatePlayIcon();
+    }
+    syncTimeline(); updateDynNote();
+  });
+
+  $('#btnExport').addEventListener('click', exportPNG);
+  $('#btnHide').addEventListener('click', () => {
+    document.body.classList.add('ui-hidden');
+    $('#restore').classList.add('show');
+  });
+  $('#restore').addEventListener('click', () => {
+    document.body.classList.remove('ui-hidden');
+    $('#restore').classList.remove('show');
+  });
+
+  $('#btnTour').addEventListener('click', () => startTour(0));
+  $('#btnTourTop').addEventListener('click', () => startTour(0));
+  $('#tourClose').addEventListener('click', endTour);
+  $('#tourPrev').addEventListener('click', () => applyTour(Math.max(0, state.tour - 1)));
+  $('#tourNext').addEventListener('click', () => {
+    if (state.tour >= TOUR.length - 1) endTour(); else applyTour(state.tour + 1);
+  });
+
+  const vrc = $('#voiceReadCard');
+  if (vrc) vrc.addEventListener('click', () => Voice.playCurrent(vrc));
+  const vr = $('#voiceRate');
+  if (vr) vr.addEventListener('input', () => Voice.setRate(parseFloat(vr.value)));
+  $('#info').addEventListener('click', e => {
+    if (e.target.closest('[data-close]')) deselect();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); state.playing = !state.playing; updatePlayIcon(); }
+    if (e.key === 'r' || e.key === 'R') resetAll();
+    if (e.key === 'Escape') { deselect(); endTour(); }
+  });
+}
+
+function onResize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+}
+
+/* ---------------- 主循环 ---------------- */
+let lastT = 0, hudAcc = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016);
+  lastT = now;
+
+  if (state.intro.active) {
+    state.intro.t += dt;
+    if (state.intro.t > state.intro.dur) {
+      state.intro.active = false;
+      labelItems.forEach(it => it.el.classList.add('on'));
+    }
+  }
+
+  const tl = timelineInfo();
+  if (state.playing) {
+    if (tl.mode === 'phase') {
+      state.d.phase += dt * 0.32;
+      if (state.d.phase > tl.phases.length - 1) state.d.phase = tl.phases.length - 1;
+    } else {
+      state.t += dt * state.speed;
+      if (state.t > tl.dur) state.t = 0;
+    }
+  }
+
+  const b = built[state.module];
+  if (b) {
+    if (b.appear < 1) {
+      b.appear = Math.min(1, b.appear + dt * 2.6);
+      b.group.scale.setScalar(lerp(0.93, 1, easeOut(b.appear)));
+    }
+    b.update(dt, state.t, state.d.phase);
+  }
+
+  controls.update(dt);
+  renderer.render(scene, camera);
+  updateLabels();
+  syncTimeline();
+
+  hudAcc += dt;
+  if (hudAcc > 0.1) { hudAcc = 0; updateHud(); }
+}
+
+/* =========================================================
+   模块 A：地月系统与反射光
+   ========================================================= */
+function buildA() {
+  const g = new THREE.Group();
+  const base = makeBase(98, '地月系统 · 教学示意模型');
+  base.position.y = -1.3;
+  g.add(base);
+
+  g.add(new THREE.HemisphereLight(0x9db9ff, 0x0b1120, 0.62));
+  g.add(new THREE.AmbientLight(0x33405c, 0.38));
+  const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.9);
+  sunLight.position.set(-44, 18, 26);
+  g.add(sunLight, sunLight.target);
+
+  /* 太阳 */
+  const sunPos = new THREE.Vector3(-44, 16, 20);
+  const sunG = new THREE.Group();
+  sunG.position.copy(sunPos);
+  sunG.add(new THREE.Mesh(new THREE.SphereGeometry(4.0, 28, 18), new THREE.MeshBasicMaterial({ color: 0xffd98a })));
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex(), color: 0xffc46a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  glow.scale.setScalar(26);
+  sunG.add(glow);
+  g.add(sunG);
+
+  /* 地球 */
+  const EP = new THREE.Vector3(4, 5.5, 0);
+  const earthAxis = new THREE.Group();
+  earthAxis.position.copy(EP);
+  earthAxis.rotation.z = 23.4 * DEG;
+  g.add(earthAxis);
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(3.6, 48, 32),
+    new THREE.MeshStandardMaterial({ map: earthTex(), roughness: .86, metalness: .02 }));
+  earth.userData.key = 'earth';
+  earthAxis.add(earth);
+
+  /* 月球轨道 */
+  const orbitTilt = new THREE.Group();
+  orbitTilt.position.copy(EP);
+  orbitTilt.rotation.z = 5.1 * DEG;
+  g.add(orbitTilt);
+  orbitTilt.add(circleLine(26, 0x9fb6da, .32));
+
+  const moonPivot = new THREE.Group();
+  orbitTilt.add(moonPivot);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(0.98, 40, 26),
+    new THREE.MeshStandardMaterial({ map: moonTex(), roughness: 1, metalness: 0 }));
+  moon.position.set(26, 0, 0);
+  moon.userData.key = 'moon';
+  moonPivot.add(moon);
+
+  /* 反射光路径 */
+  const rayGeo = new THREE.BufferGeometry();
+  rayGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+  const rayLine = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0xffd79a, transparent: true, opacity: .5, depthWrite: false }));
+  g.add(rayLine);
+
+  const photonMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
+  const photons = [];
+  for (let i = 0; i < 4; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), photonMat);
+    g.add(s); photons.push(s);
+  }
+
+  /* 平行阳光 */
+  const parGeo = new THREE.BufferGeometry();
+  parGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(30), 3));
+  const parLines = new THREE.LineSegments(parGeo, new THREE.LineBasicMaterial({ color: 0xffcf8a, transparent: true, opacity: .18, depthWrite: false }));
+  g.add(parLines);
+
+  const mp = new THREE.Vector3();
+  let prevElong = null, waxing = true;
+
+  const labels = [
+    { key: 'sun', name: '太阳', color: '#ffd79a', pos: () => sunPos.clone(), rad: 4.4 },
+    { key: 'earth', name: '地球', color: '#7db1ff', pos: () => EP.clone(), rad: 3.6 },
+    { key: 'moon', name: '月球', color: '#cfd8e6', pos: () => moon.getWorldPosition(mp).clone(), rad: 1.0 },
+    { key: 'ray', name: '反射光', color: '#ffe6b0', pos: () => moon.getWorldPosition(mp).clone().lerp(EP, .45) }
+  ];
+
+  return {
+    group: g,
+    labels,
+    picks: [earth, moon],
+    update(dt, t) {
+      sunLight.intensity = 1.9 * state.a.sunInt;
+      glow.material.opacity = .95 * clamp01(state.a.sunInt);
+      const ang = state.a.sunAng * DEG;
+      sunG.position.set(-Math.cos(ang) * 44, 16, Math.sin(ang) * 44);
+      sunPos.copy(sunG.position);
+      sunLight.position.copy(sunPos);
+
+      earth.rotation.y = t * 0.55;
+      moonPivot.rotation.y = -t * 0.22 * state.a.moonSpeed;
+
+      moon.getWorldPosition(mp);
+
+      const show = state.a.showRay;
+      rayLine.visible = show; parLines.visible = show;
+      photons.forEach(s => s.visible = show);
+      if (show) {
+        const arr = rayGeo.attributes.position;
+        arr.setXYZ(0, sunPos.x, sunPos.y, sunPos.z);
+        arr.setXYZ(1, mp.x, mp.y, mp.z);
+        arr.setXYZ(2, EP.x, EP.y, EP.z);
+        arr.needsUpdate = true;
+        rayGeo.computeBoundingSphere();
+
+        const d1 = sunPos.distanceTo(mp), d2 = mp.distanceTo(EP), tot = d1 + d2;
+        photons.forEach((s, i) => {
+          const u = ((t * 0.55 + i / photons.length) % 1) * tot;
+          if (u < d1) s.position.lerpVectors(sunPos, mp, u / d1);
+          else s.position.lerpVectors(mp, EP, (u - d1) / d2);
+          const k = Math.sin((u / tot) * Math.PI);
+          s.scale.setScalar(.6 + k * .8);
+        });
+
+        const dir = mp.clone().sub(sunPos).normalize();
+        const perp = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+        const pa = parGeo.attributes.position;
+        for (let i = 0; i < 5; i++) {
+          const o = perp.clone().multiplyScalar((i - 2) * 5.5);
+          const s0 = sunPos.clone().add(o);
+          const s1 = s0.clone().addScaledVector(dir, d1 * .78);
+          pa.setXYZ(i * 2, s0.x, s0.y, s0.z);
+          pa.setXYZ(i * 2 + 1, s1.x, s1.y, s1.z);
+        }
+        pa.needsUpdate = true;
+        parGeo.computeBoundingSphere();
+      }
+    },
+    hud() {
+      moon.getWorldPosition(mp);
+      const vSun = sunPos.clone().sub(mp).normalize();
+      const vE = EP.clone().sub(mp).normalize();
+      const elong = Math.acos(clamp(vSun.dot(vE), -1, 1)) * RAD;
+      if (prevElong !== null) {
+        const d = elong - prevElong;
+        if (Math.abs(d) > 0.05) waxing = d > 0;
+      }
+      prevElong = elong;
+      const frac = (1 - Math.cos(elong * DEG)) / 2;
+      let n;
+      if (elong < 12) n = '新月';
+      else if (elong < 78) n = waxing ? '娥眉月' : '残月';
+      else if (elong < 102) n = waxing ? '上弦月' : '下弦月';
+      else if (elong < 168) n = waxing ? '盈凸月' : '亏凸月';
+      else n = '满月';
+      drawPhaseIcon(elong, waxing);
+      return { a: `当前月相 · ${n}`, b: `亮面 ${(frac * 100).toFixed(0)}% ｜ 日地月夹角 ${elong.toFixed(0)}°` };
+    },
+    viewTarget(k) {
+      if (k === 'moon') return moon.getWorldPosition(new THREE.Vector3());
+      return new THREE.Vector3(0, 0, 0);
+    }
+  };
+}
+
+/* =========================================================
+   模块 B：环形山与撞击
+   ========================================================= */
+function surfaceY(x, z, R) {
+  const d = Math.max(0, R * R - x * x - z * z);
+  return -R + Math.sqrt(d);
+}
+
+function moonSurface(R) {
+  /* 用完整球体（不用球冠）：球冠会在视野里露出白边，且纹理极点正好落在
+     正上方，近距离看会出现放射状拉伸。整球 + 绕 X 转一下把极点藏到背面。 */
+  const geo = new THREE.SphereGeometry(R, 144, 72);
+  const mat = new THREE.MeshStandardMaterial({
+    map: moonTex('#9aa1ad', '74,80,92', 520), roughness: 1, metalness: 0
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.y = -R;
+  m.rotation.x = 1.15;
+  return m;
+}
+
+function makeCrater(R, Rm) {
+  /* 旋转成型：坑底下沉 → 坑壁隆起 → 溅射毯回落到月面。
+     顶点沿球面曲率抬升，使坑体与月面同曲率、不会陷进球体里。 */
+  const prof = [
+    [0.00, 0.015], [0.16, 0.022], [0.34, 0.045], [0.52, 0.082],
+    [0.68, 0.122], [0.82, 0.158], [0.90, 0.176], [0.97, 0.180],
+    [1.04, 0.163], [1.16, 0.115], [1.34, 0.062], [1.62, 0.024], [1.86, 0.004]
+  ];
+  const pts = prof.map(([r, h]) => new THREE.Vector2(r * R, h * R));
+  const geo = new THREE.LatheGeometry(pts, 60);
+  const pos = geo.attributes.position;
+  const eps = Rm * 0.0016;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, pos.getY(i) + (x * x + z * z) / (2 * Rm) + eps);
+  }
+  geo.computeVertexNormals();
+
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / R;
+    /* 顶点色是线性值：月面贴图 sRGB 0.60 ≈ 线性 0.32，坑体要贴住这个量级 */
+    let b = y < 0.09 ? 0.24 + y * 1.30 : 0.357 + (y - 0.09) * 0.85;
+    b = clamp(b, 0.22, 0.46);
+    col[i * 3] = b * 0.98; col[i * 3 + 1] = b * 0.995; col[i * 3 + 2] = b * 1.05;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+  const grp = new THREE.Group();
+  const shell = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide
+  }));
+  grp.add(shell);
+  grp.userData.craterR = R;
+  return grp;
+}
+
+function sectionSlab(R) {
+  const W = R * 4.6, D = R * 1.5;
+  const profile = x => {
+    const rim = R * 0.36 * Math.exp(-Math.pow((Math.abs(x) - R * 0.96) / (R * 0.44), 2));
+    const bowl = -R * 0.66 * Math.exp(-Math.pow(x / (R * 0.82), 2));
+    return rim + bowl;
+  };
+  const N = 48;
+  const mk = (topOff, botY) => {
+    const s = new THREE.Shape();
+    s.moveTo(-W / 2, profile(-W / 2) + topOff);
+    for (let i = 1; i <= N; i++) {
+      const x = -W / 2 + W * i / N;
+      s.lineTo(x, profile(x) + topOff);
+    }
+    s.lineTo(W / 2, botY);
+    s.lineTo(-W / 2, botY);
+    s.closePath();
+    return s;
+  };
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(mk(0, -R * 0.3), { depth: D, bevelEnabled: false }),
+    new THREE.MeshStandardMaterial({ color: 0xa8aeb9, roughness: 1 })
+  );
+  top.position.z = -D / 2;
+  g.add(top);
+  const bottom = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(mk(-R * 0.3, -R * 1.2), { depth: D, bevelEnabled: false }),
+    new THREE.MeshStandardMaterial({ color: 0x5f6773, roughness: 1 })
+  );
+  bottom.position.z = -D / 2;
+  g.add(bottom);
+  return g;
+}
+
+function buildB() {
+  const g = new THREE.Group();
+  const R = 78;
+
+  g.add(new THREE.HemisphereLight(0x9fb6e0, 0x0a0f18, 0.42));
+  g.add(new THREE.AmbientLight(0x2c3a52, 0.26));
+  const sun = new THREE.DirectionalLight(0xfff4de, 1.55);
+  sun.position.set(-30, 46, 34);
+  g.add(sun, sun.target);
+
+  const surf = moonSurface(R);
+  surf.userData.key = 'crater';
+  g.add(surf);
+
+  /* 已有环形山：让月面一开始就"坑坑洼洼" */
+  const oldCraters = [];
+  [[1, 7, 4.6], [13, -1, 3.4], [-9, -5, 3.0], [-3, 17, 2.6], [15, 15, 3.8], [-17, 3, 3.2], [5, -13, 2.8]]
+    .forEach(([x, z, rr]) => {
+      const y = surfaceY(x, z, R);
+      const c = makeCrater(rr, R);
+      c.position.set(x, y, z);
+      c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(x, y + R, z).normalize());
+      c.userData.key = 'crater';
+      g.add(c);
+      oldCraters.push(c);
+    });
+
+  const craters = [];
+  for (let i = 0; i < 8; i++) {
+    const ang = i * 2.399963 + rndRange(-.25, .25);
+    const rad = 6 + 15 * Math.sqrt((i + 0.55) / 8);
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    const y = surfaceY(x, z, R);
+    const baseR = 2.4 + rnd() * 2.2;
+    const grp = makeCrater(baseR, R);
+    grp.position.set(x, y, z);
+    const nrm = new THREE.Vector3(x, y + R, z).normalize();
+    grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
+    grp.visible = false;
+    grp.userData.key = 'crater';
+    g.add(grp);
+    craters.push({ grp, pos: new THREE.Vector3(x, y, z), baseR });
+  }
+
+  const meteor = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0x4a4f5a, roughness: .9, emissive: 0x662200, emissiveIntensity: .4 }));
+  meteor.visible = false;
+  g.add(meteor);
+  const trail = new THREE.Mesh(new THREE.ConeGeometry(0.5, 4.4, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffb066, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false }));
+  trail.visible = false;
+  g.add(trail);
+
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex(), color: 0xffe0a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0
+  }));
+  flash.scale.setScalar(1);
+  g.add(flash);
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 6, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: 0, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
+  g.add(ring);
+
+  const slab = sectionSlab(5.4);
+  slab.position.set(0, 13, 20);
+  slab.visible = false;
+  slab.userData.key = 'crater';
+  g.add(slab);
+
+  const PERIOD = 4.6;
+  const labels = [
+    { key: 'crater', name: '环形山', color: '#cfd8e6', pos: () => oldCraters[0].position.clone().add(new THREE.Vector3(0, 2.6, 0)) },
+    { key: 'moon', name: '月面', color: '#9fb0cd', pos: () => new THREE.Vector3(-24, 2, 20) }
+  ];
+
+  return {
+    group: g,
+    labels,
+    picks: [surf, ...oldCraters, ...craters.map(c => c.grp)],
+    update(dt, t) {
+      const N = Math.round(state.b.impacts);
+      const idx = Math.floor(t / PERIOD);
+      const prog = (t % PERIOD) / PERIOD;
+
+      craters.forEach((c, i) => {
+        const back = ((idx - i) % 8 + 8) % 8;
+        const k = idx - back;
+        const age = idx - k;
+        const alive = k >= 0 && age < N;
+        c.grp.visible = alive;
+        if (!alive) return;
+        const grow = age === 0 ? clamp01((prog - 0.72) / 0.28) : 1;
+        c.grp.scale.setScalar(Math.max(0.001, grow) * (0.72 + state.b.meteorSize * 0.42));
+      });
+
+      const cur = craters[idx % 8];
+      const falling = prog < 0.72;
+      meteor.visible = falling;
+      trail.visible = falling;
+      if (falling) {
+        const u = prog / 0.72;
+        const from = cur.pos.clone().add(new THREE.Vector3(-30, 40, 22));
+        meteor.position.lerpVectors(from, cur.pos, easeIn(u));
+        const s = 0.7 + state.b.meteorSize * 0.6;
+        meteor.scale.setScalar(s);
+        const dir = cur.pos.clone().sub(from).normalize();
+        trail.position.copy(meteor.position).addScaledVector(dir, -2.0);
+        trail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        trail.scale.setScalar(s);
+        trail.material.opacity = .34 * Math.sin(u * Math.PI);
+      }
+
+      const f = clamp01((prog - 0.70) / 0.10);
+      const fade = clamp01((0.94 - prog) / 0.20);
+      if (prog > 0.70 && prog < 0.94) {
+        flash.visible = true;
+        flash.position.copy(cur.pos).add(new THREE.Vector3(0, 1.4, 0));
+        flash.scale.setScalar(3 + f * 16);
+        flash.material.opacity = fade * .9;
+        ring.visible = true;
+        ring.position.copy(cur.pos).add(new THREE.Vector3(0, 0.5, 0));
+        ring.scale.setScalar(0.4 + f * 7.5);
+        ring.material.opacity = fade * .75;
+      } else {
+        flash.visible = false; ring.visible = false;
+      }
+
+      slab.visible = state.b.showSection;
+      if (slab.visible) slab.rotation.y = Math.sin(performance.now() * .0002) * .06;
+    },
+    hud() {
+      const idx = Math.floor(state.t / PERIOD);
+      const n = Math.min(idx + 1, Math.round(state.b.impacts));
+      return { a: `第 ${n} 次撞击`, b: `陨石直径 ×${state.b.meteorSize.toFixed(1)} ｜ 速度 ×${state.b.meteorSpeed.toFixed(1)}` };
+    }
+  };
+}
+
+/* =========================================================
+   模块 C：月球剖面结构
+   ========================================================= */
+function buildC() {
+  const g = new THREE.Group();
+  const base = makeBase(66, '月球剖面 · 教学示意模型', '圈层厚度经压缩，非真实比例');
+  base.position.y = -14;
+  g.add(base);
+
+  g.add(new THREE.HemisphereLight(0xbcd2ff, 0x0b1120, 0.62));
+  g.add(new THREE.AmbientLight(0x3a4660, 0.40));
+  const key = new THREE.DirectionalLight(0xfff4e2, 1.65);
+  key.position.set(16, 24, 20);
+  g.add(key, key.target);
+  const rimL = new THREE.DirectionalLight(0x88aaff, 0.85);
+  rimL.position.set(-20, 8, -14);
+  g.add(rimL);
+
+  const R = 9;
+  const CUT = Math.PI * 1.5;
+  const CUT_ROT = Math.PI;   /* 把切口转向默认视角，否则看不到剖面 */
+  const DEFS = [
+    { key: 'crust', r0: R * 0.93, r1: R, color: 0x9aa3b2, emis: 0x1a1f2a, name: '月壳' },
+    { key: 'mantle', r0: R * 0.30, r1: R * 0.93, color: 0xb2703a, emis: 0x2a1206, name: '月幔' },
+    { key: 'outer', r0: R * 0.135, r1: R * 0.30, color: 0xd9832f, emis: 0x3a1a04, name: '液态外核' },
+    { key: 'inner', r0: 0, r1: R * 0.135, color: 0xffd27a, emis: 0x4a2c04, name: '固态内核' }
+  ];
+
+  const layers = [];
+  const dirExplode = new THREE.Vector3(0.70, 0.34, -0.62).normalize();
+  const dirOut = new THREE.Vector3(0.42, 0.86, 0.30).normalize();
+  const crustTex = moonTex('#9aa1ad', '74,80,92', 420);
+
+  DEFS.forEach((d, i) => {
+    const grp = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({
+      color: d.color, roughness: .82, metalness: .08, emissive: d.emis, emissiveIntensity: .5,
+      side: THREE.DoubleSide, transparent: true, opacity: 1
+    });
+    if (d.key === 'crust') { mat.map = crustTex; mat.color.set(0xffffff); }
+    grp.add(new THREE.Mesh(new THREE.SphereGeometry(d.r1, 72, 40, 0, CUT, 0, Math.PI), mat));
+
+    const capMat = new THREE.MeshStandardMaterial({
+      color: d.color, roughness: .9, metalness: .05, emissive: d.emis, emissiveIntensity: .35,
+      side: THREE.DoubleSide, transparent: true, opacity: 1
+    });
+    const innerR = Math.max(d.r0, 0.001);
+    /* 球壳缺口在 -X/-Z 象限，两块剖面盖必须分别盖住它的两个边界面 */
+    const cap1 = new THREE.Mesh(new THREE.RingGeometry(innerR, d.r1, 64, 1, Math.PI / 2, Math.PI), capMat);
+    grp.add(cap1);
+    const cap2 = new THREE.Mesh(new THREE.RingGeometry(innerR, d.r1, 64, 1, -Math.PI / 2, Math.PI), capMat);
+    cap2.rotation.y = Math.PI / 2;
+    grp.add(cap2);
+
+    grp.userData.key = d.key;
+    g.add(grp);
+    layers.push({ def: d, grp, mat, capMat, idx: i });
+  });
+
+  const labels = DEFS.map((d, i) => ({
+    key: i >= 2 ? 'core' : d.key,
+    name: d.name,
+    color: i === 0 ? '#cfd8e6' : i === 1 ? '#d99a63' : i === 2 ? '#e8a24e' : '#ffd79a',
+    hidden: () => state.c.explode < 12 || (!layered() && i >= 2),
+    pos: () => {
+      const l = layers[i];
+      const r = (l.def.r0 + l.def.r1) / 2;
+      return dirOut.clone().multiplyScalar(r * 1.45).add(l.grp.position);
+    }
+  }));
+  const layered = () => state.c.coreMode === 'layered';
+  labels.push({
+    key: 'core', name: '整体月核', color: '#e8a24e',
+    hidden: () => state.c.explode < 12 || layered(),
+    pos: () => dirOut.clone().multiplyScalar(3.6).add(layers[2].grp.position)
+  });
+
+  return {
+    group: g,
+    labels,
+    picks: layers.map(l => l.grp),
+    update() {
+      const e = state.c.explode / 100;
+      const isLayered = state.c.coreMode === 'layered';
+      const hi = state.c.hi;
+      const K = [0, 3.2, 6.2, 8.5];
+
+      layers.forEach((l, i) => {
+        const isCore = l.def.key === 'outer' || l.def.key === 'inner';
+        l.grp.visible = true;
+        l.grp.position.copy(dirExplode).multiplyScalar(K[i] * e);
+        l.grp.rotation.y = CUT_ROT + e * 0.22;
+
+        let hot;
+        if (hi === 'all') hot = false;
+        else if (hi === 'crust') hot = l.def.key === 'crust';
+        else if (hi === 'mantle') hot = l.def.key === 'mantle';
+        else hot = isCore;
+
+        const dim = hi !== 'all' && !hot;
+        l.mat.opacity = dim ? 0.22 : 1;
+        l.capMat.opacity = dim ? 0.22 : 1;
+        l.mat.emissiveIntensity = hot ? 1.6 : .5;
+        l.capMat.emissiveIntensity = hot ? 1.3 : .35;
+
+        if (l.def.key === 'inner' && !isLayered) {
+          l.grp.scale.setScalar(2.2);
+          l.mat.color.setHex(0xd9832f);
+          l.capMat.color.setHex(0xd9832f);
+        } else {
+          l.grp.scale.setScalar(1);
+          l.mat.color.setHex(l.def.color);
+          l.capMat.color.setHex(l.def.color);
+        }
+      });
+    },
+    hud() {
+      const map = { all: '全部圈层', crust: '月壳', mantle: '月幔', core: '月核' };
+      return {
+        a: `高亮：${map[state.c.hi]}`,
+        b: `展开 ${state.c.explode.toFixed(0)}% ｜ ${state.c.coreMode === 'layered' ? '内核 + 外核' : '整体月核'}`
+      };
+    },
+    viewTarget(k) {
+      if (k === 'core') return layers[2].grp.position.clone();
+      if (k === 'bound') return layers[1].grp.position.clone();
+      return new THREE.Vector3(0, 0, 0);
+    }
+  };
+}
+
+/* =========================================================
+   模块 D：阿波罗 11 号
+   ========================================================= */
+function makeLM() {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: .42, metalness: .6 });
+  const gray = new THREE.MeshStandardMaterial({ color: 0xb9bfc9, roughness: .68, metalness: .35 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x5b6270, roughness: .85 });
+
+  const desc = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.92, 8), gold);
+  desc.position.y = 1.0; g.add(desc);
+  const asc = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.86, 0.82, 8), gray);
+  asc.position.y = 1.86; g.add(asc);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x25313f, metalness: .7, roughness: .18 }));
+  win.position.set(0.28, 1.9, 0.62); g.add(win);
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 1.55, 6), dark);
+    leg.position.set(Math.cos(a) * 1.02, 0.5, Math.sin(a) * 1.02);
+    leg.rotation.z = -Math.cos(a) * 0.4;
+    leg.rotation.x = Math.sin(a) * 0.4;
+    g.add(leg);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.1, 10), dark);
+    pad.position.set(Math.cos(a) * 1.46, 0.06, Math.sin(a) * 1.46);
+    g.add(pad);
+  }
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.85, 5), gray);
+  ant.position.set(-0.52, 2.42, -0.18); g.add(ant);
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10, 0, TAU, 0, Math.PI * 0.42), gray);
+  dish.position.set(-0.52, 2.86, -0.18); dish.rotation.x = Math.PI; g.add(dish);
+  return g;
+}
+
+function makeAstronaut() {
+  const g = new THREE.Group();
+  const suit = new THREE.MeshStandardMaterial({ color: 0xe9edf3, roughness: .78 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x8d96a3, roughness: .8 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.33, 0.5, 6, 12), suit);
+  torso.position.y = 1.02; g.add(torso);
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 14), suit);
+  helm.position.y = 1.6; g.add(helm);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.235, 16, 12, 0, Math.PI, 0, Math.PI * 0.55),
+    new THREE.MeshStandardMaterial({ color: 0x2b3a4f, roughness: .2, metalness: .7 }));
+  visor.position.set(0, 1.61, 0.12);
+  visor.rotation.y = -Math.PI / 2;
+  g.add(visor);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.26), dark);
+  pack.position.set(0, 1.08, -0.32); g.add(pack);
+  [-0.16, 0.16].forEach(x => {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.125, 0.48, 4, 8), suit);
+    leg.position.set(x, 0.4, 0); g.add(leg);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.32), dark);
+    boot.position.set(x, 0.06, 0.06); g.add(boot);
+  });
+  [-0.42, 0.42].forEach(x => {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.42, 4, 8), suit);
+    arm.position.set(x, 1.06, 0.02); arm.rotation.z = x > 0 ? -.22 : .22; g.add(arm);
+  });
+  return g;
+}
+
+function makeFlag() {
+  const g = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0xd8dde6, metalness: .6, roughness: .3 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.2, 6), metal);
+  pole.position.y = 1.1; g.add(pole);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.0, 6), metal);
+  bar.rotation.z = Math.PI / 2; bar.position.set(0.5, 2.16, 0); g.add(bar);
+  const tex = makeTex(160, 96, (c, w, h) => {
+    for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#f2f4f8' : '#c0392b'; c.fillRect(0, i * h / 13, w, h / 13 + 1); }
+    c.fillStyle = '#2b3f7a'; c.fillRect(0, 0, w * .42, h * .54);
+    c.fillStyle = '#fff';
+    for (let r = 0; r < 5; r++) for (let cc = 0; cc < 6; cc++) {
+      c.beginPath(); c.arc(7 + cc * 9.5, 7 + r * 9.5, 1.7, 0, TAU); c.fill();
+    }
+  });
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62),
+    new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: .92 }));
+  cloth.position.set(0.5, 1.84, 0); g.add(cloth);
+  return g;
+}
+
+function buildD() {
+  const g = new THREE.Group();
+  const R = 78;
+
+  g.add(new THREE.HemisphereLight(0xb6ccff, 0x0a0f18, 0.72));
+  g.add(new THREE.AmbientLight(0x2c3a52, 0.5));
+  const sun = new THREE.DirectionalLight(0xfff6e2, 2.6);
+  sun.position.set(-34, 44, 30);
+  g.add(sun, sun.target);
+
+  const surf = moonSurface(R);
+  surf.userData.key = 'site';
+  g.add(surf);
+
+  const site = new THREE.Group();
+  const siteRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.09, 6, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: .85, depthWrite: false }));
+  siteRing.rotation.x = -Math.PI / 2;
+  siteRing.position.y = 0.12;
+  site.add(siteRing);
+  const siteDot = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe6b0 }));
+  siteDot.position.y = 0.3;
+  site.add(siteDot);
+  g.add(site);
+
+  const lm = makeLM();
+  lm.scale.setScalar(1.9);
+  lm.userData.key = 'eagle';
+  g.add(lm);
+
+  const armGroup = new THREE.Group();
+  const a1 = makeAstronaut(); a1.scale.setScalar(0.62); a1.position.set(-3.6, 0, 2.4); a1.rotation.y = 0.7;
+  const a2 = makeAstronaut(); a2.scale.setScalar(0.62); a2.position.set(3.4, 0, -2.8); a2.rotation.y = -1.9;
+  armGroup.add(a1, a2);
+  armGroup.userData.key = 'arm';
+  g.add(armGroup);
+
+  const flag = makeFlag();
+  flag.scale.setScalar(0.95);
+  flag.position.set(-6.4, 0, -1.6);
+  flag.rotation.y = 0.5;
+  flag.userData.key = 'flag';
+  g.add(flag);
+
+  const footG = new THREE.Group();
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x8b929e, roughness: 1 });
+  for (let i = 0; i < 14; i++) {
+    const u = i / 13;
+    const x = lerp(0.6, -5.2, u) + Math.sin(i * 1.7) * 0.35;
+    const z = lerp(-1.4, 2.0, u) + Math.cos(i * 1.3) * 0.3;
+    const f = new THREE.Mesh(new THREE.CircleGeometry(0.2, 10), footMat);
+    f.rotation.x = -Math.PI / 2;
+    f.position.set(x, surfaceY(x, z, R) + 0.05, z);
+    footG.add(f);
+  }
+  footG.userData.key = 'arm';
+  g.add(footG);
+
+  const csm = new THREE.Group();
+  const csBody = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.5, 12), new THREE.MeshStandardMaterial({ color: 0xc8ced8, metalness: .5, roughness: .45 }));
+  csBody.rotation.z = Math.PI / 2;
+  csm.add(csBody);
+  const csCone = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.9, 12), new THREE.MeshStandardMaterial({ color: 0xa8b0bd, metalness: .5, roughness: .4 }));
+  csCone.rotation.z = -Math.PI / 2;
+  csCone.position.x = 1.1;
+  csm.add(csCone);
+  const csFin = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x8b93a1 }));
+  csFin.rotation.z = Math.PI / 2;
+  csFin.position.x = -0.8;
+  csm.add(csFin);
+  csm.userData.key = 'columbia';
+  g.add(csm);
+
+  const earthFar = new THREE.Mesh(new THREE.SphereGeometry(4.6, 32, 22),
+    new THREE.MeshStandardMaterial({ map: earthTex(), roughness: .9, emissive: 0x14243c, emissiveIntensity: .5 }));
+  earthFar.position.set(-62, 44, -44);
+  earthFar.userData.key = 'earth';
+  g.add(earthFar);
+  const earthGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex(), color: 0x6fa8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .35
+  }));
+  earthGlow.scale.setScalar(18);
+  earthGlow.position.copy(earthFar.position);
+  g.add(earthGlow);
+
+  const orbitC = new THREE.Vector3(0, 17, 0);
+  const OR = 30;
+  const entryA = 0.55;
+  const entryPt = new THREE.Vector3(Math.cos(entryA) * OR, orbitC.y, Math.sin(entryA) * OR);
+  const m1 = earthFar.position.clone().lerp(entryPt, 0.38).add(new THREE.Vector3(8, -8, 10));
+  const m2 = earthFar.position.clone().lerp(entryPt, 0.72).add(new THREE.Vector3(6, 4, -6));
+  const transfer = new THREE.CatmullRomCurve3([earthFar.position.clone(), m1, m2, entryPt]);
+
+  const orbitRing = circleLine(OR, 0x9fb6da, .22);
+  orbitRing.position.copy(orbitC);
+  orbitRing.rotation.x = 0.16;
+  g.add(orbitRing);
+
+  const descStart = new THREE.Vector3(Math.cos(1.35) * OR, orbitC.y + 2, Math.sin(1.35) * OR);
+  const descCurve = new THREE.CatmullRomCurve3([
+    descStart,
+    descStart.clone().multiplyScalar(0.62).setY(15),
+    new THREE.Vector3(7, 6.5, 5),
+    new THREE.Vector3(0, 2.4, 0)
+  ]);
+  const descLine = pathLine(descCurve.getPoints(64), 0xffd79a, .4, true);
+  g.add(descLine);
+  const transferLine = pathLine(transfer.getPoints(64), 0x9fb6da, .22, true);
+  g.add(transferLine);
+
+  const craft = new THREE.Group();
+  const cBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 1.1, 10), new THREE.MeshStandardMaterial({ color: 0xd8dee8, metalness: .5, roughness: .4 }));
+  cBody.rotation.z = Math.PI / 2;
+  craft.add(cBody);
+  const cFlame = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex(), color: 0xffb066, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .9
+  }));
+  cFlame.scale.setScalar(2.2);
+  cFlame.position.x = -1.0;
+  craft.add(cFlame);
+  g.add(craft);
+
+  const labels = [
+    { key: 'eagle', name: '鹰号登月舱', color: '#ffd79a', hidden: () => !lm.visible, pos: () => new THREE.Vector3(0, lm.position.y + 4.6, 0), rad: 2 },
+    { key: 'arm', name: '航天员', color: '#cfd8e6', hidden: () => !armGroup.visible, pos: () => new THREE.Vector3(-3.6, 1.2, 2.4), rad: .6 },
+    { key: 'flag', name: '月面旗帜', color: '#e8a0a0', hidden: () => !flag.visible, pos: () => new THREE.Vector3(-6.4, 2.2, -1.6), rad: .8 },
+    { key: 'columbia', name: '哥伦比亚号', color: '#9fc4ff', hidden: () => !csm.visible, pos: () => csm.position.clone(), rad: 1 },
+    { key: 'site', name: '静海', color: '#ffe6b0', hidden: () => !state.d.showSite, pos: () => new THREE.Vector3(0, 0.6, 0) }
+  ];
+
+  const PH = PHASE_D.length - 1;
+  const AUTO = ['all', 'all', 'all', 'all', 'site', 'site', 'lm', 'lm', 'lm'];
+  let lastAuto = -1;
+
+  return {
+    group: g,
+    labels,
+    picks: [lm, armGroup, flag, csm, surf],
+    update(dt, t) {
+      const p = clamp(state.d.phase, 0, PH);
+
+      const autoKey = AUTO[Math.round(p)] || 'all';
+      if (autoKey !== lastAuto) {
+        lastAuto = autoKey;
+        if (state.module === 'd') applyView(autoKey);
+      }
+
+      const ca = p * 1.1 + 0.6;
+      csm.position.set(Math.cos(ca) * OR, orbitC.y + Math.sin(ca) * 3.2, Math.sin(ca) * OR);
+      csm.rotation.y = -ca;
+      csm.visible = p > 3.4;
+
+      const cp = new THREE.Vector3();
+      let vis = true, flame = 0;
+      if (p < 1) {
+        cp.copy(earthFar.position).add(new THREE.Vector3(0, p * 6, 0));
+        flame = 1;
+      } else if (p < 3) {
+        cp.copy(transfer.getPointAt(clamp01((p - 1) / 2)));
+        flame = .55;
+      } else if (p < 4.6) {
+        const a = entryA + ((p - 3) / 1.6) * 3.0;
+        cp.set(Math.cos(a) * OR, orbitC.y + Math.sin(a) * 2.4, Math.sin(a) * OR);
+      } else if (p < 6) {
+        cp.copy(descCurve.getPointAt(clamp01((p - 4.6) / 1.4)));
+        flame = .9;
+      } else {
+        vis = false;
+      }
+      craft.visible = vis;
+      craft.position.copy(cp);
+      cFlame.material.opacity = flame * .9;
+      cFlame.scale.setScalar(1.2 + flame * 1.6);
+      transferLine.visible = p >= 1 && p < 3.4;
+      descLine.visible = p >= 4.4 && p < 6.4;
+
+      const landed = p >= 5.6;
+      lm.visible = landed;
+      if (landed) {
+        const k = clamp01((p - 5.6) / 0.4);
+        lm.position.set(0, lerp(9, 0, easeOut(k)), 0);
+      }
+
+      const showArm = state.d.showArm && p >= 6.55;
+      armGroup.visible = showArm;
+      footG.visible = showArm;
+      flag.visible = p >= 6.9;
+      if (showArm) {
+        const w = clamp01((p - 6.55) / 1.2);
+        a1.position.set(lerp(-1.6, -4.4, w), 0, lerp(0.4, 2.6, w));
+        a2.position.set(lerp(1.2, 3.6, w), 0, lerp(-1.0, -3.0, w));
+        a1.rotation.y = 0.4 + Math.sin(w * 6) * .12;
+        a2.rotation.y = -1.6 + Math.cos(w * 5) * .12;
+      }
+
+      site.visible = state.d.showSite;
+      siteRing.scale.setScalar(1 + Math.sin(performance.now() * .002) * .06);
+
+      if (p > 7.55) {
+        const u = (p - 7.55) / (PH - 7.55);
+        lm.position.set(0, lerp(0, 26, easeIn(u)), 0);
+        lm.rotation.z = u * .18;
+      } else {
+        lm.rotation.z = 0;
+      }
+    },
+    hud() {
+      const i = Math.round(clamp(state.d.phase, 0, PH));
+      const ph = PHASE_D[i];
+      return { a: `阶段 ${i + 1}/${PH + 1} · ${ph.n}`, b: ph.d };
+    },
+    viewTarget(k) {
+      if (k === 'lm') return new THREE.Vector3(0, lm.position.y + 2.4, 0);
+      if (k === 'site') return new THREE.Vector3(0, 1.2, 0);
+      return new THREE.Vector3(0, 4, 0);
+    }
+  };
+}
+
+/* =========================================================
+   模块 E：嫦娥四号与鹊桥
+   ========================================================= */
+function makeLander(ce6) {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: ce6 ? 0xd0b060 : 0xc9a227, roughness: .5, metalness: .55 });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xc3cad6, roughness: .55, metalness: .5 });
+  const panel = new THREE.MeshStandardMaterial({ color: 0x2b4a86, roughness: .35, metalness: .6 });
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.9, 8), gold);
+  body.position.y = 0.95; g.add(body);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.5, 8), silver);
+  top.position.y = 1.6; g.add(top);
+  [-1, 1].forEach(s => {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 1.0), panel);
+    wing.position.set(s * 1.55, 1.35, 0);
+    wing.rotation.z = s * 0.18;
+    g.add(wing);
+  });
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.1, 6), silver);
+    leg.position.set(Math.cos(a) * 0.85, 0.42, Math.sin(a) * 0.85);
+    leg.rotation.z = -Math.cos(a) * 0.34;
+    leg.rotation.x = Math.sin(a) * 0.34;
+    g.add(leg);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.08, 10), silver);
+    pad.position.set(Math.cos(a) * 1.15, 0.04, Math.sin(a) * 1.15);
+    g.add(pad);
+  }
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 6), silver);
+  mast.position.set(-0.3, 2.1, 0.2); g.add(mast);
+  return g;
+}
+
+function makeRover() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.42, 0.66),
+    new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: .55, metalness: .45 }));
+  body.position.y = 0.42; g.add(body);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.06, 0.7),
+    new THREE.MeshStandardMaterial({ color: 0x2b4a86, roughness: .35, metalness: .6 }));
+  deck.position.y = 0.66; g.add(deck);
+  for (let i = 0; i < 3; i++) {
+    [-1, 1].forEach(s => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.12, 12),
+        new THREE.MeshStandardMaterial({ color: 0x8d96a3, roughness: .8 }));
+      w.rotation.z = Math.PI / 2;
+      w.position.set(-0.32 + i * 0.32, 0.18, s * 0.36);
+      g.add(w);
+    });
+  }
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6),
+    new THREE.MeshStandardMaterial({ color: 0xc3cad6, metalness: .5, roughness: .5 }));
+  mast.position.set(0.28, 0.9, 0); g.add(mast);
+  return g;
+}
+
+function makeRelay() {
+  const g = new THREE.Group();
+  const silver = new THREE.MeshStandardMaterial({ color: 0xc8cfda, metalness: .55, roughness: .45 });
+  const panel = new THREE.MeshStandardMaterial({ color: 0x2b4a86, roughness: .35, metalness: .6 });
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), silver));
+  [-1, 1].forEach(s => {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.05, 0.9), panel);
+    w.position.set(s * 1.3, 0, 0);
+    g.add(w);
+  });
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(0.75, 20, 12, 0, TAU, 0, Math.PI * 0.36),
+    new THREE.MeshStandardMaterial({ color: 0xe4e9f1, metalness: .3, roughness: .6, side: THREE.DoubleSide }));
+  dish.position.set(0, 0.95, 0);
+  dish.rotation.x = Math.PI;
+  g.add(dish);
+  return g;
+}
+
+function buildE() {
+  const g = new THREE.Group();
+  const base = makeBase(176, '嫦娥 · 鹊桥 · 教学示意模型', '地月距离、L2 位置与飞行器尺寸经压缩');
+  base.position.y = -16;
+  g.add(base);
+
+  g.add(new THREE.HemisphereLight(0xa8c2ff, 0x0a0f18, 0.8));
+  g.add(new THREE.AmbientLight(0x2f3d58, 0.55));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 2.3);
+  sun.position.set(-40, 30, 40);
+  g.add(sun, sun.target);
+
+  const EP = new THREE.Vector3(-38, 2, 0);
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(3.6, 40, 28),
+    new THREE.MeshStandardMaterial({ map: earthTex(), roughness: .88, emissive: 0x102038, emissiveIntensity: .55 }));
+  earth.position.copy(EP);
+  earth.userData.key = 'earth';
+  g.add(earth);
+
+  const MP = new THREE.Vector3(12, 0, 0);
+  const MR = 8;
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(MR, 56, 36),
+    new THREE.MeshStandardMaterial({ map: moonTex(), roughness: 1, metalness: 0 }));
+  moon.position.copy(MP);
+  moon.userData.key = 'moon';
+  g.add(moon);
+
+  const landDir = new THREE.Vector3(0.93, 0.16, 0.33).normalize();
+  const landPos = MP.clone().addScaledVector(landDir, MR);
+
+  const lander = makeLander(false);
+  lander.scale.setScalar(0.42);
+  lander.position.copy(landPos).addScaledVector(landDir, 0.2);
+  lander.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), landDir);
+  lander.userData.key = 'ce4';
+  g.add(lander);
+
+  const rover = makeRover();
+  rover.scale.setScalar(0.4);
+  const roverPos = MP.clone().add(new THREE.Vector3(7.4, 2.0, 4.6));
+  rover.position.copy(roverPos);
+  rover.rotation.y = -0.6;
+  rover.userData.key = 'yutu2';
+  g.add(rover);
+
+  const L2 = new THREE.Vector3(34, 2, 0);
+  const l2Ring = circleLine(3.2, 0x9fb6da, .35, 64);
+  l2Ring.position.copy(L2);
+  l2Ring.rotation.x = Math.PI / 2 * 0.86;
+  g.add(l2Ring);
+  const l2Dot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0x9fc4ff }));
+  l2Dot.position.copy(L2);
+  g.add(l2Dot);
+
+  const relay = makeRelay();
+  relay.scale.setScalar(0.62);
+  relay.position.copy(L2);
+  relay.userData.key = 'queqiao';
+  g.add(relay);
+
+  const linkA = new THREE.CatmullRomCurve3([
+    landPos.clone().add(new THREE.Vector3(0, 1.2, 0)),
+    landPos.clone().lerp(L2, .5).add(new THREE.Vector3(0, 3.2, 2.5)),
+    L2.clone()
+  ]);
+  const linkB = new THREE.CatmullRomCurve3([
+    L2.clone(),
+    L2.clone().lerp(EP, .32).add(new THREE.Vector3(0, 6, 9)),
+    L2.clone().lerp(EP, .68).add(new THREE.Vector3(0, 5, 6)),
+    EP.clone().add(new THREE.Vector3(3.2, 1.2, 0))
+  ]);
+  const direct = new THREE.CatmullRomCurve3([
+    EP.clone().add(new THREE.Vector3(3.4, 0.6, 0)),
+    EP.clone().lerp(landPos, .5),
+    landPos.clone()
+  ]);
+
+  const lineA = pathLine(linkA.getPoints(60), 0x8fe6ff, .55);
+  const lineB = pathLine(linkB.getPoints(80), 0x8fe6ff, .55);
+  const lineD = pathLine(direct.getPoints(60), 0xff7a7a, .55);
+  g.add(lineA, lineB, lineD);
+
+  const dotMat = new THREE.MeshBasicMaterial({ color: 0xaef0ff });
+  const dotsA = [], dotsB = [];
+  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), dotMat); g.add(s); dotsA.push(s); }
+  for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), dotMat); g.add(s); dotsB.push(s); }
+
+  const block = new THREE.Group();
+  const bm = new THREE.MeshBasicMaterial({ color: 0xff5a5a });
+  const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 0.16), bm);
+  b1.rotation.z = Math.PI / 4;
+  const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 0.16), bm);
+  b2.rotation.z = -Math.PI / 4;
+  block.add(b1, b2);
+  block.position.copy(EP.clone().lerp(landPos, 0.62));
+  block.scale.setScalar(1.6);
+  g.add(block);
+
+  const orbitPt = MP.clone().add(new THREE.Vector3(-2, 13, 9));
+  const descCurve = new THREE.CatmullRomCurve3([
+    orbitPt,
+    MP.clone().add(new THREE.Vector3(6, 9, 7)),
+    MP.clone().add(new THREE.Vector3(8.5, 4.5, 4.6)),
+    landPos.clone().addScaledVector(landDir, 0.6)
+  ]);
+  const descLine = pathLine(descCurve.getPoints(60), 0xffd79a, .45, true);
+  g.add(descLine);
+
+  const ascCurve = new THREE.CatmullRomCurve3([
+    landPos.clone().addScaledVector(landDir, 0.6),
+    MP.clone().add(new THREE.Vector3(9.5, 5, 3)),
+    MP.clone().add(new THREE.Vector3(6, 12, 2)),
+    MP.clone().add(new THREE.Vector3(-3, 14, 6))
+  ]);
+  const ascLine = pathLine(ascCurve.getPoints(60), 0xffc98a, .5, true);
+  g.add(ascLine);
+
+  const ship = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.7, 6, 10),
+    new THREE.MeshStandardMaterial({ color: 0xd6dce6, metalness: .5, roughness: .4 }));
+  ship.visible = false;
+  g.add(ship);
+
+  const ascender = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.5, 10),
+    new THREE.MeshStandardMaterial({ color: 0xd8b46a, metalness: .55, roughness: .45 }));
+  ascender.visible = false;
+  g.add(ascender);
+
+  const PH = 4;
+
+  const labels = [
+    { key: 'earth', name: '地球', color: '#7db1ff', pos: () => EP.clone(), rad: 3.6 },
+    { key: 'moon', name: '月球（背面）', color: '#cfd8e6', pos: () => MP.clone(), rad: 8 },
+    { key: 'ce4', name: '嫦娥四号着陆器', color: '#ffd79a', pos: () => landPos.clone().addScaledVector(landDir, 1.4), rad: .8 },
+    { key: 'yutu2', name: '玉兔二号', color: '#ffcf82', pos: () => roverPos.clone().add(new THREE.Vector3(0, .7, 0)), rad: .4 },
+    { key: 'queqiao', name: '鹊桥中继星', color: '#8fe6ff', pos: () => relay.position.clone().add(new THREE.Vector3(0, 1.4, 0)), rad: .8 },
+    { key: 'l2', name: '地月 L2 点', color: '#9fc4ff', pos: () => L2.clone().add(new THREE.Vector3(0, -2.4, 0)) }
+  ];
+
+  return {
+    group: g,
+    labels,
+    picks: [lander, rover, relay, moon, earth],
+    update(dt, t) {
+      const ce6 = state.e.mission === 'ce6';
+      const p = clamp(state.d.phase, 0, PH);
+
+      rover.visible = !ce6;
+
+      const on = state.e.relay;
+      lineA.visible = on; lineB.visible = on;
+      dotsA.forEach(s => s.visible = on);
+      dotsB.forEach(s => s.visible = on);
+      lineD.visible = !on;
+      block.visible = !on;
+
+      if (on) {
+        const sp = state.e.linkSpeed;
+        dotsA.forEach((s, i) => {
+          const u = ((t * 0.35 * sp + i / dotsA.length) % 1);
+          s.position.copy(linkA.getPointAt(u));
+          s.scale.setScalar(.7 + Math.sin(u * Math.PI) * .6);
+        });
+        dotsB.forEach((s, i) => {
+          const u = ((t * 0.22 * sp + i / dotsB.length) % 1);
+          s.position.copy(linkB.getPointAt(u));
+          s.scale.setScalar(.7 + Math.sin(u * Math.PI) * .6);
+        });
+      }
+      relay.visible = on;
+      l2Dot.visible = on;
+      l2Ring.visible = on;
+
+      descLine.visible = state.e.showTraj;
+      ascLine.visible = state.e.showTraj && ce6;
+      if (state.e.showTraj) {
+        if (p < 2.2) {
+          ship.visible = true;
+          const u = clamp01(p / 2.2);
+          ship.position.copy(descCurve.getPointAt(u));
+          ship.scale.setScalar(1 - u * 0.25);
+        } else ship.visible = false;
+        if (ce6 && p >= 2.6) {
+          ascender.visible = true;
+          const u = clamp01((p - 2.6) / 1.4);
+          ascender.position.copy(ascCurve.getPointAt(u));
+          ascender.position.y += 0.6;
+          ascender.rotation.z = Math.sin(u * 3) * 0.1;
+        } else ascender.visible = false;
+      } else { ship.visible = false; ascender.visible = false; }
+
+      relay.rotation.y = t * 0.25;
+      relay.position.copy(L2).add(new THREE.Vector3(Math.cos(t * .5) * 1.6, Math.sin(t * .42) * .8, Math.sin(t * .5) * 1.6));
+
+      earth.rotation.y = t * 0.12;
+      moon.rotation.y = t * 0.05;
+    },
+    hud() {
+      const ce6 = state.e.mission === 'ce6';
+      const ph = (ce6 ? PHASE_E6 : PHASE_E4)[Math.round(clamp(state.d.phase, 0, PH))];
+      if (!state.e.relay) return { a: '通信中断', b: '月球遮挡了月背与地球的直线 · 现象不发生' };
+      return { a: `${ce6 ? '嫦娥六号' : '嫦娥四号'} · ${ph.n}`, b: `链路：着陆器 → 鹊桥 → 地球 ｜ ${ph.d}` };
+    },
+    viewTarget(k) {
+      if (k === 'moon') return MP.clone();
+      if (k === 'lander') return landPos.clone();
+      if (k === 'queqiao') return L2.clone();
+      return new THREE.Vector3(0, 0, 0);
+    }
+  };
+}
+
+/* ---------------- 启动 ---------------- */
+async function main() {
+  try {
+    THREE = await loadThree();
+    tmpV.a = new THREE.Vector3(); tmpV.b = new THREE.Vector3();
+
+    renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070e);
+    scene.fog = null;
+
+    camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.35, 4000);
+
+    starField = makeStars();
+    scene.add(starField);
+
+    controls = new OrbitCam(camera, renderer.domElement);
+    controls.onTap = onTap;
+
+    /* 构建五个模块 */
+    built.a = buildA();
+    built.b = buildB();
+    built.c = buildC();
+    built.d = buildD();
+    built.e = buildE();
+    Object.entries(built).forEach(([k, b]) => {
+      b.group.visible = false;
+      b.appear = 0;
+      scene.add(b.group);
+    });
+
+    bindUI();
+    state.module = '';
+    setModule('a', true);
+    setTimeout(() => {
+      controls.sph.set(MODS.a.views.all.r, MODS.a.views.all.phi * DEG, MODS.a.views.all.theta * DEG);
+      controls.target.set(0, 0, 0);
+      controls.apply();
+    }, 30);
+    updatePlayIcon();
+    if (innerWidth <= 900) $('#panel').classList.add('collapsed');
+
+    window.__moon = { state, built, controls, camera, renderer, scene, setModule, select, setPhase, MODS };
+
+    requestAnimationFrame(t => { lastT = t; loop(t); });
+    setTimeout(() => {
+      $('#loader').classList.add('done');
+      setTimeout(() => $('#loader').remove(), 700);
+    }, 420);
+  } catch (err) {
+    console.error(err);
+    $('#loader').innerHTML = `<p style="color:#ff9a9a;letter-spacing:.04em">3D 引擎加载失败</p>
+      <p style="max-width:420px;text-align:center;line-height:1.8">本页面需要联网加载 Three.js。<br>请检查网络后刷新。</p>`;
+  }
+}
+
+main();
+</script>
+</body>
+</html>

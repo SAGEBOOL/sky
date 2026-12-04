@@ -1,0 +1,2873 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>火星 · 3D 互动教学模型</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='26' fill='%23cfd8e6'/><circle cx='24' cy='24' r='6' fill='%23aab6c8'/><circle cx='40' cy='36' r='4' fill='%23aab6c8'/></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#05070e}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;color:#dfe7f4;
+  -webkit-font-smoothing:antialiased}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer}
+canvas{display:block}
+
+#stage{position:fixed;inset:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+
+#labels{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.lbl{position:absolute;display:flex;align-items:center;gap:6px;padding:3px 8px 3px 6px;border-radius:8px;
+  background:rgba(8,12,22,.72);border:1px solid rgba(150,180,230,.16);backdrop-filter:blur(6px);
+  font-size:11.5px;letter-spacing:.02em;white-space:nowrap;transform:translate(-50%,-50%);
+  opacity:0;transition:opacity .3s;pointer-events:auto;cursor:pointer;color:#dbe4f2}
+.lbl.on{opacity:1}
+.lbl i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 6px currentColor}
+.lbl.sel{border-color:rgba(255,215,154,.6);color:#ffe3b4;background:rgba(30,22,10,.82)}
+#leaders{position:fixed;inset:0;pointer-events:none;z-index:7}
+#leaders line{stroke:rgba(160,190,235,.35);stroke-width:1}
+
+#ui{position:fixed;inset:0;z-index:20;pointer-events:none;transition:opacity .3s,visibility .3s}
+body.ui-hidden #ui{opacity:0;visibility:hidden}
+body.ui-hidden #labels{opacity:0}
+
+.topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;padding:14px 18px;pointer-events:none}
+.brand{pointer-events:auto}
+.brand h1{font-size:17px;font-weight:600;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
+.brand h1 b{color:#cfd8e6;font-weight:600}
+.brand h1 span{color:#ffd79a}
+.brand p{font-size:9.5px;letter-spacing:.22em;color:#5f7290;margin-top:3px}
+
+.modes{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:3px;padding:4px;
+  background:rgba(10,16,28,.78);border:1px solid rgba(150,180,230,.14);border-radius:12px;
+  backdrop-filter:blur(14px);pointer-events:auto;max-width:calc(100vw - 380px);overflow-x:auto}
+.modes::-webkit-scrollbar{display:none}
+.modes button{height:30px;padding:0 13px;border-radius:9px;font-size:12px;color:#9fb0cd;white-space:nowrap;transition:.16s}
+.modes button:hover{color:#e7eefb;background:rgba(255,255,255,.06)}
+.modes button.on{background:rgba(255,215,154,.16);color:#ffd79a}
+
+.mode-tip{position:absolute;left:50%;top:58px;transform:translateX(-50%);font-size:11.5px;color:#7e91b0;
+  letter-spacing:.03em;pointer-events:none;text-align:center;max-width:min(720px,calc(100vw - 420px))}
+
+.btn{height:30px;padding:0 11px;border-radius:8px;font-size:11.5px;color:#c6d3e7;
+  background:rgba(255,255,255,.05);border:1px solid rgba(150,180,230,.13);transition:.16s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.11);color:#fff}
+.btn.primary{background:rgba(255,215,154,.16);border-color:rgba(255,215,154,.38);color:#ffd79a}
+.btn.primary:hover{background:rgba(255,215,154,.26)}
+.btn.icon{width:30px;padding:0;display:flex;align-items:center;justify-content:center}
+.btn.wide{width:100%;height:32px}
+.btn.on{color:#ffd79a;border-color:rgba(255,215,154,.4);background:rgba(255,215,154,.12)}
+.btn:disabled{opacity:.38;cursor:default}
+
+/* ---------- 面板 ---------- */
+.panel{position:absolute;top:94px;right:18px;width:308px;background:rgba(10,15,26,.84);
+  border:1px solid rgba(150,180,230,.14);border-radius:16px;backdrop-filter:blur(18px);
+  box-shadow:0 18px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;
+  max-height:calc(100vh - 210px);pointer-events:auto;overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 14px;
+  border-bottom:1px solid rgba(150,180,230,.1);flex:none}
+.panel-head h2{font-size:12.5px;font-weight:600;color:#e4ecfa;letter-spacing:.04em}
+.panel-head h2 small{display:block;font-size:9.5px;color:#66799a;letter-spacing:.12em;margin-top:2px;font-weight:400}
+.chevbtn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:7px;color:#7e90b0}
+.chevbtn:hover{background:rgba(255,255,255,.07)}
+.panel .chev{transition:.25s}
+.panel.collapsed .chev{transform:rotate(-90deg)}
+.panel.collapsed .panel-body{display:none}
+.panel-body{padding:12px 14px 14px;overflow-y:auto;overscroll-behavior:contain}
+.panel-body::-webkit-scrollbar{width:5px}
+.panel-body::-webkit-scrollbar-thumb{background:rgba(150,180,230,.22);border-radius:3px}
+
+.row{margin-bottom:13px}
+.row:last-child{margin-bottom:0}
+.row-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:8px}
+.row-top label{font-size:12px;color:#c6d3e7;display:flex;align-items:center}
+.row-top .val{font-size:12px;color:#ffd79a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row-top .val small{color:#7f92b2;font-size:10px;margin-left:2px}
+.tag{font-size:9px;padding:1px 5px;border-radius:4px;margin-left:5px;letter-spacing:.05em;font-weight:400;flex:none}
+.tag.play{background:rgba(125,177,255,.15);color:#8fbaff}
+.tag.model{background:rgba(255,215,154,.15);color:#ffcf82}
+.note{font-size:10.5px;color:#6f82a4;line-height:1.65;margin:6px 0 0}
+.note b{color:#8fa6cc;font-weight:500}
+.note.dyn{color:#ffd79a;opacity:.85;margin:-3px 0 0}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(150,180,230,.18)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;
+  background:#ffd79a;box-shadow:0 0 0 3px rgba(255,215,154,.16),0 2px 6px rgba(0,0,0,.45);transition:box-shadow .2s}
+input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(255,215,154,.2)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(150,180,230,.18)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#ffd79a}
+
+.views{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.views button{height:29px;border-radius:8px;font-size:11px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(150,180,230,.12);color:#c3d0e6;transition:.16s}
+.views button:hover{background:rgba(255,255,255,.11);color:#fff}
+.seg{display:grid;gap:5px}
+.seg button{height:28px;border-radius:8px;font-size:11px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(150,180,230,.12);color:#b8c6dd;transition:.16s}
+.seg button.on{background:rgba(255,215,154,.16);border-color:rgba(255,215,154,.4);color:#ffd79a}
+
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tg{display:flex;align-items:center;justify-content:space-between;height:30px;padding:0 9px;border-radius:8px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(150,180,230,.1);font-size:11.5px;color:#b7c6de;
+  transition:.16s}
+.tg:hover{background:rgba(255,255,255,.08)}
+.tg .dot{width:26px;height:14px;border-radius:7px;background:rgba(150,180,230,.2);position:relative;transition:.2s;flex:none}
+.tg .dot::after{content:'';position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;
+  background:#8ea3c4;transition:.2s}
+.tg.on .dot{background:rgba(255,215,154,.32)}
+.tg.on .dot::after{left:14px;background:#ffd79a}
+
+/* ---------- 信息卡 ---------- */
+.info{position:absolute;left:18px;top:96px;width:312px;background:rgba(10,15,26,.88);
+  border:1px solid rgba(150,180,230,.15);border-radius:16px;backdrop-filter:blur(18px);pointer-events:auto;
+  overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.55);transform:translateY(8px);opacity:0;visibility:hidden;
+  transition:transform .25s,opacity .25s,visibility .25s;display:flex;flex-direction:column;max-height:calc(100vh - 230px)}
+.info.show{transform:none;opacity:1;visibility:visible}
+.info-head{display:flex;justify-content:space-between;gap:10px;padding:13px 14px 11px;flex:none;
+  border-bottom:1px solid rgba(150,180,230,.1)}
+.info-head h3{font-size:15px;font-weight:600;color:#eef3fc;display:flex;align-items:baseline;gap:6px}
+.info-head h3 small{font-size:9.5px;color:#6d80a0;letter-spacing:.1em;font-weight:400}
+.info-head p{font-size:10.5px;color:#8497b6;margin-top:4px;letter-spacing:.04em}
+.x{width:24px;height:24px;border-radius:7px;color:#7e90b0;font-size:16px;line-height:1;flex:none}
+.x:hover{background:rgba(255,255,255,.09);color:#fff}
+.info-body{padding:12px 14px 14px;overflow-y:auto;font-size:11.8px;line-height:1.78;color:#a9bad4}
+.info-body::-webkit-scrollbar{width:5px}
+.info-body::-webkit-scrollbar-thumb{background:rgba(150,180,230,.22);border-radius:3px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:11px}
+.stat{background:rgba(255,255,255,.04);border:1px solid rgba(150,180,230,.09);border-radius:8px;padding:6px 9px}
+.stat span{display:block;font-size:9.5px;color:#7186a6;letter-spacing:.04em}
+.stat b{font-size:12.5px;color:#ffd79a;font-weight:500}
+.info-body p{margin-bottom:8px}
+.info-body p:last-child{margin-bottom:0}
+.info-body em{color:#ffd79a;font-style:normal}
+.info-src{font-size:9.5px;color:#5e7191;margin-top:10px;padding-top:8px;border-top:1px solid rgba(150,180,230,.09);line-height:1.6}
+
+/* ---------- 底部控制 ---------- */
+.dock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(760px,calc(100vw - 36px));
+  background:rgba(10,15,26,.84);border:1px solid rgba(150,180,230,.14);border-radius:16px;
+  backdrop-filter:blur(18px);padding:10px 14px 12px;box-shadow:0 18px 50px rgba(0,0,0,.5);pointer-events:auto}
+.dock-top{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.dock-top .spacer{flex:1}
+.timeline{display:flex;align-items:center;gap:10px}
+.timeline input{flex:1}
+.tlabel{font-size:10.5px;color:#8ea3c4;min-width:150px;text-align:right;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- 分步讲解 ---------- */
+.tour{position:absolute;left:50%;bottom:112px;transform:translate(-50%,14px);width:min(520px,calc(100vw - 36px));
+  background:rgba(12,18,30,.93);border:1px solid rgba(255,215,154,.24);border-radius:14px;
+  padding:13px 15px;backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(0,0,0,.55);
+  opacity:0;visibility:hidden;transition:.28s;pointer-events:auto}
+.tour.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.tour-head{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.tour-idx{font-size:10px;color:#ffd79a;letter-spacing:.1em;background:rgba(255,215,154,.13);
+  padding:2px 7px;border-radius:5px}
+.tour-title{font-size:13px;font-weight:600;color:#f0f4fb;flex:1}
+.tour-text{font-size:12px;line-height:1.8;color:#a9bad4}
+.tour-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+
+/* ---------- 其它 ---------- */
+#restore{position:fixed;top:16px;right:18px;z-index:60;display:none;height:32px;padding:0 13px;
+  border-radius:9px;background:rgba(12,18,30,.9);border:1px solid rgba(150,180,230,.2);color:#c6d3e7;
+  font-size:12px;align-items:center;gap:6px;backdrop-filter:blur(10px)}
+#restore.show{display:flex}
+#toast{position:fixed;left:50%;bottom:120px;transform:translate(-50%,10px);z-index:300;
+  background:rgba(14,20,34,.95);border:1px solid rgba(255,215,154,.3);color:#ffe0b2;
+  padding:9px 16px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.3s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#veil{position:fixed;inset:0;background:#05070e;opacity:0;pointer-events:none;z-index:40;transition:opacity .22s}
+#loader{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:16px;background:#05070e;transition:opacity .5s}
+#loader.done{opacity:0;pointer-events:none}
+.spinner{width:34px;height:34px;border:2px solid rgba(150,180,230,.18);border-top-color:#ffd79a;
+  border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader p{font-size:11.5px;color:#7d90b0;letter-spacing:.14em}
+
+.hint{position:absolute;left:18px;bottom:18px;font-size:10.5px;color:#5f7290;letter-spacing:.03em;pointer-events:none}
+.hint b{color:#8ea3c4;font-weight:500}
+
+/* ---------- 读数条 ---------- */
+.hud{position:absolute;left:18px;top:96px;width:200px;background:rgba(10,15,26,.72);
+  border:1px solid rgba(150,180,230,.12);border-radius:12px;backdrop-filter:blur(12px);
+  padding:10px 12px;pointer-events:none;display:flex;gap:10px;align-items:center}
+.hud canvas{width:46px;height:46px;border-radius:50%;flex:none}
+body.card-open .hud{opacity:0;transition:opacity .2s}
+.hud .hud-txt{min-width:0}
+.hud b{display:block;font-size:12px;color:#ffd79a;font-weight:500;letter-spacing:.02em}
+.hud span{display:block;font-size:9.5px;color:#7186a6;margin-top:3px;line-height:1.5}
+body.no-hud .hud{display:none}
+
+@media (max-width:900px){
+  .brand h1{font-size:14px}
+  .brand p{display:none}
+  .modes{top:56px;left:10px;right:10px;transform:none;max-width:none;border-radius:12px;justify-content:flex-start}
+  .mode-tip{display:none}
+  .panel{top:auto;bottom:122px;right:10px;left:10px;width:auto;max-height:52vh}
+  .info{left:10px;right:10px;top:auto;bottom:122px;width:auto;max-height:52vh}
+  .hud{top:auto;bottom:calc(52vh + 132px);left:10px;width:auto;max-width:calc(100vw - 20px)}
+  .dock{width:calc(100vw - 20px);bottom:10px;padding:8px 10px 10px}
+  .dock-top{gap:6px;overflow-x:auto}
+  .dock-top::-webkit-scrollbar{display:none}
+  .tlabel{min-width:92px;font-size:10px}
+  .hint{display:none}
+  .tour{bottom:190px;padding:12px 13px}
+  .tour-text{font-size:11.5px}
+  .btn{height:32px;padding:0 10px;font-size:12px}
+  .btn.icon{width:32px}
+  #toast{top:110px;bottom:auto;transform:translate(-50%,-10px);max-width:calc(100vw - 40px);text-align:center}
+  #toast.show{transform:translate(-50%,0)}
+}
+
+/* 语音朗读 */
+.voice-btn{margin-left:8px;padding:2px 8px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.06);color:#ffd98a;font-size:11px;line-height:1.4;cursor:pointer;vertical-align:middle;transition:background .18s,color .18s}
+.voice-btn:hover{background:rgba(255,217,138,.18);color:#ffe9b8}
+.voice-btn.playing{background:rgba(255,217,138,.28);color:#fff2cf}
+.voice-all{margin-left:12px;padding:3px 12px;font-size:11px}
+.voice-hl{background:rgba(255,217,138,.10);border-radius:6px;box-shadow:inset 2px 0 0 rgba(255,217,138,.7)}
+.stat{position:relative}
+.info-src{position:relative}
+.voice-toggle{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:4px 11px;border:1px solid rgba(255,217,138,.35);border-radius:12px;background:rgba(255,217,138,.10);color:#ffd98a;font-size:11px;line-height:1.3;cursor:pointer;white-space:nowrap;transition:background .18s}
+.voice-toggle:hover{background:rgba(255,217,138,.22)}
+.voice-toggle.off{opacity:.5}
+.voice-rate-label{font-size:10px;color:#8b98ab;margin-left:6px;white-space:nowrap;letter-spacing:.04em}
+.voice-rate{flex:0 0 68px;width:68px;max-width:68px;min-width:68px;height:16px;margin-left:2px;vertical-align:middle;accent-color:#ffd98a}
+.voice-bar{display:flex;align-items:center;gap:4px;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="labels"></div>
+  <svg id="leaders"></svg>
+
+  <div id="ui">
+    <div class="topbar">
+      <div class="brand">
+        <h1><b>火星</b><span>MARS</span></h1>
+        <p>3D INTERACTIVE MINIATURE</p>
+      </div>
+      <button class="btn" id="btnBack" style="margin-left:14px;pointer-events:auto" title="返回太阳系运行主页">← 太阳系</button>
+      <button class="btn" id="btnTourTop" style="margin-left:auto;pointer-events:auto">分步讲解</button>
+    </div>
+
+    <div class="modes" id="modes"></div>
+    <div class="mode-tip" id="modeTip"></div>
+
+    <div class="hud" id="hud">
+      <canvas id="hudCv" width="112" height="112"></canvas>
+      <div class="hud-txt">
+        <b id="hudA">—</b>
+        <span id="hudB">—</span>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel">
+      <div class="panel-head">
+        <h2 id="panelTitle">模型参数<small id="panelSub">MODEL</small></h2>
+        <button class="chevbtn" id="panelToggle" title="折叠面板">
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+
+    <section class="info" id="info"></section>
+
+    <div class="dock">
+      <div class="dock-top">
+        <button class="btn icon" id="btnPlay" title="播放 / 暂停（空格）">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button> <button class="voice-toggle" id="voiceReadCard" title="朗读当前知识卡">♪ 朗读本卡</button><span class="voice-rate-label">语速</span><input class="voice-rate" id="voiceRate" type="range" min="0.7" max="1.3" step="0.1" value="1" title="朗读语速">
+        <button class="btn icon" id="btnStep" title="单步前进">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l9-7z"/><path d="M17 5h2.2v14H17z"/></svg>
+        </button>
+        <button class="btn icon" id="btnReset" title="重置全部（R）">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.9 9h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <div class="spacer"></div>
+        <button class="btn" id="btnTour">分步讲解</button>
+        <button class="btn icon" id="btnExport" title="导出高清图片">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.2" r="3.1"/></svg>
+        </button>
+        <button class="btn icon" id="btnHide" title="隐藏界面">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2.5 2.5l19 19"/><path d="M10.6 6.2A10.6 10.6 0 0 1 12 6c6.8 0 9.8 6 9.8 6a17 17 0 0 1-3.1 3.9"/><path d="M6.3 7.4A17 17 0 0 0 2.2 12S5.2 18 12 18c1.9 0 3.5-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        </button>
+      </div>
+      <div class="timeline">
+        <input type="range" id="rTime" min="0" max="100" step="0.01" value="0">
+        <span class="tlabel" id="tlabel">—</span>
+      </div>
+    </div>
+
+    <div class="tour" id="tour">
+      <div class="tour-head">
+        <span class="tour-idx" id="tourIdx">1 / 5</span>
+        <strong class="tour-title" id="tourTitle">—</strong>
+        <button class="x" id="tourClose">×</button>
+      </div>
+      <p class="tour-text" id="tourText">—</p>
+      <div class="tour-nav">
+        <button class="btn" id="tourPrev">上一步</button>
+        <button class="btn primary" id="tourNext">下一步</button>
+      </div>
+    </div>
+
+    <div class="hint">拖动旋转 · 滚轮缩放 · 右键平移 · <b>教学示意，非真实比例</b></div>
+  </div>
+</div>
+
+<button class="btn" id="restore">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 12S5.5 6 12 6s9.5 6 9.5 6-3 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/></svg>
+  显示界面
+</button>
+<div id="toast"></div>
+<div id="veil"></div>
+<div id="loader">
+  <div class="spinner"></div>
+  <p>正在装配火星模型…</p>
+</div>
+
+<script type="module">
+/* =========================================================
+   火星 · 3D 互动教学模型
+   五个模块：火星与太阳 / 火星地貌 / 内部剖面 / 探测器飞越 / 地面工作
+   ========================================================= */
+const DEG = Math.PI / 180, RAD = 180 / Math.PI, TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const clamp01 = v => clamp(v, 0, 1);
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const easeIn = t => t * t;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------------- 载入 Three.js ---------------- */
+let THREE = null;
+const CDNS = [
+  './vendor/three.module.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  'https://unpkg.com/three@0.160.0/build/three.module.js',
+  'https://esm.sh/three@0.160.0'
+];
+async function loadThree() {
+  for (const url of CDNS) {
+    try {
+      const m = await import(/* @vite-ignore */ url);
+      if (m && m.WebGLRenderer) return m;
+    } catch (e) { console.warn('[three] CDN 失败：', url); }
+  }
+  throw new Error('three.js 加载失败');
+}
+
+/* ---------------- 状态 ---------------- */
+const state = {
+  module: 'a', playing: true, speed: 1, t: 0,
+  showLabels: true, showAux: true, autoRotate: false,
+  selected: null, tour: -1,
+  intro: { t: 0, dur: 1.4, active: true },
+  a: { sunInt: 1, earthSpeed: 1, marsSpeed: 1, showOrbit: true },
+  b: { feature: 'all', dust: 0.35, season: 0, showLabel: true },
+  c: { explode: 0, hi: 'all', coreMode: 'layered' },
+  d: { mission: 'mariner4', phase: 0, altitude: 1, speed: 1, showFov: true },
+  e: { mission: 'zhurong', phase: 0, drive: 0.45, arm: true, relay: true, showTraj: true }
+};
+
+/* ---------------- 模块定义 ---------------- */
+const PHASE_D = [
+  { n: '发射升空', d: '任务起始', s: '探测器由运载火箭送入地火转移轨道，开始长达数月的深空飞行。' },
+  { n: '地火转移', d: '巡航段', s: '探测器沿霍曼转移轨道飞向火星，期间进行轨道修正与系统自检。' },
+  { n: '深空巡航', d: '距离地球数千万千米', s: '太阳能或核电源供电，高增益天线对准地球，导航靠恒星与太阳敏感器。' },
+  { n: '接近火星', d: '进入火星引力范围', s: '探测器从太阳侧接近火星，开始用导航相机拍摄火星，为飞越定轨。' },
+  { n: '近火点飞越', d: '最近距离掠过', s: '探测器沿双曲线轨道掠过火星，不减速、不进入环绕轨道，只有一次近距离观测机会。' },
+  { n: '成像观测', d: '飞越前后数十分钟', s: '相机连续拍摄火星表面与大气，记录地貌、云层和尘埃，数据先存 onboard 存储器。' },
+  { n: '数据回传', d: '飞越后数天至数周', s: '探测器转向地球，用高增益天线把图像慢慢传回，地面团队重建火星首批近距离照片。' },
+  { n: '任务后续', d: '飞越或制动入轨', s: '飞越任务就此结束；若探测器携带制动发动机，则可在近火点减速被火星捕获成为轨道器。' }
+];
+
+const PHASE_E = [
+  { n: '进入大气层', d: '进入界面', s: '着陆器以高速进入火星大气，靠防热大底与大气摩擦减速。火星大气只有地球海平面的约 0.6%，减速难度大。' },
+  { n: '降落伞减速', d: '超声速段', s: '降落伞展开，抛掉防热大底，雷达开始测量高度与速度。' },
+  { n: '动力下降与着陆', d: '恐怖七分钟', s: '反推发动机点火，着陆器悬停避障后软着陆。从进入大气到落地只有约七分钟，地面无法实时干预。' },
+  { n: '驶离着陆平台', d: '着陆后数小时至数日', s: '巡视器驶下着陆平台，车轮压上火星土壤，开始原位探测。' },
+  { n: '巡视探测', d: '可持续数年', s: '巡视器在火星表面行驶，用桅杆相机、探地雷达和气象站记录周围环境。' },
+  { n: '机械臂采样', d: '原位分析', s: '机械臂伸向岩石或土壤，钻取样品送入车载实验室，分析矿物成分与 Possible 生命迹象。' },
+  { n: '数据回传', d: '经轨道器中继', s: '巡视器先把数据发给头顶的火星轨道器，再由轨道器用大功率天线转发回地球。' },
+  { n: '扩展任务', d: '远超设计寿命', s: '许多巡视器设计寿命只有 90 个火星日，实际工作数年甚至十余年。' }
+];
+
+const MODS = {
+  a: {
+    name: '火星与太阳', sub: 'MARS & SUN', tip: '火星是离太阳第四近的行星，接收的阳光只有地球的约 43%',
+    timeline: { mode: 'time', dur: 48, label: '公转演示' },
+    views: { all: { n: '日火全景', r: 110, phi: 62, theta: 30 }, top: { n: '轨道俯视', r: 92, phi: 8, theta: 0 }, mars: { n: '火星近景', r: 15, phi: 68, theta: 40, target: 'mars' }, compare: { n: '地火对比', r: 70, phi: 74, theta: 96, tgt: [0, 2, 0] } },
+    params: [
+      { t: 'range', k: 'sunInt', label: '太阳光强度', min: 0.3, max: 2, step: 0.05, fmt: v => v.toFixed(2), unit: '×', tag: '模型' },
+      { t: 'range', k: 'earthSpeed', label: '地球公转速度', min: 0, max: 3, step: 0.1, fmt: v => v.toFixed(1), unit: '×', tag: '播放' },
+      { t: 'range', k: 'marsSpeed', label: '火星公转速度', min: 0, max: 3, step: 0.1, fmt: v => v.toFixed(1), unit: '×', tag: '播放' },
+      { t: 'tg', k: 'showOrbit', label: '公转轨道' }
+    ]
+  },
+  b: {
+    name: '火星地貌', sub: 'TERRAIN', tip: '奥林帕斯山、水手谷、极冠与撞击坑——火星保存着太阳系最壮观的地质遗迹',
+    timeline: { mode: 'time', dur: 60, label: '地貌巡览' },
+    views: { surf: { n: '火星全景', r: 152, phi: 66, theta: 24 }, olympus: { n: '奥林帕斯山', r: 56, phi: 70, theta: 30, tgt: [-6, 2, 10] }, canyon: { n: '水手谷', r: 50, phi: 74, theta: 110, tgt: [12, 2, -4] }, top: { n: '俯视火星', r: 170, phi: 12, theta: 0 } },
+    params: [
+      { t: 'seg', k: 'feature', label: '地貌聚焦', opts: [['all', '全景'], ['olympus', '奥林帕斯山'], ['canyon', '水手谷'], ['polar', '极冠']] },
+      { t: 'range', k: 'dust', label: '沙尘强度', min: 0, max: 1, step: 0.01, fmt: v => (v * 100).toFixed(0), unit: '%', tag: '模型' },
+      { t: 'range', k: 'season', label: '季节', min: 0, max: 3, step: 1, fmt: v => ['春', '夏', '秋', '冬'][Math.round(v)], tag: '模型' },
+      { t: 'tg', k: 'showLabel', label: '地貌标注' }
+    ]
+  },
+  c: {
+    name: '火星内部剖面', sub: 'INTERIOR', tip: '火星内部像一层层套起来的球：地壳—地幔—金属核心',
+    timeline: { mode: 'time', dur: 10, label: '展开进度' },
+    views: { all: { n: '剖面全景', r: 40, phi: 66, theta: 42 }, crust: { n: '地壳近景', r: 23, phi: 72, theta: 30 }, bound: { n: '幔核边界', r: 17, phi: 74, theta: 46 }, core: { n: '核心分层', r: 12, phi: 76, theta: 50 } },
+    params: [
+      { t: 'range', k: 'explode', label: '剖面展开程度', min: 0, max: 100, step: 1, fmt: v => v.toFixed(0), unit: '%', tag: '模型' },
+      { t: 'seg', k: 'hi', label: '圈层高亮', opts: [['all', '全部'], ['crust', '地壳'], ['mantle', '地幔'], ['core', '核心']] },
+      { t: 'seg', k: 'coreMode', label: '核心显示', opts: [['layered', '内核+外核'], ['solid', '整体核心']] }
+    ]
+  },
+  d: {
+    name: '探测器飞越火星', sub: 'FLYBY', tip: '飞越是一次性机会：探测器不减速掠过火星，在几分钟内完成拍摄，再把数据慢慢传回地球',
+    timeline: { mode: 'phase', phases: PHASE_D },
+    views: { all: { n: '地火全景', r: 230, phi: 68, theta: 30 }, approach: { n: '接近火星', r: 120, phi: 70, theta: 40, target: 'mars' }, flyby: { n: '近火点', r: 52, phi: 74, theta: 52, target: 'probe' }, cam: { n: '探测器视角', r: 18, phi: 78, theta: 20, target: 'probe' } },
+    params: [
+      { t: 'seg', k: 'mission', label: '飞越任务', opts: [['mariner4', '水手4号'], ['mariner7', '水手7号'], ['tianwen1', '天问一号']] },
+      { t: 'range', k: 'altitude', label: '飞越高度', min: 0.55, max: 2, step: 0.05, fmt: v => v.toFixed(2), unit: '×', tag: '模型' },
+      { t: 'range', k: 'speed', label: '飞行速度', min: 0.3, max: 2, step: 0.1, fmt: v => v.toFixed(1), unit: '×', tag: '播放' },
+      { t: 'tg', k: 'showFov', label: '相机视锥' }
+    ]
+  },
+  e: {
+    name: '探测器在火星工作', sub: 'SURFACE OPS', tip: '着陆器与巡视器在火星表面取样、分析、拍照，再由轨道器把数据接力传回地球',
+    timeline: { mode: 'phase', phases: PHASE_E },
+    views: { all: { n: '火星表面全景', r: 150, phi: 70, theta: 30 }, site: { n: '着陆区', r: 54, phi: 72, theta: 34, target: 'site' }, rover: { n: '巡视器近景', r: 22, phi: 76, theta: 52, target: 'rover' }, arm: { n: '机械臂采样', r: 12, phi: 78, theta: 10, target: 'arm' } },
+    params: [
+      { t: 'seg', k: 'mission', label: '地面任务', opts: [['zhurong', '祝融号'], ['perseverance', '毅力号'], ['curiosity', '好奇号']] },
+      { t: 'range', k: 'drive', label: '巡视距离', min: 0, max: 1, step: 0.01, fmt: v => (v * 100).toFixed(0), unit: '%', tag: '模型' },
+      { t: 'tg', k: 'arm', label: '机械臂采样' },
+      { t: 'tg', k: 'relay', label: '轨道器中继' },
+      { t: 'tg', k: 'showTraj', label: '行驶轨迹' }
+    ]
+  }
+};
+
+/* ---------------- 知识卡 ---------------- */
+const INFO = {
+  mars: { name: '火星', en: 'Mars', type: '太阳系第四颗行星', stats: [['距太阳', '平均 2.28 亿 km'], ['直径', '6779 km'], ['一个火星日', '24 h 37 m'], ['一个火星年', '687 地球日'], ['表面气压', '约地球的 0.6%'], ['平均温度', '约 −63 ℃']],
+    body: ['火星是离太阳第四近的行星，公转周期约 687 天，自转周期 24 小时 37 分，所以火星的一天和地球非常接近。', '火星大气以二氧化碳为主，稀薄到不足地球海平面的 1%。没有稳定液态水，也没有全球磁场保护。', '火星表面的氧化铁让它呈现红色。这里保存着太阳系最高的火山、最长的峡谷之一，以及大量古老河床的痕迹。'],
+    src: '数据来源：NASA Mars Fact Sheet / 行星科学概论' },
+  sun: { name: '太阳', en: 'Sun', type: '恒星 · 太阳系光源', stats: [['直径', '139.2 万 km'], ['阳光到火星', '约 12 分 40 秒'], ['火星接收光强', '地球的约 43%']],
+    body: ['太阳是太阳系唯一的光源。火星离太阳比地球远约 1.5 倍，单位面积接收到的阳光只有地球的约 43%。', '阳光驱动火星上的尘暴、极冠季节性升华与大气环流，也是太阳能探测器最主要的能量来源。'],
+    src: '数据来源：NASA Sun Fact Sheet' },
+  earth: { name: '地球', en: 'Earth', type: '行星 · 探测器的出发地', stats: [['直径', '12742 km'], ['到火星最近距离', '约 5500 万 km'], ['到火星最远距离', '约 4 亿 km']],
+    body: ['地球与火星的相对位置不断变化，每隔约 26 个月出现一次“火星冲日”，此时地火距离较近，是发射火星探测器的理想窗口。', '因为通信延迟长达数分钟到二十多分钟，火星探测器必须自主完成着陆与避障。'],
+    src: '数据来源：NASA Planetary Fact Sheet' },
+  orbit: { name: '地火转移轨道', en: 'Transfer Orbit', type: '霍曼转移', stats: [['典型飞行时间', '约 6–11 个月'], ['发射窗口', '约每 26 个月一次'], ['轨道类型', '日心椭圆']],
+    body: ['探测器不是直线飞向火星，而是进入一条绕太阳的椭圆轨道，在远日点与火星相遇，这叫霍曼转移。', '这条路线最省燃料，但要求发射时机精确——错过窗口就要再等两年多。'],
+    src: '数据来源：轨道力学基础' },
+  olympus: { name: '奥林帕斯山', en: 'Olympus Mons', type: '太阳系最高的火山', stats: [['高度', '约 22 km'], ['底部直径', '约 600 km'], ['相对高度', '珠穆朗玛峰的约 2.5 倍'], ['成因', '盾状火山 · 岩浆长期堆积']],
+    body: ['奥林帕斯山是太阳系已知最高的火山，高度约 22 千米，接近珠穆朗玛峰的 2.5 倍，底座几乎和法国一样大。', '火星没有板块运动，地壳长期停在热点上方，岩浆不断从同一位置喷出堆积，才形成这样巨大的盾状火山。', '火山口直径约 80 千米，是多次塌陷形成的破火山口。'],
+    src: '数据来源：NASA / USGS 火星地质资料' },
+  canyon: { name: '水手谷', en: 'Valles Marineris', type: '太阳系最大的峡谷系统之一', stats: [['长度', '约 4000 km'], ['宽度', '最宽约 200 km'], ['深度', '最深处约 7 km'], ['命名', '为纪念水手9号探测器']],
+    body: ['水手谷横贯火星赤道附近，长约 4000 千米，深度最大约 7 千米，规模远超地球上的科罗拉多大峡谷。', '它主要由地壳张裂形成，后续的滑坡与流水作用让峡谷不断加宽加深。', '峡谷释放出的沉积物可能堆积形成了附近的巨型溃决洪水地貌。'],
+    src: '数据来源：NASA / USGS 火星地质资料' },
+  crater: { name: '撞击坑', en: 'Impact Crater', type: '火星表面的地质记录', stats: [['成因', '小天体高速撞击'], ['保留原因', '无板块运动 · 侵蚀缓慢'], ['意义', '记录早期太阳系撞击历史']],
+    body: ['火星表面布满撞击坑。与地球不同，火星没有活跃的板块俯冲，风化也弱，古老撞击坑能保存数十亿年。', '撞击坑的密度可用来估算地表年龄：坑越密，地表越古老。'],
+    src: '数据来源：NASA 火星撞击坑资料' },
+  polar: { name: '火星极冠', en: 'Polar Caps', type: '随季节变化的冰盖', stats: [['主要成分', '水冰 + 干冰'], ['冬季', '干冰大量凝华，极冠扩大'], ['夏季', '干冰升华，留下水冰']],
+    body: ['火星两极有由水冰和干冰（固态二氧化碳）组成的极冠，面积随季节明显变化。', '冬季气温低到二氧化碳直接凝华，极冠扩大；夏季干冰升华回到大气，留下水冰。', '极冠的升降会改变全球气压，甚至引发大范围沙尘暴。'],
+    src: '数据来源：NASA 火星极冠资料' },
+  dust: { name: '火星沙尘暴', en: 'Dust Storm', type: '全球性大气现象', stats: [['风速', '可达每秒数十米'], ['沙尘粒径', '多为微米级'], ['持续时间', '局部数天 · 全球数月']],
+    body: ['火星沙尘细小干燥，容易被风扬起并长时间悬浮在稀薄大气中。局部沙暴常在数天内出现。', '每隔几年会发生席卷全球的沙尘暴，遮蔽整个星球，导致太阳能探测器发电量骤降。'],
+    src: '数据来源：NASA 火星大气资料' },
+  crust: { name: '火星地壳', en: 'Crust', type: '最外层的岩石圈', stats: [['平均厚度', '约 30–80 km（估算）'], ['主要成分', '玄武岩质岩石'], ['特点', '南半球较厚、北半球较薄']],
+    body: ['火星地壳由火山岩为主构成，厚度不均，南半球古老高地较厚，北半球低平原较薄。', '地壳中保存的黏土与硫酸盐矿物，是判断古代是否存在液态水的重要证据。'],
+    src: '数值为科学估算范围，不同研究略有差异' },
+  mantle: { name: '火星地幔', en: 'Mantle', type: '厚度最大的圈层', stats: [['状态', '固态为主'], ['深度', '地壳之下至约 1500–2000 km'], ['作用', '火山活动的岩浆来源']],
+    body: ['火星地幔主要由富镁铁矿物组成，整体处于固态，但在漫长地质时间里可以缓慢流动。', '地幔部分熔融产生的岩浆上升，形成了奥林帕斯山等巨型火山。'],
+    src: '数据来源：行星内部结构研究综述' },
+  core: { name: '火星核心', en: 'Core', type: '金属核心', stats: [['半径', '约 1800 km（估算）'], ['状态', '外层液态为主'], ['成分', '铁、镍、硫']],
+    body: ['火星核心以铁为主，并含有较多硫，熔点因此降低，科学界普遍认为外核仍为液态。', '“洞察号”着陆器通过地震波首次直接探测到火星核心的边界，确认其半径约 1800 千米。', '核心没有全球偶极磁场，说明发电机效应早已停止。'],
+    src: '数据来源：InSight 地震探测成果（2019–2021）' },
+  flyby: { name: '飞越探测', en: 'Flyby', type: '最省燃料的初次侦察方式', stats: [['最近距离', '数百至数千千米'], ['观测时长', '通常只有数十分钟'], ['优点', '无需减速入轨'], ['局限', '只有一次机会']],
+    body: ['飞越探测让探测器沿双曲线轨道从行星旁掠过，不减速、不环绕，用最短时间获取第一批近距离图像。', '飞越速度快，留给相机的时间很短，所有观测指令必须提前上传或由探测器自主执行。', '数据通常先存在星上存储器，飞越结束后再慢慢传回地球。'],
+    src: '数据来源：深空探测任务设计基础' },
+  mariner4: { name: '水手4号', en: 'Mariner 4', type: '人类首次成功飞越火星', stats: [['发射', '1964-11-28'], ['飞越', '1965-07-15'], ['最近距离', '约 9846 km'], ['传回图像', '21 张全图 + 1 张部分'], ['任务时长', '约 8 个月'], ['成果', '首次近距离火星照片']],
+    body: ['水手4号是美国宇航局水手计划的第 4 个探测器，1965 年 7 月 15 日从火星旁约 9846 千米处掠过，成为第一个成功飞越火星的航天器。', '它传回 21 张完整照片和一部分第 22 张照片。图像显示火星表面布满撞击坑，彻底改变了当时人们对火星“有运河和文明”的想象。', '图像传输速率极低，一张照片需要数小时甚至更久才传回地球，全程持续到 1965 年 8 月。', '飞越时测得火星大气压只有地球的约 0.4%–0.7%，证明火星大气极其稀薄。'],
+    src: '数据来源：NASA Mariner 4 任务档案 / JPL' },
+  mariner7: { name: '水手7号', en: 'Mariner 7', type: '第二批火星飞越探测器', stats: [['发射', '1969-03-27'], ['飞越', '1969-08-05'], ['最近距离', '约 3700 km'], ['传回图像', '约 126 张'], ['姊妹星', '水手6号'], ['成果', '拍摄火星赤道与南极区']],
+    body: ['水手7号与水手6号是一对姊妹探测器，先后在 1969 年 7 月底和 8 月初飞越火星，一次从赤道区域、一次从南极区域掠过。', '两艘探测器合计传回约 200 张照片，分辨率比水手4号提高很多，清晰展示了撞击坑、峡谷和极冠。', '水手7号飞越时曾一度失去信号，随后恢复并继续完成观测，成为早期深空探测中著名的故障恢复案例。'],
+    src: '数据来源：NASA Mariner 6/7 任务档案 / JPL' },
+  tianwen1: { name: '天问一号', en: 'Tianwen-1', type: '中国首次火星探测任务', stats: [['发射', '2020-07-23'], ['入轨', '2021-02-10'], ['着陆', '2021-05-15'], ['任务形式', '环绕 + 着陆 + 巡视'], ['着陆点', '乌托邦平原'], ['运载', '长征五号遥四']],
+    body: ['天问一号于 2020 年 7 月 23 日发射，2021 年 2 月 10 日在火星近火点实施制动，成为火星的人造卫星。', '它一次任务同时实现“环绕、着陆、巡视”三大目标，这在世界火星探测史上是首次。', '2021 年 5 月 15 日，着陆巡视器成功软着陆于乌托邦平原，随后祝融号巡视器驶上火星表面。', '环绕器除科学探测外，还承担着为地面巡视器中继通信的任务。'],
+    src: '数据来源：国家航天局天问一号任务发布' },
+  lander: { name: '火星着陆器', en: 'Lander', type: ' penetrator 进入-下降-着陆平台', stats: [['减速方式', '气动减速 + 降落伞 + 反推'], ['进入至着陆', '约 7 分钟'], ['地面干预', '几乎不可能'], ['关键设备', '雷达 + 避障相机']],
+    body: ['火星大气太薄，无法像地球那样靠降落伞独立完成减速；又太厚，不能像月球那样直接反推着陆。', '因此着陆器必须用“气动减速—降落伞—动力下降”组合方案，在约七分钟内自主完成全部动作。', '这段过程通信延迟可达十几分钟，地面只能事后才知道成败，因此被称为“恐怖七分钟”。'],
+    src: '数据来源：NASA 火星进入下降着陆（EDL）技术资料' },
+  rover: { name: '火星巡视器', en: 'Rover', type: '在火星表面移动的机器人', stats: [['能源', '太阳能或核电池'], ['移动', '六轮摇臂转向架'], ['自主导航', '桅杆相机 + 地形识别'], ['典型设计寿命', '90 个火星日']],
+    body: ['巡视器是能在火星表面行驶的机器人，靠桅杆相机识别地形、规划路线，并把科学仪器送到指定岩石前。', '火星车轮通常采用轻量化金属轮，既要足够坚固，又要尽量减少对地面的破坏。', '多数巡视器设计寿命只有 90 个火星日，但凭借合理维护，实际工作寿命往往远超设计值。'],
+    src: '数据来源：NASA / CNSA 火星巡视器资料' },
+  zhurong: { name: '祝融号', en: 'Zhurong', type: '中国首辆火星车 · 天问一号巡视器', stats: [['着陆', '2021-05-15'], ['驶离平台', '2021-05-22'], ['着陆点', '乌托邦平原南部'], ['设计寿命', '90 个火星日'], ['行驶里程', '约 1.9 km'], ['主要仪器', '桅杆相机/次表层雷达/气象仪/磁场仪'], ['能源', '太阳能']],
+    body: ['祝融号是天问一号任务携带的火星车，2021 年 5 月 15 日随着陆器成功降落乌托邦平原，5 月 22 日驶离着陆平台。', '它装有桅杆相机、次表层雷达、气象测量仪和磁场测量仪，可探测地下结构与火星环境。', '次表层雷达获取了着陆区地下分层结构的数据，为认识乌托邦平原的地质演化提供了直接证据。', '祝融号设计寿命 90 个火星日，实际工作远超设计目标，累计行驶约 1.9 千米。'],
+    src: '数据来源：国家航天局 / 天问一号任务官方发布' },
+  perseverance: { name: '毅力号', en: 'Perseverance', type: 'NASA 火星2020任务巡视器', stats: [['发射', '2020-07-30'], ['着陆', '2021-02-18'], ['着陆点', '耶泽罗撞击坑'], ['质量', '约 1025 kg'], ['核心任务', '采集并封存岩芯样品'], ['能源', '核电池'], ['搭载', '机智号无人直升机']],
+    body: ['毅力号是NASA“火星2020”任务的主角，2021 年 2 月 18 日着陆在耶泽罗撞击坑——这里曾是古代湖泊与三角洲。', '它的核心任务是用机械臂钻取岩芯，把样品密封保存在试管中，留在火星表面等待未来任务取回。', '毅力号携带 23 台相机和多种光谱仪，可寻找古代微生物活动的痕迹，并测量火星大气与天气。', '它还搭载了机智号无人直升机，在火星稀薄大气中完成了人类首次地外行星有动力飞行。'],
+    src: '数据来源：NASA Mars 2020 / Perseverance 任务资料' },
+  curiosity: { name: '好奇号', en: 'Curiosity', type: 'NASA 火星科学实验室巡视器', stats: [['发射', '2011-11-26'], ['着陆', '2012-08-06'], ['着陆点', '盖尔撞击坑'], ['质量', '约 899 kg'], ['能源', '核电池'], ['主要仪器', '钻机/质谱仪/气象站/辐射计'], ['任务', '评估古代宜居性']],
+    body: ['好奇号是美国宇航局火星科学实验室任务的巡视器，2012 年 8 月以“天空起重机”方式着陆盖尔撞击坑。', '它在夏普山脚下钻取沉积岩样品，发现古代湖泊环境曾具备支持微生物生存的条件。', '车载实验室可加热样品并分析释放的气体，识别有机物与矿物组成。', '好奇号设计寿命 669 个火星日，至今仍在持续工作，累计行驶超过 30 千米。'],
+    src: '数据来源：NASA Curiosity / Mars Science Laboratory 任务资料' },
+  relay: { name: '火星轨道器中继', en: 'Orbital Relay', type: '地火通信的接力站', stats: [['作用', '转发巡视器数据'], ['频段', 'UHF 近距 + X 频段对地'], ['优势', '大功率天线 · 高码率'], ['代表', '天问一号环绕器 / MRO / TGO']],
+    body: ['巡视器天线小、功率低，很难直接把大量数据发回地球。轨道器飞在头顶时，可先用 UHF 接收巡视器数据。', '轨道器再用大天线把数据以更高码率转发回地球，相当于在火星上空建立了一个通信中继站。', '中继一次通常只有几分钟，因此巡视器必须把数据压缩好，等轨道器经过时快速上传。'],
+    src: '数据来源：国家航天局 / NASA 深空网络资料' },
+  sample: { name: '火星采样', en: 'Sampling', type: '寻找古代生命线索', stats: [['方式', '钻取岩芯 / 铲取土壤'], ['保存', '密封试管'], ['分析', '车载实验室或返回地球'], ['关键', '避免地球污染']],
+    body: ['火星采样要选择最有科学价值的岩石，通常优先寻找细粒沉积岩——这类岩石最容易保存古代生命的痕迹。', '钻取岩芯后，样品被密封在超洁净试管中，避免被地球微生物污染。', '原位分析速度快但仪器受限；采样返回能带回地球用大型设备研究，但技术难度和风险都更高。'],
+    src: '数据来源：NASA Mars Sample Return 计划资料' }
+};
+
+/* =========================================================
+   场景与渲染
+   ========================================================= */
+let renderer, scene, camera, controls;
+let built = {};          // key -> { group, update, labels, picks, hud }
+let labelItems = [];
+let leaderEls = [];
+let clock = null;
+let starField = null;
+const tmpV = { a: null, b: null };
+
+/* 确定性随机，保证每次刷新月面纹理一致 */
+let _seed = 20240701;
+function rnd() { _seed = (_seed * 1103515245 + 12345) & 0x7fffffff; return _seed / 0x7fffffff; }
+function rndRange(a, b) { return a + rnd() * (b - a); }
+
+/* ---------------- 纹理与几何辅助 ---------------- */
+function makeTex(w, h, draw, repeat) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (repeat) t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = 4;
+  return t;
+}
+
+function glowTex() {
+  return makeTex(256, 256, (g, w, h) => {
+    const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    rg.addColorStop(0, 'rgba(255,255,255,1)');
+    rg.addColorStop(.22, 'rgba(255,238,200,.72)');
+    rg.addColorStop(.5, 'rgba(255,200,120,.22)');
+    rg.addColorStop(1, 'rgba(255,180,90,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  });
+}
+
+function moonTex(base = '#c9ced6', dark = '120,128,142', craters = 340, W = 2048, H = 1024) {
+  return makeTex(W, H, (g, w, h) => {
+    const K = w / 1024;
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    /* 月海：由多个低透明度圆叠出边缘不规则的深色低地 */
+    for (let i = 0; i < 11; i++) {
+      const cx = rndRange(w * .05, w * .95), cy = rndRange(h * .14, h * .86);
+      const R0 = rndRange(60, 130) * K;
+      for (let k = 0; k < 7; k++) {
+        const x = cx + rndRange(-R0 * .55, R0 * .55), y = cy + rndRange(-R0 * .35, R0 * .35);
+        const r = R0 * rndRange(.45, .8);
+        const rg = g.createRadialGradient(x, y, 0, x, y, r);
+        rg.addColorStop(0, `rgba(${dark},.30)`);
+        rg.addColorStop(.6, `rgba(${dark},.13)`);
+        rg.addColorStop(1, `rgba(${dark},0)`);
+        g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      }
+    }
+    /* 细颗粒噪声 */
+    for (let i = 0; i < 26000; i++) {
+      const x = rndRange(0, w), y = rndRange(0, h), a = rndRange(.02, .065);
+      g.fillStyle = rnd() > .5 ? `rgba(255,255,255,${a})` : `rgba(40,44,54,${a})`;
+      g.fillRect(x, y, 2, 2);
+    }
+    /* 小环形山：暗坑 + 向阳侧亮边 */
+    for (let i = 0; i < craters; i++) {
+      const x = rndRange(0, w), y = rndRange(0, h);
+      const r = (1.6 + Math.pow(rnd(), 3.0) * 20) * K;
+      g.beginPath(); g.arc(x, y, r, 0, TAU);
+      g.fillStyle = `rgba(${dark},${.14 + rnd() * .24})`; g.fill();
+      g.beginPath(); g.arc(x, y, r, Math.PI * 1.05, Math.PI * 1.95);
+      g.strokeStyle = `rgba(250,252,255,${.09 + rnd() * .16})`;
+      g.lineWidth = Math.max(1, r * .15); g.stroke();
+    }
+  });
+}
+
+function earthTex() {
+  return makeTex(1024, 512, (g, w, h) => {
+    g.fillStyle = '#123a6b'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2f6fb5';
+    for (let i = 0; i < 26; i++) {
+      const x = rndRange(0, w), y = rndRange(h * .1, h * .9), r = rndRange(30, 110);
+      g.beginPath(); g.ellipse(x, y, r, r * rndRange(.5, .9), rndRange(0, TAU), 0, TAU); g.fill();
+    }
+    g.fillStyle = '#3f8f52';
+    const blobs = [[.18, .38, 90], [.26, .62, 70], [.46, .34, 110], [.55, .55, 60], [.7, .3, 95], [.82, .68, 80], [.35, .78, 55]];
+    blobs.forEach(([u, v, r]) => {
+      for (let k = 0; k < 6; k++) {
+        g.beginPath();
+        g.ellipse(u * w + rndRange(-r, r), v * h + rndRange(-r * .6, r * .6), r * rndRange(.4, .8), r * rndRange(.3, .6), rndRange(0, TAU), 0, TAU);
+        g.fill();
+      }
+    });
+    g.fillStyle = 'rgba(255,255,255,.9)';
+    g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12);
+    g.fillStyle = 'rgba(255,255,255,.55)';
+    for (let i = 0; i < 22; i++) {
+      g.beginPath();
+      g.ellipse(rndRange(0, w), rndRange(0, h * .18), rndRange(20, 70), rndRange(6, 16), 0, 0, TAU); g.fill();
+      g.beginPath();
+      g.ellipse(rndRange(0, w), rndRange(h * .82, h), rndRange(20, 70), rndRange(6, 16), 0, 0, TAU); g.fill();
+    }
+  });
+}
+
+function roundedRect(w, h, r) {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2 + r, -h / 2);
+  s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+  s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+  s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+  s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  return s;
+}
+
+function makeBase(size, title, sub) {
+  const g = new THREE.Group();
+  const geo = new THREE.ExtrudeGeometry(roundedRect(size, size, size * 0.055), {
+    depth: 1.15, bevelEnabled: true, bevelSize: 0.26, bevelThickness: 0.26, bevelSegments: 2, curveSegments: 18, steps: 1
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.computeBoundingBox();
+  const topY = geo.boundingBox.max.y;
+  const slab = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x1a2334, roughness: .92, metalness: .06 }));
+  slab.position.y = -topY;
+  g.add(slab);
+
+  const tex = makeTex(1024, 1024, (c, w, h) => {
+    c.fillStyle = '#0d1522'; c.fillRect(0, 0, w, h);
+    const rg = c.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * .72);
+    rg.addColorStop(0, 'rgba(96,132,190,.26)');
+    rg.addColorStop(.55, 'rgba(40,64,104,.14)');
+    rg.addColorStop(1, 'rgba(6,10,18,.42)');
+    c.fillStyle = rg; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(150,190,255,.075)';
+    for (let x = 28; x < w; x += 28) for (let y = 28; y < h; y += 28) c.fillRect(x, y, 2, 2);
+    c.strokeStyle = 'rgba(160,196,255,.06)'; c.lineWidth = 1.5;
+    for (let r = 90; r < w * .5; r += 58) { c.beginPath(); c.arc(w / 2, h / 2, r, 0, TAU); c.stroke(); }
+    const rr = (x, y, ww, hh, rad) => {
+      c.beginPath();
+      c.moveTo(x + rad, y);
+      c.arcTo(x + ww, y, x + ww, y + hh, rad); c.arcTo(x + ww, y + hh, x, y + hh, rad);
+      c.arcTo(x, y + hh, x, y, rad); c.arcTo(x, y, x + ww, y, rad); c.closePath();
+    };
+    c.strokeStyle = 'rgba(230,205,160,.42)'; c.lineWidth = 4; rr(30, 30, w - 60, h - 60, 26); c.stroke();
+    c.strokeStyle = 'rgba(230,205,160,.14)'; c.lineWidth = 2; rr(48, 48, w - 96, h - 96, 20); c.stroke();
+    c.textAlign = 'center';
+    c.fillStyle = 'rgba(238,226,200,.46)';
+    c.font = '600 24px "PingFang SC","Microsoft YaHei",sans-serif';
+    c.fillText(title || '月球 · 教学示意模型', w / 2, h - 84);
+    c.fillStyle = 'rgba(158,180,214,.34)';
+    c.font = '15px "PingFang SC","Microsoft YaHei",sans-serif';
+    c.fillText(sub || '尺寸与距离经压缩 · 非真实比例', w / 2, h - 52);
+  });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(size * .985, size * .985),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: .95, metalness: 0 }));
+  top.rotation.x = -Math.PI / 2;
+  top.position.y = 0.015;
+  g.add(top);
+  return g;
+}
+
+/* 圆形轨道线 */
+function circleLine(r, color, opacity, seg = 128) {
+  const pts = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = i / seg * TAU;
+    pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  return new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+}
+
+/* 曲线路径（带虚线感） */
+function pathLine(points, color, opacity, dash) {
+  const geo = new THREE.BufferGeometry().setFromPoints(points);
+  const mat = dash
+    ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 1.2, gapSize: 1.1, depthWrite: false })
+    : new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  const l = new THREE.Line(geo, mat);
+  if (dash) l.computeLineDistances();
+  return l;
+}
+
+/* 星光背景 */
+function makeStars() {
+  const N = 2200;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = 260 + Math.random() * 420;
+    const th = Math.random() * TAU, ph = Math.acos(Math.random() * 2 - 1);
+    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i * 3 + 1] = r * Math.cos(ph) * 0.75;
+    pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  return new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xbfd2ef, size: 1.5, sizeAttenuation: false, transparent: true, opacity: .78 }));
+}
+
+/* ---------------- 自研轨道控制器 ---------------- */
+class OrbitCam {
+  constructor(cam, dom) {
+    this.camera = cam; this.dom = dom;
+    this.target = new THREE.Vector3(0, 0, 0);
+    this.sph = new THREE.Spherical(90, THREE.MathUtils.degToRad(62), THREE.MathUtils.degToRad(28));
+    this.ptrs = new Map();
+    this.mode = null; this.pinch = 0;
+    this.mid = { x: 0, y: 0 }; this.last = { x: 0, y: 0 };
+    this.moved = 0; this.tween = null; this.vT = 0; this.vP = 0;
+    this.minR = 1.2; this.maxR = 340;
+    this.onTap = null;
+    this.bind(); this.apply();
+  }
+  bind() {
+    const d = this.dom;
+    d.addEventListener('pointerdown', e => this.down(e));
+    d.addEventListener('pointermove', e => this.move(e));
+    d.addEventListener('pointerup', e => this.up(e));
+    d.addEventListener('pointercancel', e => this.up(e));
+    d.addEventListener('wheel', e => {
+      e.preventDefault(); this.tween = null;
+      this.sph.radius *= Math.exp(e.deltaY * 0.0012); this.apply();
+    }, { passive: false });
+    d.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  down(e) {
+    const cb = built[state.module];
+    if (cb && cb.cancelCruise) cb.cancelCruise();
+    this.dom.setPointerCapture?.(e.pointerId);
+    this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this.moved = 0;
+    if (this.ptrs.size === 2) {
+      this.mode = 'pinch';
+      const [a, b] = [...this.ptrs.values()];
+      this.pinch = Math.hypot(a.x - b.x, a.y - b.y);
+      this.mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    } else {
+      this.mode = (e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey) ? 'pan' : 'rotate';
+      this.last = { x: e.clientX, y: e.clientY };
+    }
+    this.tween = null;
+  }
+  move(e) {
+    if (!this.ptrs.has(e.pointerId)) return;
+    this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.mode === 'pinch' && this.ptrs.size >= 2) {
+      const [a, b] = [...this.ptrs.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (this.pinch > 0 && dist > 0) this.sph.radius *= this.pinch / dist;
+      this.pinch = dist;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      this.pan(mid.x - this.mid.x, mid.y - this.mid.y);
+      this.mid = mid; this.apply(); return;
+    }
+    const dx = e.clientX - this.last.x, dy = e.clientY - this.last.y;
+    this.last = { x: e.clientX, y: e.clientY };
+    this.moved += Math.abs(dx) + Math.abs(dy);
+    if (this.mode === 'rotate') {
+      this.sph.theta -= dx * 0.0052;
+      this.sph.phi -= dy * 0.0052;
+      this.vT = -dx * 0.0045; this.vP = -dy * 0.0045;
+    } else if (this.mode === 'pan') {
+      this.pan(dx, dy);
+    }
+    this.apply();
+  }
+  up(e) {
+    const single = this.ptrs.size === 1;
+    this.ptrs.delete(e.pointerId);
+    if (this.ptrs.size === 0) this.mode = null;
+    if (single && this.moved < 9) this.onTap?.(e);
+  }
+  pan(dx, dy) {
+    const k = this.sph.radius * 0.0016;
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
+    this.target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+  }
+  flyTo(o, dur = 1.0) {
+    const to = {
+      r: o.r, phi: THREE.MathUtils.degToRad(o.phi), theta: THREE.MathUtils.degToRad(o.theta),
+      t: (o.target || new THREE.Vector3()).clone()
+    };
+    let d = to.theta - this.sph.theta;
+    while (d > Math.PI) d -= TAU;
+    while (d < -Math.PI) d += TAU;
+    to.theta = this.sph.theta + d;
+    this.tween = {
+      t: 0, dur,
+      from: { r: this.sph.radius, phi: this.sph.phi, theta: this.sph.theta, t: this.target.clone() },
+      to
+    };
+  }
+  update(dt) {
+    if (this.tween) {
+      const tw = this.tween; tw.t += dt;
+      const k = clamp01(tw.t / tw.dur), e = easeInOut(k);
+      this.sph.radius = lerp(tw.from.r, tw.to.r, e);
+      this.sph.phi = lerp(tw.from.phi, tw.to.phi, e);
+      this.sph.theta = lerp(tw.from.theta, tw.to.theta, e);
+      this.target.lerpVectors(tw.from.t, tw.to.t, e);
+      if (k >= 1) this.tween = null;
+    } else if (!this.mode) {
+      if (Math.abs(this.vT) > 1e-5 || Math.abs(this.vP) > 1e-5) {
+        this.sph.theta += this.vT; this.sph.phi += this.vP;
+        this.vT *= 0.9; this.vP *= 0.9;
+      } else if (state.autoRotate) {
+        this.sph.theta += dt * 0.075;
+      }
+    }
+    this.apply();
+  }
+  apply() {
+    this.sph.phi = clamp(this.sph.phi, 0.1, Math.PI - 0.14);
+    this.sph.radius = clamp(this.sph.radius, this.minR, this.maxR);
+    const s = this.sph;
+    this.camera.position.set(
+      this.target.x + s.radius * Math.sin(s.phi) * Math.sin(s.theta),
+      this.target.y + s.radius * Math.cos(s.phi),
+      this.target.z + s.radius * Math.sin(s.phi) * Math.cos(s.theta)
+    );
+    this.camera.lookAt(this.target);
+  }
+}
+
+/* ---------------- 标注 ---------------- */
+function setLabels(items) {
+  const box = $('#labels'), svg = $('#leaders');
+  box.innerHTML = ''; svg.innerHTML = '';
+  labelItems = []; leaderEls = [];
+  items.forEach(it => {
+    const el = document.createElement('div');
+    el.className = 'lbl';
+    el.innerHTML = `<i style="color:${it.color || '#ffd79a'}"></i><b>${it.name}</b>`;
+    el.addEventListener('click', ev => { ev.stopPropagation(); if (it.key) select(it.key); });
+    box.appendChild(el);
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    ln.setAttribute('visibility', 'hidden');
+    svg.appendChild(ln);
+    labelItems.push({ ...it, el });
+    leaderEls.push(ln);
+  });
+  if (state.intro.active) labelItems.forEach(it => it.el.classList.remove('on'));
+  else labelItems.forEach(it => it.el.classList.add('on'));
+}
+
+function updateLabels() {
+  const W = innerWidth, H = innerHeight;
+  if (!state.showLabels) {
+    labelItems.forEach((it, i) => { it.el.classList.remove('on'); leaderEls[i].setAttribute('visibility', 'hidden'); });
+    return;
+  }
+  const used = [];
+  labelItems.forEach((it, i) => {
+    const ln = leaderEls[i];
+    if (it.hidden && it.hidden()) { it.el.classList.remove('on'); ln.setAttribute('visibility', 'hidden'); return; }
+    const wp = it.pos();
+    const p = wp.clone().project(camera);
+    if (p.z > 1 || p.z < -1) { it.el.classList.remove('on'); ln.setAttribute('visibility', 'hidden'); return; }
+    const x = (p.x * .5 + .5) * W, y = (-p.y * .5 + .5) * H;
+    if (x < -80 || x > W + 80 || y < -40 || y > H + 40) { it.el.classList.remove('on'); ln.setAttribute('visibility', 'hidden'); return; }
+    let px = 0;
+    if (it.rad) {
+      const q = wp.clone().addScaledVector(camera.up, it.rad).project(camera);
+      px = Math.hypot((q.x * .5 + .5) * W - x, (-q.y * .5 + .5) * H - y);
+    }
+    const offs = [[0, -(px + 15)], [0, px + 15], [px + 44, 0], [-(px + 44), 0], [0, -(px + 34)], [0, px + 34]];
+    let best = null;
+    for (const [ox, oy] of offs) {
+      const bx = x + ox, by = y + oy, bw = 78, bh = 20;
+      const rect = { x: bx - bw / 2, y: by - bh / 2, w: bw, h: bh };
+      if (bx < bw / 2 + 4 || bx > W - bw / 2 - 4 || by < bh / 2 + 4 || by > H - bh / 2 - 4) continue;
+      if (!used.some(u => !(rect.x > u.x + u.w || rect.x + rect.w < u.x || rect.y > u.y + u.h || rect.y + rect.h < u.y))) {
+        best = { bx, by, rect }; break;
+      }
+    }
+    if (!best) { it.el.classList.remove('on'); ln.setAttribute('visibility', 'hidden'); return; }
+    used.push(best.rect);
+    it.el.classList.add('on');
+    it.el.style.transform = `translate(${best.bx}px,${best.by}px) translate(-50%,-50%)`;
+    it.el.classList.toggle('sel', state.selected === it.key);
+    const dx = best.bx - x, dy = best.by - y;
+    const len = Math.hypot(dx, dy) || 1;
+    const sx = x + dx / len * px, sy = y + dy / len * px;
+    const ex = best.bx - dx / len * 26, ey = best.by - dy / len * 9;
+    ln.setAttribute('x1', sx); ln.setAttribute('y1', sy);
+    ln.setAttribute('x2', ex); ln.setAttribute('y2', ey);
+    ln.setAttribute('visibility', 'visible');
+  });
+}
+
+/* ---------------- 拾取与信息卡 ---------------- */
+const ray = { r: null, m: null };
+function onTap(e) {
+  if (!ray.r) { ray.r = new THREE.Raycaster(); ray.m = new THREE.Vector2(); }
+  const rect = renderer.domElement.getBoundingClientRect();
+  ray.m.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  ray.m.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  ray.r.setFromCamera(ray.m, camera);
+  const b = built[state.module];
+  if (!b || !b.picks) return;
+  const targets = b.picks.filter(o => o.visible);
+  const hits = ray.r.intersectObjects(targets, true);
+  if (!hits.length) return;
+  let o = hits[0].object;
+  while (o && !o.userData.key) o = o.parent;
+  if (o && o.userData.key) select(o.userData.key);
+}
+
+const VOICE_META = {"rover":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星巡视器 Rover。在火星表面移动的机器人","t":[0.1,5.077]},{"kind":"stat","text":"能源，太阳能或核电池","t":[5.027,8.41]},{"kind":"stat","text":"移动，六轮摇臂转向架","t":[8.41,11.48]},{"kind":"stat","text":"自主导航，桅杆相机 + 地形识别","t":[11.48,15.584]},{"kind":"stat","text":"典型设计寿命，90 个火星日","t":[15.584,19.062]},{"kind":"body","text":"巡视器是能在火星表面行驶的机器人，靠桅杆相机识别地形、规划路线，并把科学仪器送到指定岩石前。","t":[19.062,30.095]},{"kind":"body","text":"火星车轮通常采用轻量化金属轮，既要足够坚固，又要尽量减少对地面的破坏。","t":[30.095,38.614]},{"kind":"body","text":"多数巡视器设计寿命只有 90 个火星日，但凭借合理维护，实际工作寿命往往远超设计值。","t":[38.614,48.016]},{"kind":"src","text":"数据来源：NASA / CNSA 火星巡视器资料","t":[48.016,52.894]}]},"curiosity":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"好奇号 Curiosity。NASA 火星科学实验室巡视器","t":[0.1,5.729]},{"kind":"stat","text":"发射，2011-11-26","t":[5.679,9.565]},{"kind":"stat","text":"着陆，2012-08-06","t":[9.565,12.853]},{"kind":"stat","text":"着陆点，盖尔撞击坑","t":[12.853,15.557]},{"kind":"stat","text":"质量，约 899 kg","t":[15.557,18.668]},{"kind":"stat","text":"能源，核电池","t":[18.668,20.978]},{"kind":"stat","text":"主要仪器，钻机/质谱仪/气象站/辐射计","t":[20.978,25.828]},{"kind":"stat","text":"任务，评估古代宜居性","t":[25.828,28.79]},{"kind":"body","text":"好奇号是美国宇航局火星科学实验室任务的巡视器，2012 年 8 月以“天空起重机”方式着陆盖尔撞击坑。","t":[28.79,39.157]},{"kind":"body","text":"它在夏普山脚下钻取沉积岩样品，发现古代湖泊环境曾具备支持微生物生存的条件。","t":[39.157,48.029]},{"kind":"body","text":"车载实验室可加热样品并分析释放的气体，识别有机物与矿物组成。","t":[48.029,55.434]},{"kind":"body","text":"好奇号设计寿命 669 个火星日，至今仍在持续工作，累计行驶超过 30 千米。","t":[55.434,64.157]},{"kind":"src","text":"数据来源：NASA Curiosity / Mars Science Laboratory 任务资料","t":[64.157,70.027]}]},"orbit":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"地火转移轨道 Transfer Orbit。霍曼转移","t":[0.1,4.873]},{"kind":"stat","text":"典型飞行时间，约 6–11 个月","t":[4.823,8.573]},{"kind":"stat","text":"发射窗口，约每 26 个月一次","t":[8.573,12.133]},{"kind":"stat","text":"轨道类型，日心椭圆","t":[12.133,15.0]},{"kind":"body","text":"探测器不是直线飞向火星，而是进入一条绕太阳的椭圆轨道，在远日点与火星相遇，这叫霍曼转移。","t":[15.0,25.516]},{"kind":"body","text":"这条路线最省燃料，但要求发射时机精确——错过窗口就要再等两年多。","t":[25.516,33.029]},{"kind":"src","text":"数据来源：轨道力学基础","t":[33.029,36.317]}]},"relay":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星轨道器中继 Orbital Relay。地火通信的接力站","t":[0.1,5.607]},{"kind":"stat","text":"作用，转发巡视器数据","t":[5.557,8.532]},{"kind":"stat","text":"频段，UHF 近距 + X 频段对地","t":[8.532,12.975]},{"kind":"stat","text":"优势，大功率天线 · 高码率","t":[12.975,16.644]},{"kind":"stat","text":"代表，天问一号环绕器 / MRO / TGO","t":[16.644,20.896]},{"kind":"body","text":"巡视器天线小、功率低，很难直接把大量数据发回地球。轨道器飞在头顶时，可先用 UHF 接收巡视器数据。","t":[20.896,32.758]},{"kind":"body","text":"轨道器再用大天线把数据以更高码率转发回地球，相当于在火星上空建立了一个通信中继站。","t":[32.758,42.472]},{"kind":"body","text":"中继一次通常只有几分钟，因此巡视器必须把数据压缩好，等轨道器经过时快速上传。","t":[42.472,52.201]},{"kind":"src","text":"数据来源：国家航天局 / NASA 深空网络资料","t":[52.201,57.187]}]},"earth":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"地球 Earth。行星 · 探测器的出发地","t":[0.1,4.166]},{"kind":"stat","text":"直径，12742 km","t":[4.116,7.826]},{"kind":"stat","text":"到火星最近距离，约 5500 万 km","t":[7.826,12.051]},{"kind":"stat","text":"到火星最远距离，约 4 亿 km","t":[12.051,15.706]},{"kind":"body","text":"地球与火星的相对位置不断变化，每隔约 26 个月出现一次“火星冲日”，此时地火距离较近，是发射火星探测器的理想窗口。","t":[15.706,28.206]},{"kind":"body","text":"因为通信延迟长达数分钟到二十多分钟，火星探测器必须自主完成着陆与避障。","t":[28.206,36.616]},{"kind":"src","text":"数据来源：NASA Planetary Fact Sheet","t":[36.616,40.624]}]},"mariner7":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"水手7号 Mariner 7。第二批火星飞越探测器","t":[0.1,5.199]},{"kind":"stat","text":"发射，1969-03-27","t":[5.149,8.858]},{"kind":"stat","text":"飞越，1969-08-05","t":[8.858,12.241]},{"kind":"stat","text":"最近距离，约 3700 km","t":[12.241,15.665]},{"kind":"stat","text":"传回图像，约 126 张","t":[15.665,18.926]},{"kind":"stat","text":"姊妹星，水手6号","t":[18.926,21.603]},{"kind":"stat","text":"成果，拍摄火星赤道与南极区","t":[21.603,25.258]},{"kind":"body","text":"水手7号与水手6号是一对姊妹探测器，先后在 1969 年 7 月底和 8 月初飞越火星，一次从赤道区域、一次从南极区域掠过。","t":[25.258,38.491]},{"kind":"body","text":"两艘探测器合计传回约 200 张照片，分辨率比水手4号提高很多，清晰展示了撞击坑、峡谷和极冠。","t":[38.491,49.402]},{"kind":"body","text":"水手7号飞越时曾一度失去信号，随后恢复并继续完成观测，成为早期深空探测中著名的故障恢复案例。","t":[49.402,60.339]},{"kind":"src","text":"数据来源：NASA Mariner 6/7 任务档案 / JPL","t":[60.339,65.652]}]},"zhurong":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"祝融号 Zhurong。中国首辆火星车 · 天问一号巡视器","t":[0.1,5.484]},{"kind":"stat","text":"着陆，2021-05-15","t":[5.434,8.94]},{"kind":"stat","text":"驶离平台，2021-05-22","t":[8.94,13.057]},{"kind":"stat","text":"着陆点，乌托邦平原南部","t":[13.057,16.317]},{"kind":"stat","text":"设计寿命，90 个火星日","t":[16.317,19.442]},{"kind":"stat","text":"行驶里程，约 1.9 km","t":[19.442,22.676]},{"kind":"stat","text":"主要仪器，桅杆相机/次表层雷达/气象仪/磁场仪","t":[22.676,28.315]},{"kind":"stat","text":"能源，太阳能","t":[28.315,30.529]},{"kind":"body","text":"祝融号是天问一号任务携带的火星车，2021 年 5 月 15 日随着陆器成功降落乌托邦平原，5 月 22 日驶离着陆平台。","t":[30.529,42.676]},{"kind":"body","text":"它装有桅杆相机、次表层雷达、气象测量仪和磁场测量仪，可探测地下结构与火星环境。","t":[42.676,52.459]},{"kind":"body","text":"次表层雷达获取了着陆区地下分层结构的数据，为认识乌托邦平原的地质演化提供了直接证据。","t":[52.459,61.847]},{"kind":"body","text":"祝融号设计寿命 90 个火星日，实际工作远超设计目标，累计行驶约 1.9 千米。","t":[61.847,70.23]},{"kind":"src","text":"数据来源：国家航天局 / 天问一号任务官方发布","t":[70.23,75.434]}]},"sun":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"太阳 Sun。恒星 · 太阳系光源","t":[0.1,3.759]},{"kind":"stat","text":"直径，139.2 万 km","t":[3.709,7.296]},{"kind":"stat","text":"阳光到火星，约 12 分 40 秒","t":[7.296,10.869]},{"kind":"stat","text":"火星接收光强，地球的约 43%","t":[10.869,15.312]},{"kind":"body","text":"太阳是太阳系唯一的光源。火星离太阳比地球远约 1.5 倍，单位面积接收到的阳光只有地球的约 43%。","t":[15.312,26.48]},{"kind":"body","text":"阳光驱动火星上的尘暴、极冠季节性升华与大气环流，也是太阳能探测器最主要的能量来源。","t":[26.48,36.263]},{"kind":"src","text":"数据来源：NASA Sun Fact Sheet","t":[36.263,39.687]}]},"core":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星核心 Core。金属核心","t":[0.1,3.175]},{"kind":"stat","text":"半径，约 1800 km（估算）","t":[3.125,6.603]},{"kind":"stat","text":"状态，外层液态为主","t":[6.603,9.592]},{"kind":"stat","text":"成分，铁、镍、硫","t":[9.592,12.595]},{"kind":"body","text":"火星核心以铁为主，并含有较多硫，熔点因此降低，科学界普遍认为外核仍为液态。","t":[12.595,21.766]},{"kind":"body","text":"“洞察号”着陆器通过地震波首次直接探测到火星核心的边界，确认其半径约 1800 千米。","t":[21.766,31.277]},{"kind":"body","text":"核心没有全球偶极磁场，说明发电机效应早已停止。","t":[31.277,36.929]},{"kind":"src","text":"数据来源：InSight 地震探测成果（2019–2021）","t":[36.929,42.866]}]},"crust":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星地壳 Crust。最外层的岩石圈","t":[0.1,3.935]},{"kind":"stat","text":"平均厚度，约 30–80 km（估算）","t":[3.885,8.111]},{"kind":"stat","text":"主要成分，玄武岩质岩石","t":[8.111,11.29]},{"kind":"stat","text":"特点，南半球较厚、北半球较薄","t":[11.29,15.271]},{"kind":"body","text":"火星地壳由火山岩为主构成，厚度不均，南半球古老高地较厚，北半球低平原较薄。","t":[15.271,24.483]},{"kind":"body","text":"地壳中保存的黏土与硫酸盐矿物，是判断古代是否存在液态水的重要证据。","t":[24.483,32.377]},{"kind":"src","text":"数值为科学估算范围，不同研究略有差异","t":[32.377,37.228]}]},"perseverance":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"毅力号 Perseverance。NASA 火星2020任务巡视器","t":[0.1,5.797]},{"kind":"stat","text":"发射，2020-07-30","t":[5.747,9.361]},{"kind":"stat","text":"着陆，2021-02-18","t":[9.361,12.894]},{"kind":"stat","text":"着陆点，耶泽罗撞击坑","t":[12.894,15.842]},{"kind":"stat","text":"质量，约 1025 kg","t":[15.842,19.184]},{"kind":"stat","text":"核心任务，采集并封存岩芯样品","t":[19.184,23.274]},{"kind":"stat","text":"能源，核电池","t":[23.274,25.584]},{"kind":"stat","text":"搭载，机智号无人直升机","t":[25.584,28.682]},{"kind":"body","text":"毅力号是NASA“火星2020”任务的主角，2021 年 2 月 18 日着陆在耶泽罗撞击坑——这里曾是古代湖泊与三角洲。","t":[28.682,40.557]},{"kind":"body","text":"它的核心任务是用机械臂钻取岩芯，把样品密封保存在试管中，留在火星表面等待未来任务取回。","t":[40.557,50.72]},{"kind":"body","text":"毅力号携带 23 台相机和多种光谱仪，可寻找古代微生物活动的痕迹，并测量火星大气与天气。","t":[50.72,60.855]},{"kind":"body","text":"它还搭载了机智号无人直升机，在火星稀薄大气中完成了人类首次地外行星有动力飞行。","t":[60.855,69.701]},{"kind":"src","text":"数据来源：NASA Mars 2020 / Perseverance 任务资料","t":[69.701,75.353]}]},"mantle":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星地幔 Mantle。厚度最大的圈层","t":[0.1,4.112]},{"kind":"stat","text":"状态，固态为主","t":[4.062,6.494]},{"kind":"stat","text":"深度，地壳之下至约 1500–2000 km","t":[6.494,11.44]},{"kind":"stat","text":"作用，火山活动的岩浆来源","t":[11.44,14.782]},{"kind":"body","text":"火星地幔主要由富镁铁矿物组成，整体处于固态，但在漫长地质时间里可以缓慢流动。","t":[14.782,23.831]},{"kind":"body","text":"地幔部分熔融产生的岩浆上升，形成了奥林帕斯山等巨型火山。","t":[23.831,30.38]},{"kind":"src","text":"数据来源：行星内部结构研究综述","t":[30.38,34.578]}]},"polar":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星极冠 Polar Caps。随季节变化的冰盖","t":[0.1,4.655]},{"kind":"stat","text":"主要成分，水冰 + 干冰","t":[4.605,7.663]},{"kind":"stat","text":"冬季，干冰大量凝华，极冠扩大","t":[7.663,11.657]},{"kind":"stat","text":"夏季，干冰升华，留下水冰","t":[11.657,15.19]},{"kind":"body","text":"火星两极有由水冰和干冰（固态二氧化碳）组成的极冠，面积随季节明显变化。","t":[15.19,23.532]},{"kind":"body","text":"冬季气温低到二氧化碳直接凝华，极冠扩大；夏季干冰升华回到大气，留下水冰。","t":[23.532,32.432]},{"kind":"body","text":"极冠的升降会改变全球气压，甚至引发大范围沙尘暴。","t":[32.432,38.383]},{"kind":"src","text":"数据来源：NASA 火星极冠资料","t":[38.383,42.133]}]},"sample":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星采样 Sampling。寻找古代生命线索","t":[0.1,4.588]},{"kind":"stat","text":"方式，钻取岩芯 / 铲取土壤","t":[4.538,7.88]},{"kind":"stat","text":"保存，密封试管","t":[7.88,10.271]},{"kind":"stat","text":"分析，车载实验室或返回地球","t":[10.271,14.239]},{"kind":"stat","text":"关键，避免地球污染","t":[14.239,16.97]},{"kind":"body","text":"火星采样要选择最有科学价值的岩石，通常优先寻找细粒沉积岩——这类岩石最容易保存古代生命的痕迹。","t":[16.97,27.744]},{"kind":"body","text":"钻取岩芯后，样品被密封在超洁净试管中，避免被地球微生物污染。","t":[27.744,35.027]},{"kind":"body","text":"原位分析速度快但仪器受限；采样返回能带回地球用大型设备研究，但技术难度和风险都更高。","t":[35.027,45.38]},{"kind":"src","text":"数据来源：NASA Mars Sample Return 计划资料","t":[45.38,49.972]}]},"mariner4":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"水手4号 Mariner 4。人类首次成功飞越火星","t":[0.1,5.28]},{"kind":"stat","text":"发射，1964-11-28","t":[5.23,9.089]},{"kind":"stat","text":"飞越，1965-07-15","t":[9.089,12.581]},{"kind":"stat","text":"最近距离，约 9846 km","t":[12.581,16.508]},{"kind":"stat","text":"传回图像，21 张全图 + 1 张部分","t":[16.508,21.059]},{"kind":"stat","text":"任务时长，约 8 个月","t":[21.059,23.736]},{"kind":"stat","text":"成果，首次近距离火星照片","t":[23.736,27.296]},{"kind":"body","text":"水手4号是美国宇航局水手计划的第 4 个探测器，1965 年 7 月 15 日从火星旁约 9846 千米处掠过，成为第一个成功飞越火星的航天器。","t":[27.296,42.241]},{"kind":"body","text":"它传回 21 张完整照片和一部分第 22 张照片。图像显示火星表面布满撞击坑，彻底改变了当时人们对火星“有运河和文明”的想象。","t":[42.241,55.828]},{"kind":"body","text":"图像传输速率极低，一张照片需要数小时甚至更久才传回地球，全程持续到 1965 年 8 月。","t":[55.828,65.706]},{"kind":"body","text":"飞越时测得火星大气压只有地球的约 0.4%–0.7%，证明火星大气极其稀薄。","t":[65.706,75.475]},{"kind":"src","text":"数据来源：NASA Mariner 4 任务档案 / JPL","t":[75.475,80.217]}]},"tianwen1":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"天问一号 Tianwen-1。中国首次火星探测任务","t":[0.1,5.24]},{"kind":"stat","text":"发射，2020-07-23","t":[5.19,8.872]},{"kind":"stat","text":"入轨，2021-02-10","t":[8.872,12.282]},{"kind":"stat","text":"着陆，2021-05-15","t":[12.282,15.788]},{"kind":"stat","text":"任务形式，环绕 + 着陆 + 巡视","t":[15.788,19.483]},{"kind":"stat","text":"着陆点，乌托邦平原","t":[19.483,22.309]},{"kind":"stat","text":"运载，长征五号遥四","t":[22.309,25.067]},{"kind":"body","text":"天问一号于 2020 年 7 月 23 日发射，2021 年 2 月 10 日在火星近火点实施制动，成为火星的人造卫星。","t":[25.067,36.249]},{"kind":"body","text":"它一次任务同时实现“环绕、着陆、巡视”三大目标，这在世界火星探测史上是首次。","t":[36.249,45.163]},{"kind":"body","text":"2021 年 5 月 15 日，着陆巡视器成功软着陆于乌托邦平原，随后祝融号巡视器驶上火星表面。","t":[45.163,55.366]},{"kind":"body","text":"环绕器除科学探测外，还承担着为地面巡视器中继通信的任务。","t":[55.366,62.119]},{"kind":"src","text":"数据来源：国家航天局天问一号任务发布","t":[62.119,66.793]}]},"flyby":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"飞越探测 Flyby。最省燃料的初次侦察方式","t":[0.1,5.063]},{"kind":"stat","text":"最近距离，数百至数千千米","t":[5.013,8.451]},{"kind":"stat","text":"观测时长，通常只有数十分钟","t":[8.451,12.065]},{"kind":"stat","text":"优点，无需减速入轨","t":[12.065,14.891]},{"kind":"stat","text":"局限，只有一次机会","t":[14.891,17.527]},{"kind":"body","text":"飞越探测让探测器沿双曲线轨道从行星旁掠过，不减速、不环绕，用最短时间获取第一批近距离图像。","t":[17.527,28.695]},{"kind":"body","text":"飞越速度快，留给相机的时间很短，所有观测指令必须提前上传或由探测器自主执行。","t":[28.695,37.907]},{"kind":"body","text":"数据通常先存在星上存储器，飞越结束后再慢慢传回地球。","t":[37.907,44.741]},{"kind":"src","text":"数据来源：深空探测任务设计基础","t":[44.741,48.953]}]},"mars":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星 Mars。太阳系第四颗行星","t":[0.1,3.759]},{"kind":"stat","text":"距太阳，平均 2.28 亿 km","t":[3.709,7.391]},{"kind":"stat","text":"直径，6779 km","t":[7.391,10.815]},{"kind":"stat","text":"一个火星日，24 h 37 m","t":[10.815,14.605]},{"kind":"stat","text":"一个火星年，687 地球日","t":[14.605,18.26]},{"kind":"stat","text":"表面气压，约地球的 0.6%","t":[18.26,22.214]},{"kind":"stat","text":"平均温度，约 −63 ℃","t":[22.214,25.869]},{"kind":"body","text":"火星是离太阳第四近的行星，公转周期约 687 天，自转周期 24 小时 37 分，所以火星的一天和地球非常接近。","t":[25.869,38.953]},{"kind":"body","text":"火星大气以二氧化碳为主，稀薄到不足地球海平面的 1%。没有稳定液态水，也没有全球磁场保护。","t":[38.953,49.47]},{"kind":"body","text":"火星表面的氧化铁让它呈现红色。这里保存着太阳系最高的火山、最长的峡谷之一，以及大量古老河床的痕迹。","t":[49.47,60.638]},{"kind":"src","text":"数据来源：NASA Mars Fact Sheet / 行星科学概论","t":[60.638,65.502]}]},"lander":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星着陆器 Lander。 penetrator 进入-下降-着陆平台","t":[0.1,5.865]},{"kind":"stat","text":"减速方式，气动减速 + 降落伞 + 反推","t":[5.815,10.407]},{"kind":"stat","text":"进入至着陆，约 7 分钟","t":[10.407,13.328]},{"kind":"stat","text":"地面干预，几乎不可能","t":[13.328,16.209]},{"kind":"stat","text":"关键设备，雷达 + 避障相机","t":[16.209,19.701]},{"kind":"body","text":"火星大气太薄，无法像地球那样靠降落伞独立完成减速；又太厚，不能像月球那样直接反推着陆。","t":[19.701,30.04]},{"kind":"body","text":"因此着陆器必须用“气动减速—降落伞—动力下降”组合方案，在约七分钟内自主完成全部动作。","t":[30.04,39.415]},{"kind":"body","text":"这段过程通信延迟可达十几分钟，地面只能事后才知道成败，因此被称为“恐怖七分钟”。","t":[39.415,48.464]},{"kind":"src","text":"数据来源：NASA 火星进入下降着陆（EDL）技术资料","t":[48.464,54.429]}]},"canyon":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"水手谷 Valles Marineris。太阳系最大的峡谷系统之一","t":[0.1,5.851]},{"kind":"stat","text":"长度，约 4000 km","t":[5.801,8.396]},{"kind":"stat","text":"宽度，最宽约 200 km","t":[8.396,11.385]},{"kind":"stat","text":"深度，最深处约 7 km","t":[11.385,14.483]},{"kind":"stat","text":"命名，为纪念水手9号探测器","t":[14.483,18.22]},{"kind":"body","text":"水手谷横贯火星赤道附近，长约 4000 千米，深度最大约 7 千米，规模远超地球上的科罗拉多大峡谷。","t":[18.22,28.817]},{"kind":"body","text":"它主要由地壳张裂形成，后续的滑坡与流水作用让峡谷不断加宽加深。","t":[28.817,36.249]},{"kind":"body","text":"峡谷释放出的沉积物可能堆积形成了附近的巨型溃决洪水地貌。","t":[36.249,42.758]},{"kind":"src","text":"数据来源：NASA / USGS 火星地质资料","t":[42.758,47.608]}]},"crater":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"撞击坑 Impact Crater。火星表面的地质记录","t":[0.1,4.778]},{"kind":"stat","text":"成因，小天体高速撞击","t":[4.728,7.785]},{"kind":"stat","text":"保留原因，无板块运动 · 侵蚀缓慢","t":[7.785,11.861]},{"kind":"stat","text":"意义，记录早期太阳系撞击历史","t":[11.861,15.828]},{"kind":"body","text":"火星表面布满撞击坑。与地球不同，火星没有活跃的板块俯冲，风化也弱，古老撞击坑能保存数十亿年。","t":[15.828,26.589]},{"kind":"body","text":"撞击坑的密度可用来估算地表年龄：坑越密，地表越古老。","t":[26.589,33.07]},{"kind":"src","text":"数据来源：NASA 火星撞击坑资料","t":[33.07,37.024]}]},"olympus":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"奥林帕斯山 Olympus Mons。太阳系最高的火山","t":[0.1,5.09]},{"kind":"stat","text":"高度，约 22 km","t":[5.04,7.663]},{"kind":"stat","text":"底部直径，约 600 km","t":[7.663,10.543]},{"kind":"stat","text":"相对高度，珠穆朗玛峰的约 2.5 倍","t":[10.543,14.904]},{"kind":"stat","text":"成因，盾状火山 · 岩浆长期堆积","t":[14.904,19.008]},{"kind":"body","text":"奥林帕斯山是太阳系已知最高的火山，高度约 22 千米，接近珠穆朗玛峰的 2.5 倍，底座几乎和法国一样大。","t":[19.008,30.448]},{"kind":"body","text":"火星没有板块运动，地壳长期停在热点上方，岩浆不断从同一位置喷出堆积，才形成这样巨大的盾状火山。","t":[30.448,41.263]},{"kind":"body","text":"火山口直径约 80 千米，是多次塌陷形成的破火山口。","t":[41.263,47.255]},{"kind":"src","text":"数据来源：NASA / USGS 火星地质资料","t":[47.255,52.105]}]},"dust":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"火星沙尘暴 Dust Storm。全球性大气现象","t":[0.1,4.669]},{"kind":"stat","text":"风速，可达每秒数十米","t":[4.619,7.567]},{"kind":"stat","text":"沙尘粒径，多为微米级","t":[7.567,10.625]},{"kind":"stat","text":"持续时间，局部数天 · 全球数月","t":[10.625,14.728]},{"kind":"body","text":"火星沙尘细小干燥，容易被风扬起并长时间悬浮在稀薄大气中。局部沙暴常在数天内出现。","t":[14.728,24.619]},{"kind":"body","text":"每隔几年会发生席卷全球的沙尘暴，遮蔽整个星球，导致太阳能探测器发电量骤降。","t":[24.619,33.736]},{"kind":"src","text":"数据来源：NASA 火星大气资料","t":[33.736,37.486]}]}};
+/* ---------------- 语音朗读（Edge TTS 预生成音频） ---------------- */
+const Voice = (() => {
+  const PAGE = (document.title.match(/地球|月球|火星|太阳|土星|木星|水星|天王星|海王星|金星/) || [''])[0];
+  let enabled = true, rate = 1, audio = null, meta = null, playing = false;
+  let watchEnd = 0, watchFn = null;
+
+  const fileStem = {
+    '地球': 'Earth', '月球': 'moon', '火星': 'Mars', '太阳': 'sun',
+    '土星': 'Saturn', '木星': 'Jupiter', '水星': 'Mercury',
+    '天王星': 'Uranus', '海王星': 'Neptune', '金星': 'Venus'
+  }[PAGE] || '';
+
+  function base() { return './voice/' + fileStem + '/'; }
+  function metaOf(key) { return (typeof VOICE_META !== 'undefined' && VOICE_META[key]) || null; }
+
+  function ensureAudio() {
+    if (!audio) {
+      audio = new Audio();
+      audio.preload = 'auto';
+      audio.addEventListener('ended', () => stop());
+      window.__voiceAudio = audio;
+    }
+    return audio;
+  }
+
+  function clearWatch() {
+    if (audio && watchFn) audio.removeEventListener('timeupdate', watchFn);
+    watchFn = null; watchEnd = 0;
+  }
+
+  function stop() {
+    clearWatch();
+    if (audio) { audio.pause(); }
+    playing = false;
+    document.querySelectorAll('.voice-btn.playing').forEach(b => b.classList.remove('playing'));
+    document.querySelectorAll('.voice-hl').forEach(e => e.classList.remove('voice-hl'));
+  }
+
+  function mark(btn) {
+    document.querySelectorAll('.voice-btn.playing').forEach(b => b.classList.remove('playing'));
+    if (btn) btn.classList.add('playing');
+  }
+
+  function tick() {
+    if (!playing || !audio || !meta) return;
+    const t = audio.currentTime;
+    const segs = meta.segments || [];
+    let idx = -1;
+    for (let i = 0; i < segs.length; i++) {
+      const [a, b] = segs[i].t;
+      if (t >= a - .12 && t < b + .12) { idx = i; break; }
+    }
+    const box = $('#info');
+    if (box) {
+      box.querySelectorAll('[data-voice-i]').forEach((n, i) => n.classList.toggle('voice-hl', i === idx));
+      box.querySelectorAll('.voice-btn[data-voice-i]').forEach((n, i) => n.classList.toggle('playing', i === idx));
+    }
+  }
+
+  function startPlay(key, index, btn) {
+    if (!enabled) return;
+    const m = metaOf(key);
+    if (!m || !m.segments || !m.segments.length) {
+      if (btn) { const t0 = btn.textContent; btn.textContent = '无语音'; setTimeout(() => { btn.textContent = t0; }, 1400); }
+      return;
+    }
+    stop();
+    meta = m;
+    const a = ensureAudio();
+    const src = base() + key + '.mp3';
+    const seg = index >= 0 ? m.segments[index] : null;
+    if (index >= 0 && !seg) return;
+
+    const begin = () => {
+      if (index === -1) {
+        a.currentTime = 0;
+      } else {
+        a.currentTime = Math.max(0, seg.t[0] - .04);
+      }
+      a.playbackRate = rate;
+      playing = true;
+      mark(btn);
+      if (seg) {
+        watchEnd = seg.t[1];
+        watchFn = () => {
+          if (a.currentTime >= watchEnd - .03) { clearWatch(); stop(); }
+        };
+        a.addEventListener('timeupdate', watchFn);
+      }
+      a.play().catch(() => { clearWatch(); stop(); });
+    };
+
+    if (a.getAttribute('src') !== src) {
+      a.src = src;
+      const once = () => { a.removeEventListener('loadedmetadata', once); begin(); };
+      a.addEventListener('loadedmetadata', once);
+      a.load();
+    } else if (a.readyState >= 1) {
+      begin();
+    } else {
+      const once = () => { a.removeEventListener('loadedmetadata', once); begin(); };
+      a.addEventListener('loadedmetadata', once);
+    }
+  }
+
+  function playCurrent(btn) {
+    const key = (typeof state !== 'undefined' && state.selected) || null;
+    if (key) return startPlay(key, -1, btn);
+    if (btn) { const t0 = btn.textContent; btn.textContent = '先点天体'; setTimeout(() => { btn.textContent = t0; }, 1400); }
+  }
+
+  function setEnabled(v) { enabled = v; if (!v) stop(); }
+  function setRate(v) { rate = v; if (audio) audio.playbackRate = v; }
+
+  function decorate(key) {
+    const box = $('#info');
+    if (!box) return;
+    box.querySelectorAll('.voice-btn').forEach(b => b.remove());
+    const head = box.querySelector('.info-head > div');
+    if (head) {
+      const b = document.createElement('button');
+      b.className = 'voice-btn voice-all';
+      b.textContent = '♪ 朗读全部';
+      b.title = '朗读整张知识卡';
+      b.addEventListener('click', e => { e.stopPropagation(); startPlay(key, -1, b); });
+      head.appendChild(b);
+    }
+    box.querySelectorAll('[data-voice-i]').forEach(n => {
+      const b = document.createElement('button');
+      b.className = 'voice-btn';
+      b.dataset.voiceI = n.dataset.voiceI;
+      b.textContent = '♪';
+      b.title = '朗读这一段';
+      b.addEventListener('click', e => { e.stopPropagation(); startPlay(key, +n.dataset.voiceI, b); });
+      n.appendChild(b);
+    });
+  }
+
+  setInterval(tick, 100);
+  return {
+    play: startPlay, playCurrent, stop, setEnabled, setRate, decorate,
+    get enabled() { return enabled; }, get rate() { return rate; }, get playing() { return playing; }
+  };
+})();
+
+if (typeof VOICE_META !== 'undefined') window.__voiceMeta = VOICE_META;
+
+
+function select(key) {
+  if (key === 'probe' && INFO[state.d.mission]) key = state.d.mission;
+  if (key === 'rover' && INFO[state.e.mission]) key = state.e.mission;
+  const d = INFO[key];
+  if (!d) return;
+  state.selected = key;
+  const box = $('#info');
+  box.innerHTML = `
+    <div class="info-head">
+      <div class="voice-title" data-voice-i="0"><h3>${d.name}<small>${d.en}</small></h3><p>${d.type}</p></div>
+      <button class="x" data-close>×</button>
+    </div>
+    <div class="info-body">
+      <div class="stats">${d.stats.map(([k, v], i) => `<div class="stat" data-voice-i="${1 + i}"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      ${d.body.map((p, i) => `<p data-voice-i="${1 + d.stats.length + i}">${p}</p>`).join('')}
+      <div class="info-src" data-voice-i="${1 + d.stats.length + d.body.length}">${d.src}</div>
+    </div>`;
+  box.classList.add('show');
+  Voice.decorate(key);
+  document.body.classList.add('card-open');
+  labelItems.forEach(it => it.el.classList.toggle('sel', it.key === key));
+  if (innerWidth <= 900) $('#panel').classList.add('collapsed');
+}
+function deselect() {
+  Voice.stop();
+  state.selected = null;
+  $('#info').classList.remove('show');
+  document.body.classList.remove('card-open');
+  labelItems.forEach(it => it.el.classList.remove('sel'));
+}
+
+/* ---------------- 面板 ---------------- */
+function buildPanel() {
+  const m = MODS[state.module];
+  const st = state[state.module];
+  let html = '';
+  for (const p of m.params) {
+    if (p.t === 'range') {
+      html += `<div class="row">
+        <div class="row-top"><label>${p.label}${p.tag ? `<span class="tag ${p.tag === '播放' ? 'play' : 'model'}">${p.tag}</span>` : ''}</label>
+        <span class="val"><b id="pv_${p.k}">${p.fmt(st[p.k])}</b><small>${p.unit || ''}</small></span></div>
+        <input type="range" id="pr_${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${st[p.k]}">
+      </div>`;
+    } else if (p.t === 'seg') {
+      html += `<div class="row"><div class="row-top"><label>${p.label}</label></div>
+        <div class="seg" style="grid-template-columns:repeat(${p.opts.length},1fr)" data-seg="${p.k}">
+          ${p.opts.map(([v, n]) => `<button data-v="${v}" class="${st[p.k] === v ? 'on' : ''}">${n}</button>`).join('')}
+        </div></div>`;
+    } else if (p.t === 'tg') {
+      html += `<div class="row"><div class="row-top"><label>${p.label}</label></div>
+        <div class="toggles"><button class="tg ${st[p.k] ? 'on' : ''}" data-tg="${p.k}"><span>显示</span><i class="dot"></i></button></div></div>`;
+    }
+  }
+  html += `<div class="row"><div class="row-top"><label>预设视角</label></div>
+    <div class="views" id="viewsBox"></div></div>`;
+  html += `<div class="row"><div class="row-top"><label>显示开关</label></div>
+    <div class="toggles">
+      <button class="tg ${state.showLabels ? 'on' : ''}" data-g="labels"><span>名称标注</span><i class="dot"></i></button>
+      <button class="tg ${state.showAux ? 'on' : ''}" data-g="aux"><span>辅助信息</span><i class="dot"></i></button>
+      <button class="tg ${state.autoRotate ? 'on' : ''}" data-g="auto"><span>自动旋转</span><i class="dot"></i></button>
+    </div></div>`;
+  html += `<p class="note dyn" id="dynNote"></p>`;
+  html += `<p class="note">所有尺寸、距离、厚度与时间均经压缩，仅用于理解关系。真实数据见点击后的知识卡。</p>`;
+  $('#panelBody').innerHTML = html;
+  $('#panelTitle').innerHTML = `${m.name}<small>${m.sub}</small>`;
+
+  /* 预设视角 */
+  const vb = $('#viewsBox');
+  vb.innerHTML = Object.entries(m.views).map(([k, v]) => `<button data-view="${k}">${v.n}</button>`).join('');
+  vb.querySelectorAll('button').forEach(b => b.addEventListener('click', () => applyView(b.dataset.view)));
+
+  /* 滑块 */
+  for (const p of m.params) {
+    if (p.t !== 'range') continue;
+    const el = $('#pr_' + p.k);
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      st[p.k] = v;
+      $('#pv_' + p.k).textContent = p.fmt(v);
+      updateDynNote();
+    });
+  }
+  /* 分段 */
+  $$('[data-seg]').forEach(seg => {
+    const k = seg.dataset.seg;
+    seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      st[k] = b.dataset.v;
+      seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      updateDynNote();
+    }));
+  });
+  /* 开关 */
+  $$('[data-tg]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.tg;
+    st[k] = !st[k];
+    b.classList.toggle('on', st[k]);
+    updateDynNote();
+  }));
+  /* 全局显示开关 */
+  $$('[data-g]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.g;
+    if (k === 'labels') state.showLabels = !state.showLabels;
+    if (k === 'aux') state.showAux = !state.showAux;
+    if (k === 'auto') state.autoRotate = !state.autoRotate;
+    b.classList.toggle('on', k === 'labels' ? state.showLabels : k === 'aux' ? state.showAux : state.autoRotate);
+    document.body.classList.toggle('no-hud', !state.showAux);
+  }));
+  updateDynNote();
+}
+
+function updateDynNote() {
+  const el = $('#dynNote');
+  if (!el) return;
+  const m = state.module;
+  if (!MODS[m]) return;
+  let t = MODS[m].tip;
+  if (m === 'c') {
+    const e = state.c.explode;
+    t = e < 4 ? '展开 0%：只看到完整的火星外壳。把滑块往右拖，各圈层会依次分离。'
+      : e > 96 ? '已完全展开：从内到外依次是固态内核、液态外核、地幔、地壳。'
+        : `展开 ${e.toFixed(0)}%：圈层正在分离，注意每一层的厚度差别。`;
+  } else if (m === 'b') {
+    const f = { all: '全景：注意红色地表、极冠与大量撞击坑。', olympus: '奥林帕斯山：太阳系最高的火山，高约 22 km。', canyon: '水手谷：长约 4000 km 的巨型峡谷系统。', polar: '极冠：水冰与干冰随季节消长。' };
+    t = `${f[state.b.feature] || MODS.b.tip}　沙尘 ${(state.b.dust * 100).toFixed(0)}%`;
+  } else if (m === 'd') {
+    const ph = Math.round(clamp(state.d.phase, 0, PHASE_D.length - 1));
+    t = PHASE_D[ph].s;
+  } else if (m === 'e') {
+    const ph = Math.round(clamp(state.e.phase, 0, PHASE_E.length - 1));
+    t = PHASE_E[ph].s;
+  }
+  el.textContent = t;
+}
+
+/* ---------------- 时间轴 ---------------- */
+const phaseState = () => (state.module === 'e' ? state.e : state.d);
+let scrubbing = false;
+function timelineInfo() {
+  const m = MODS[state.module];
+  return (m && m.timeline) || { mode: 'time', dur: 1, label: '时间' };
+}
+function syncTimeline() {
+  const tl = timelineInfo();
+  const el = $('#rTime');
+  if (tl.mode === 'time') {
+    el.min = 0; el.max = tl.dur; el.step = 0.05;
+    if (!scrubbing) el.value = state.t;
+    $('#tlabel').textContent = `${tl.label || '时间'} · ${state.t.toFixed(1)} s`;
+  } else {
+    const ph = tl.phases;
+    el.min = 0; el.max = ph.length - 1; el.step = 0.01;
+    if (!scrubbing) el.value = phaseState().phase;
+    const i = Math.round(clamp(phaseState().phase, 0, ph.length - 1));
+    $('#tlabel').textContent = `${i + 1}/${ph.length} · ${ph[i].n} · ${ph[i].d}`;
+  }
+}
+function setPhase(v) {
+  const tl = timelineInfo();
+  if (tl.mode !== 'phase' || !tl.phases) return;
+  const ph = tl.phases;
+  phaseState().phase = clamp(v, 0, ph.length - 1);
+  syncTimeline();
+  updateDynNote();
+}
+
+/* ---------------- 模块切换 ---------------- */
+function veilTo(op, ms, cb) {
+  const v = $('#veil');
+  v.style.transition = `opacity ${ms}ms`;
+  v.style.opacity = op;
+  if (cb) setTimeout(cb, ms * .82);
+}
+
+function setModule(key, fly = true) {
+  if (key === state.module && built[key] && built[key].group.parent) {
+    if (fly) applyView(Object.keys(MODS[key].views)[0], false);
+    return;
+  }
+  const prev = built[state.module];
+  const doSwap = () => {
+    if (prev && prev.group) prev.group.visible = false;
+    state.module = key;
+    const b = built[key];
+    if (!b) return;
+    b.group.visible = true;
+    b.group.scale.setScalar(0.93);
+    b.appear = 0;
+    setLabels(b.labels || []);
+    $$('#modes button').forEach(x => x.classList.toggle('on', x.dataset.m === key));
+    $('#modeTip').textContent = MODS[key].tip;
+    buildPanel();
+    deselect();
+    state.selected = null;
+    const tl = MODS[key].timeline;
+    if (tl.mode === 'phase') phaseState().phase = 0; else state.t = 0;
+    syncTimeline();
+    updateDynNote();
+    if (fly) applyView(Object.keys(MODS[key].views)[0], false);
+    updateHud();
+  };
+  veilTo(0.9, 200, doSwap);
+  setTimeout(() => veilTo(0, 260), 210);
+}
+
+function applyView(k, manual = true) {
+  const m = MODS[state.module];
+  let v = m.views[k];
+  if (!v) return;
+  const b = built[state.module];
+  if (manual && b && b.cancelCruise) b.cancelCruise();
+  if (b && b.viewAdjust) v = b.viewAdjust(k, { ...v });
+  const tgt = (v.target && b && b.viewTarget) ? b.viewTarget(v.target)
+    : v.tgt ? new THREE.Vector3(v.tgt[0], v.tgt[1], v.tgt[2])
+      : new THREE.Vector3(0, v.ty ?? 0, 0);
+  controls.flyTo({ r: v.r, phi: v.phi, theta: v.theta, target: tgt }, 1.0);
+}
+
+/* ---------------- HUD ---------------- */
+const hudCv = () => $('#hudCv');
+function drawPhaseIcon(elong, waxing) {
+  const cv = hudCv();
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  const W = cv.width, R = W * .40, cx = W / 2, cy = W / 2;
+  g.clearRect(0, 0, W, W);
+  g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fillStyle = '#1a2130'; g.fill();
+  g.save();
+  g.translate(cx, 0);
+  if (!waxing) g.scale(-1, 1);
+  g.translate(-cx, 0);
+  const a = Math.cos(clamp(elong, 0, 180) * DEG) * R;
+  g.beginPath();
+  g.arc(cx, cy, R, -Math.PI / 2, Math.PI / 2, false);
+  g.ellipse(cx, cy, Math.abs(a), R, 0, Math.PI / 2, -Math.PI / 2, a < 0);
+  g.closePath();
+  g.fillStyle = '#e8edf6'; g.fill();
+  g.restore();
+  g.beginPath(); g.arc(cx, cy, R, 0, TAU);
+  g.strokeStyle = 'rgba(180,200,230,.35)'; g.lineWidth = 2; g.stroke();
+}
+
+function updateHud() {
+  const m = state.module;
+  if (!MODS[m]) return;
+  const A = $('#hudA'), B = $('#hudB'), cv = hudCv();
+  document.body.classList.toggle('no-hud', !state.showAux);
+  cv.style.display = (m === 'a') ? 'block' : 'none';
+  const b = built[m];
+  if (b && b.hud) {
+    const r = b.hud();
+    if (r) { A.textContent = r.a; B.innerHTML = r.b; return; }
+  }
+  A.textContent = MODS[m].name;
+  B.textContent = MODS[m].tip;
+}
+
+/* ---------------- 分步讲解 ---------------- */
+const TOUR = [
+  { m: 'a', view: 'all', sel: 'mars', title: '火星：太阳系第四颗行星', text: '火星离太阳比地球更远，接收到的阳光只有地球的约 43%。它的一天约 24 小时 37 分，和地球非常接近；但一年长达 687 个地球日。' },
+  { m: 'a', view: 'compare', sel: 'orbit', title: '为什么要等发射窗口', text: '地球与火星的相对位置每约 26 个月重复一次。探测器在“火星冲日”前后发射，沿霍曼转移轨道飞行数月，才能在远日点与火星相遇。' },
+  { m: 'b', view: 'olympus', sel: 'olympus', title: '太阳系最高的火山', text: '奥林帕斯山高约 22 千米，底座直径约 600 千米。火星没有板块运动，地壳长期停在热点上，岩浆反复堆积才形成这样的巨山。' },
+  { m: 'c', view: 'all', sel: 'core', title: '火星内部是分层的', text: '火星内部可分为地壳、地幔和金属核心。核心以铁和硫为主，外核仍为液态；但全球磁场早已消失，表面直接暴露在太阳风下。' },
+  { m: 'd', view: 'flyby', sel: 'mariner4', title: '第一次飞越火星', text: '1965 年水手4号从火星旁掠过，传回 21 张照片。坑坑洼洼的表面和稀薄的大气，彻底改写了人们对火星的想象。点击探测器可查看它的详细档案。' },
+  { m: 'e', view: 'rover', sel: 'zhurong', title: '在火星表面工作', text: '巡视器驶离着陆平台后，用相机和雷达探测周围环境，用机械臂钻取样品，再由轨道器中继把数据传回地球。点击巡视器可查看各任务的详细介绍。' }
+];
+function startTour(i = 0) { $('#tour').classList.add('show'); applyTour(i); }
+function applyTour(i) {
+  const s = TOUR[i];
+  if (!s) return endTour();
+  state.tour = i;
+  setModule(s.m, false);
+  setTimeout(() => {
+    applyView(s.view, false);
+    if (s.sel) select(s.sel); else deselect();
+  }, 240);
+  $('#tourIdx').textContent = `${i + 1} / ${TOUR.length}`;
+  $('#tourTitle').textContent = s.title;
+  $('#tourText').textContent = s.text;
+  $('#tourPrev').style.visibility = i === 0 ? 'hidden' : 'visible';
+  $('#tourNext').textContent = i === TOUR.length - 1 ? '完成' : '下一步';
+}
+function endTour() { state.tour = -1; $('#tour').classList.remove('show'); }
+
+/* ---------------- 重置 ---------------- */
+function resetAll() {
+  state.playing = true; state.speed = 1; state.t = 0;
+  state.showLabels = true; state.showAux = true; state.autoRotate = false;
+  state.a = { sunInt: 1, earthSpeed: 1, marsSpeed: 1, showOrbit: true };
+  state.b = { feature: 'all', dust: 0.35, season: 0, showLabel: true };
+  state.c = { explode: 0, hi: 'all', coreMode: 'layered' };
+  state.d = { mission: 'mariner4', phase: 0, altitude: 1, speed: 1, showFov: true };
+  state.e = { mission: 'zhurong', phase: 0, drive: 0.45, arm: true, relay: true, showTraj: true };
+  state.intro = { t: 0, dur: 1.4, active: true };
+  document.body.classList.remove('ui-hidden', 'no-hud');
+  $('#restore').classList.remove('show');
+  deselect(); endTour();
+  const key = state.module;
+  state.module = ''; setModule(key, true);
+  updatePlayIcon();
+  setTimeout(() => { updateHud(); }, 60);
+}
+
+/* ---------------- 播放控制 ---------------- */
+function updatePlayIcon() {
+  $('#btnPlay').innerHTML = state.playing
+    ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>`
+    : `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+}
+
+/* ---------------- 高清导出 ---------------- */
+function exportPNG() {
+  const longEdge = 2560;
+  const W = camera.aspect >= 1 ? longEdge : Math.round(longEdge * camera.aspect);
+  const H = camera.aspect >= 1 ? Math.round(longEdge / camera.aspect) : longEdge;
+  const size = new THREE.Vector2();
+  renderer.getSize(size);
+  const pr = renderer.getPixelRatio(), ar = camera.aspect;
+
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#05070e'; g.fillRect(0, 0, W, H);
+  g.drawImage(renderer.domElement, 0, 0, W, H);
+
+  if (state.showLabels) {
+    const fs = Math.max(20, Math.round(H * 0.0185));
+    g.textBaseline = 'middle';
+    g.font = `500 ${fs}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    for (const it of labelItems) {
+      const p = it.pos().clone().project(camera);
+      if (p.z > 1) continue;
+      const x = (p.x * .5 + .5) * W, y = (-p.y * .5 + .5) * H;
+      let px = 0;
+      if (it.rad) {
+        const q = it.pos().clone().addScaledVector(camera.up, it.rad).project(camera);
+        px = Math.hypot((q.x * .5 + .5) * W - x, (-q.y * .5 + .5) * H - y);
+      }
+      const lx = x, ly = y - px - fs * 1.1;
+      g.strokeStyle = 'rgba(160,190,235,.4)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, y - px); g.lineTo(lx, ly + fs * .4); g.stroke();
+      g.beginPath(); g.arc(lx - fs * 1.5, ly, fs * .17, 0, TAU);
+      g.fillStyle = it.color || '#ffd79a'; g.fill();
+      g.shadowColor = 'rgba(0,0,0,.92)'; g.shadowBlur = fs * .5;
+      g.fillStyle = 'rgba(236,244,255,.96)';
+      g.fillText(it.name, lx - fs * 1.2, ly);
+      g.shadowBlur = 0;
+    }
+  }
+  g.font = '22px "PingFang SC","Microsoft YaHei",sans-serif';
+  g.fillStyle = 'rgba(150,172,206,.8)';
+  g.fillText(`火星 · ${MODS[state.module].name}（教学示意模型，非真实比例）`, 44, H - 46);
+  g.fillStyle = 'rgba(120,140,175,.65)';
+  g.fillText('数据来源：NASA / 国家航天局 / 科普中国', 44, H - 20);
+
+  renderer.setPixelRatio(pr);
+  renderer.setSize(size.x, size.y, false);
+  camera.aspect = ar; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+
+  cv.toBlob(b => {
+    if (!b) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = `火星_${MODS[state.module].name}_教学图.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('已导出高清图片');
+  }, 'image/png');
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ---------------- 事件绑定 ---------------- */
+function bindUI() {
+  $('#btnBack').addEventListener('click', () => { window.location.href = 'index.html'; });
+
+  const modes = $('#modes');
+  modes.innerHTML = Object.entries(MODS).map(([k, m], i) =>
+    `<button data-m="${k}" class="${k === state.module ? 'on' : ''}">${'ABCDE'[i]} · ${m.name}</button>`).join('');
+  modes.addEventListener('click', e => {
+    const b = e.target.closest('button[data-m]');
+    if (!b) return;
+    endTour();
+    setModule(b.dataset.m);
+  });
+
+  $('#panelToggle').addEventListener('click', e => {
+    e.stopPropagation();
+    $('#panel').classList.toggle('collapsed');
+  });
+
+  $('#btnPlay').addEventListener('click', () => { state.playing = !state.playing; updatePlayIcon(); });
+  $('#btnStep').addEventListener('click', () => {
+    state.playing = false; updatePlayIcon();
+    if (MODS[state.module].timeline.mode === 'phase') setPhase(Math.floor(phaseState().phase) + 1);
+    else { state.t += 5; if (state.t > MODS[state.module].timeline.dur) state.t = 0; syncTimeline(); }
+  });
+  $('#btnReset').addEventListener('click', resetAll);
+
+  const rt = $('#rTime');
+  rt.addEventListener('pointerdown', () => scrubbing = true);
+  window.addEventListener('pointerup', () => scrubbing = false);
+  rt.addEventListener('input', () => {
+    if (MODS[state.module].timeline.mode === 'phase') {
+      phaseState().phase = parseFloat(rt.value);
+      state.playing = false; updatePlayIcon();
+    } else {
+      state.t = parseFloat(rt.value);
+      state.playing = false; updatePlayIcon();
+    }
+    syncTimeline(); updateDynNote();
+  });
+
+  $('#btnExport').addEventListener('click', exportPNG);
+  $('#btnHide').addEventListener('click', () => {
+    document.body.classList.add('ui-hidden');
+    $('#restore').classList.add('show');
+  });
+  $('#restore').addEventListener('click', () => {
+    document.body.classList.remove('ui-hidden');
+    $('#restore').classList.remove('show');
+  });
+
+  $('#btnTour').addEventListener('click', () => startTour(0));
+  $('#btnTourTop').addEventListener('click', () => startTour(0));
+  $('#tourClose').addEventListener('click', endTour);
+  $('#tourPrev').addEventListener('click', () => applyTour(Math.max(0, state.tour - 1)));
+  $('#tourNext').addEventListener('click', () => {
+    if (state.tour >= TOUR.length - 1) endTour(); else applyTour(state.tour + 1);
+  });
+
+  const vrc = $('#voiceReadCard');
+  if (vrc) vrc.addEventListener('click', () => Voice.playCurrent(vrc));
+  const vr = $('#voiceRate');
+  if (vr) vr.addEventListener('input', () => Voice.setRate(parseFloat(vr.value)));
+  $('#info').addEventListener('click', e => {
+    if (e.target.closest('[data-close]')) deselect();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); state.playing = !state.playing; updatePlayIcon(); }
+    if (e.key === 'r' || e.key === 'R') resetAll();
+    if (e.key === 'Escape') { deselect(); endTour(); }
+  });
+}
+
+function onResize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+}
+
+/* ---------------- 主循环 ---------------- */
+let lastT = 0, hudAcc = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016);
+  lastT = now;
+
+  if (state.intro.active) {
+    state.intro.t += dt;
+    if (state.intro.t > state.intro.dur) {
+      state.intro.active = false;
+      labelItems.forEach(it => it.el.classList.add('on'));
+    }
+  }
+
+  const tl = timelineInfo();
+  if (state.playing) {
+    if (tl.mode === 'phase') {
+      phaseState().phase += dt * 0.32 * (phaseState().speed || 1);
+      if (phaseState().phase > tl.phases.length - 1) phaseState().phase = tl.phases.length - 1;
+    } else {
+      state.t += dt * state.speed;
+      if (state.t > tl.dur) state.t = 0;
+    }
+  }
+
+  const b = built[state.module];
+  if (b) {
+    if (b.appear < 1) {
+      b.appear = Math.min(1, b.appear + dt * 2.6);
+      b.group.scale.setScalar(lerp(0.93, 1, easeOut(b.appear)));
+    }
+    b.update(dt, state.t, state.d.phase);
+  }
+
+  controls.update(dt);
+  renderer.render(scene, camera);
+  updateLabels();
+  syncTimeline();
+
+  hudAcc += dt;
+  if (hudAcc > 0.1) { hudAcc = 0; updateHud(); }
+}
+
+/* =========================================================
+   模块 A：火星与太阳
+   ========================================================= */
+let _marsTexCache = null;
+function marsTex() {
+  if (_marsTexCache) return _marsTexCache;
+  return (_marsTexCache = makeTex(2048, 1024, (g, w, h) => {
+    const K = w / 1024;
+    g.fillStyle = '#a85838'; g.fillRect(0, 0, w, h);
+    /* 大片暗色低地 */
+    for (let i = 0; i < 12; i++) {
+      const cx = rndRange(w * .05, w * .95), cy = rndRange(h * .12, h * .88), R0 = rndRange(55, 120) * K;
+      for (let k = 0; k < 6; k++) {
+        const x = cx + rndRange(-R0 * .5, R0 * .5), y = cy + rndRange(-R0 * .35, R0 * .35), r = R0 * rndRange(.45, .8);
+        const rg = g.createRadialGradient(x, y, 0, x, y, r);
+        rg.addColorStop(0, 'rgba(72,38,30,.30)');
+        rg.addColorStop(.6, 'rgba(78,42,32,.14)');
+        rg.addColorStop(1, 'rgba(78,42,32,0)');
+        g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      }
+    }
+    /* 亮色高地与沙尘 */
+    for (let i = 0; i < 26; i++) {
+      const x = rndRange(0, w), y = rndRange(0, h), r = rndRange(30, 95) * K;
+      const rg = g.createRadialGradient(x, y, 0, x, y, r);
+      rg.addColorStop(0, 'rgba(232,166,112,.22)');
+      rg.addColorStop(1, 'rgba(232,166,112,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+    for (let i = 0; i < 26000; i++) {
+      const x = rndRange(0, w), y = rndRange(0, h), a = rndRange(.02, .07);
+      g.fillStyle = rnd() > .5 ? `rgba(255,214,170,${a})` : `rgba(60,30,24,${a})`;
+      g.fillRect(x, y, 2, 2);
+    }
+    for (let i = 0; i < 620; i++) {
+      const x = rndRange(0, w), y = rndRange(0, h), r = (1.6 + Math.pow(rnd(), 3) * 20) * K;
+      g.beginPath(); g.arc(x, y, r, 0, TAU);
+      g.fillStyle = `rgba(70,38,30,${.14 + rnd() * .24})`; g.fill();
+      g.beginPath(); g.arc(x, y, r, Math.PI * 1.05, Math.PI * 1.95);
+      g.strokeStyle = `rgba(252,206,160,${.10 + rnd() * .16})`;
+      g.lineWidth = Math.max(1, r * .15); g.stroke();
+    }
+  }));
+}
+
+function buildA() {
+  const g = new THREE.Group();
+  const base = makeBase(104, '火星与太阳 · 教学示意模型');
+  base.position.y = -1.3;
+  g.add(base);
+
+  g.add(new THREE.HemisphereLight(0xffb48a, 0x0b1120, 0.52));
+  g.add(new THREE.AmbientLight(0x4a3540, 0.34));
+  const sunLight = new THREE.DirectionalLight(0xfff0d8, 1.9);
+  sunLight.position.set(-44, 18, 26);
+  g.add(sunLight, sunLight.target);
+
+  /* 太阳 */
+  const sunG = new THREE.Group();
+  sunG.add(new THREE.Mesh(new THREE.SphereGeometry(4.4, 30, 20), new THREE.MeshBasicMaterial({ color: 0xffd08a })));
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex(), color: 0xffb267, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  glow.scale.setScalar(28);
+  sunG.add(glow);
+  g.add(sunG);
+  const sunPos = new THREE.Vector3(0, 0, 0);
+
+  /* 地球轨道与火星轨道（教学示意：间距压缩） */
+  const orbitGroup = new THREE.Group();
+  orbitGroup.add(circleLine(24, 0x79a8e8, .32));
+  orbitGroup.add(circleLine(38, 0xe89a72, .34));
+  g.add(orbitGroup);
+
+  const earthPivot = new THREE.Group();
+  orbitGroup.add(earthPivot);
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(2.5, 40, 26),
+    new THREE.MeshStandardMaterial({ map: earthTex(), roughness: .86, metalness: .02 }));
+  earth.position.set(24, 0, 0);
+  earth.userData.key = 'earth';
+  earthPivot.add(earth);
+
+  const marsPivot = new THREE.Group();
+  orbitGroup.add(marsPivot);
+  const mars = new THREE.Mesh(new THREE.SphereGeometry(1.75, 44, 30),
+    new THREE.MeshStandardMaterial({ map: marsTex(), roughness: 1, metalness: 0 }));
+  mars.position.set(38, 0, 0);
+  mars.userData.key = 'mars';
+  marsPivot.add(mars);
+
+  /* 阳光平行线 */
+  const parGeo = new THREE.BufferGeometry();
+  parGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(30), 3));
+  const parLines = new THREE.LineSegments(parGeo,
+    new THREE.LineBasicMaterial({ color: 0xffc98a, transparent: true, opacity: .2, depthWrite: false }));
+  g.add(parLines);
+
+  const mPos = new THREE.Vector3(), ePos = new THREE.Vector3();
+  let hudInfo = { phase: 90, waxing: true, day: 0 };
+  const labels = [
+    { key: 'sun', name: '太阳', color: '#ffd79a', pos: () => sunPos.clone(), rad: 4.4 },
+    { key: 'earth', name: '地球', color: '#7db1ff', pos: () => earth.getWorldPosition(ePos).clone(), rad: 2.5 },
+    { key: 'mars', name: '火星', color: '#e89a72', pos: () => mars.getWorldPosition(mPos).clone(), rad: 1.75 },
+    { key: 'orbit', name: '地火转移', color: '#ffd79a', pos: () => earth.getWorldPosition(ePos).clone().lerp(mars.getWorldPosition(mPos), .5) }
+  ];
+
+  return {
+    group: g,
+    labels,
+    picks: [earth, mars],
+    update(dt, t) {
+      sunLight.intensity = 1.9 * state.a.sunInt;
+      glow.material.opacity = .95 * clamp01(state.a.sunInt);
+      earthPivot.rotation.y = t * 0.22 * state.a.earthSpeed;
+      marsPivot.rotation.y = -t * 0.13 * state.a.marsSpeed;
+      orbitGroup.visible = state.a.showOrbit;
+      earth.rotation.y = t * .6;
+      mars.rotation.y = t * .5;
+
+      earth.getWorldPosition(ePos); mars.getWorldPosition(mPos);
+      const arr = parGeo.attributes.position;
+      for (let i = 0; i < 10; i++) {
+        const y = -9 + i * 2.1, z = -4 + (i % 3) * 4;
+        arr.setXYZ(i * 2, -52, y, z);
+        arr.setXYZ(i * 2 + 1, -12, y, z);
+      }
+      arr.needsUpdate = true; parGeo.computeBoundingSphere();
+
+      /* 从地球看火星的相位角：冲日时接近满相 */
+      const vSun = sunPos.clone().sub(mPos).normalize();
+      const vEar = ePos.clone().sub(mPos).normalize();
+      const phase = Math.acos(clamp(vSun.dot(vEar), -1, 1)) * RAD;
+      const waxing = ePos.z > 0;
+      hudInfo = { phase, waxing, day: (t / 48) * 687 };
+    },
+    hud() {
+      const r = hudInfo;
+      drawPhaseIcon(180 - r.phase, r.waxing);
+      return { a: `火星视相 · 第 ${r.day.toFixed(0)} 个地球日`, b: `日—火—地夹角 ${(180 - r.phase).toFixed(0)}° ｜ 火星年 687 天` };
+    },
+    viewTarget(k) {
+      if (k === 'mars') return mars.getWorldPosition(new THREE.Vector3()).clone();
+      return new THREE.Vector3(0, 0, 0);
+    }
+  };
+}
+
+/* =========================================================
+   模块 B：火星地貌
+   ========================================================= */
+function surfaceY(x, z, R) {
+  const d = Math.max(0, R * R - x * x - z * z);
+  return -R + Math.sqrt(d);
+}
+
+function marsSurface(R) {
+  const geo = new THREE.SphereGeometry(R, 144, 72);
+  const mat = new THREE.MeshStandardMaterial({ map: marsTex(), roughness: 1, metalness: 0 });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.y = -R;
+  m.rotation.x = -1.15;   /* 把纹理极点转到背面 */
+  return m;
+}
+
+function makeCrater(R, Rm, tint) {
+  const prof = [
+    [0.00, 0.015], [0.16, 0.022], [0.34, 0.045], [0.52, 0.082],
+    [0.68, 0.122], [0.82, 0.158], [0.90, 0.176], [0.97, 0.180],
+    [1.04, 0.163], [1.16, 0.115], [1.34, 0.062], [1.62, 0.024], [1.86, 0.004]
+  ];
+  const geo = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r * R, h * R)), 60);
+  const pos = geo.attributes.position;
+  const eps = Rm * 0.0016;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, pos.getY(i) + (x * x + z * z) / (2 * Rm) + eps);
+  }
+  geo.computeVertexNormals();
+  const col = new Float32Array(pos.count * 3);
+  const base = tint || [0.26, 0.13, 0.10];
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / R;
+    let k = y < 0.09 ? 0.76 + y * 1.2 : 1.00 + (y - 0.09) * 0.6;
+    k = clamp(k, .72, 1.08);
+    col[i * 3] = base[0] * k; col[i * 3 + 1] = base[1] * k; col[i * 3 + 2] = base[2] * k;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide
+  })));
+  return grp;
+}
+
+/* 盾状火山：宽缓山坡 + 顶部破火山口 */
+function makeVolcano(R, Rm) {
+  const grp = new THREE.Group();
+  const prof = [
+    [0.00, 0.55], [0.16, 0.55], [0.24, 0.62], [0.32, 0.56],
+    [0.46, 0.43], [0.64, 0.27], [0.82, 0.12], [1.00, 0.012], [1.18, 0.0]
+  ];
+  const geo = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r * R, h * R)), 72);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, pos.getY(i) + (x * x + z * z) / (2 * Rm));
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xa75b3c, roughness: 1, side: THREE.DoubleSide });
+  grp.add(new THREE.Mesh(geo, mat));
+  /* 破火山口边缘 */
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R * .22, R * .035, 8, 48),
+    new THREE.MeshStandardMaterial({ color: 0x8e4b34, roughness: 1 }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = R * .56;
+  grp.add(rim);
+  return grp;
+}
+
+/* 水手谷：狭长裂谷 + 两侧隆起 */
+function makeCanyon(R, Rm) {
+  const grp = new THREE.Group();
+  const L = R * 2.6, W = R * .55;
+  const shape = new THREE.Shape();
+  shape.moveTo(-L / 2, -W * .35);
+  for (let i = 1; i <= 12; i++) {
+    const x = -L / 2 + L * i / 12;
+    shape.lineTo(x, -W * (.35 + Math.sin(i * 1.3) * .12));
+  }
+  shape.lineTo(L / 2, W * .3);
+  for (let i = 11; i >= 0; i--) {
+    const x = -L / 2 + L * i / 12;
+    shape.lineTo(x, W * (.34 + Math.cos(i * 1.1) * .13));
+  }
+  shape.closePath();
+  const floor = new THREE.Mesh(new THREE.ShapeGeometry(shape),
+    new THREE.MeshStandardMaterial({ color: 0x52261f, roughness: 1, side: THREE.DoubleSide }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = .12;
+  grp.add(floor);
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xc47955, roughness: 1 });
+  [-1, 1].forEach(s => {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(L * .98, R * .045, W * .12), edgeMat);
+    wall.position.set(0, R * .03, s * W * .46);
+    grp.add(wall);
+  });
+  return grp;
+}
+
+/* 极冠：水冰 + 干冰 */
+function makePolar(R) {
+  const grp = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xe8eef5, roughness: .85, transparent: true, opacity: .95 });
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(R * .42, 40, 20, 0, TAU, 0, Math.PI * .32), mat);
+  cap.rotation.x = -Math.PI / 2;
+  cap.scale.y = .35;
+  grp.add(cap);
+  const halo = new THREE.Mesh(new THREE.RingGeometry(R * .38, R * .58, 48),
+    new THREE.MeshBasicMaterial({ color: 0xcfe0f5, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
+  halo.rotation.x = -Math.PI / 2;
+  grp.add(halo);
+  return grp;
+}
+
+function buildB() {
+  const g = new THREE.Group();
+  const R = 78;
+  g.add(new THREE.HemisphereLight(0xffc39a, 0x0a0f18, .46));
+  g.add(new THREE.AmbientLight(0x54302c, .26));
+  const sun = new THREE.DirectionalLight(0xfff2dc, 1.6);
+  sun.position.set(-34, 46, 30);
+  g.add(sun, sun.target);
+
+  const surf = marsSurface(R);
+  surf.userData.key = 'mars';
+  g.add(surf);
+
+  /* 已有撞击坑 */
+  [[-9, -6, 2.8], [-18, 6, 2.4], [4, -15, 3.0], [17, 4, 2.2], [-5, 17, 2.6]]
+    .forEach(([x, z, rr]) => {
+      const c = makeCrater(rr, R);
+      c.position.set(x, surfaceY(x, z, R), z);
+      c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(x, surfaceY(x, z, R) + R, z).normalize());
+      c.userData.key = 'crater';
+      g.add(c);
+    });
+
+  /* 奥林帕斯山 */
+  const OX = -6, OZ = 10;
+  const volcano = makeVolcano(8, R);
+  volcano.position.set(OX, surfaceY(OX, OZ, R), OZ);
+  volcano.userData.key = 'olympus';
+  g.add(volcano);
+
+  /* 水手谷 */
+  const CX = 12, CZ = -4;
+  const canyon = makeCanyon(7, R);
+  canyon.position.set(CX, surfaceY(CX, CZ, R), CZ);
+  canyon.userData.key = 'canyon';
+  g.add(canyon);
+
+  /* 极冠 */
+  const polar = makePolar(7);
+  polar.position.set(18, surfaceY(18, 18, R) + .4, 18);
+  polar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+    new THREE.Vector3(18, surfaceY(18, 18, R) + R, 18).normalize());
+  polar.userData.key = 'polar';
+  g.add(polar);
+
+  /* 尘埃粒子 */
+  const dust = new THREE.Group();
+  const dustMat = new THREE.SpriteMaterial({
+    map: glowTex(), color: 0xd9a274, transparent: true, opacity: .16,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  for (let i = 0; i < 26; i++) {
+    const s = new THREE.Sprite(dustMat.clone());
+    const x = rndRange(-34, 34), z = rndRange(-34, 34);
+    s.position.set(x, surfaceY(x, z, R) + rndRange(1.5, 5), z);
+    s.scale.setScalar(rndRange(5, 11));
+    dust.add(s);
+  }
+  g.add(dust);
+
+  const labels = [
+    { key: 'olympus', hidden: () => !state.b.showLabel, name: '奥林帕斯山', color: '#f0b18a', pos: () => volcano.position.clone().add(new THREE.Vector3(0, 7, 0)), rad: 3 },
+    { key: 'canyon', hidden: () => !state.b.showLabel, name: '水手谷', color: '#e09575', pos: () => canyon.position.clone().add(new THREE.Vector3(0, 1.8, 0)), rad: 2 },
+    { key: 'polar', hidden: () => !state.b.showLabel, name: '极冠', color: '#dbe9f7', pos: () => polar.position.clone().add(new THREE.Vector3(0, 2, 0)), rad: 2 },
+    { key: 'crater', hidden: () => !state.b.showLabel, name: '撞击坑', color: '#d9a284', pos: () => new THREE.Vector3(-18, surfaceY(-18, 6, R) + 2, 6), rad: 1 }
+  ];
+
+  return {
+    group: g,
+    labels,
+    picks: [surf, volcano, canyon, polar, ...g.children.filter(o => o.userData.key === 'crater')],
+    update(dt, t) {
+      const f = state.b.feature;
+      volcano.visible = f === 'all' || f === 'olympus';
+      canyon.visible = f === 'all' || f === 'canyon';
+      polar.visible = f === 'all' || f === 'polar';
+      dust.visible = state.b.dust > .02;
+      dust.children.forEach((s, i) => {
+        s.material.opacity = (.05 + state.b.dust * .22) * (.6 + Math.sin(t * .4 + i) * .4);
+        s.position.x += dt * state.b.dust * (1.2 + (i % 4));
+        if (s.position.x > 36) s.position.x = -36;
+        s.position.y = surfaceY(s.position.x, s.position.z, R) + 1.5 + (i % 5);
+      });
+      const seasonScale = [1.15, .82, 1.08, 1.35][state.b.season] || 1;
+      polar.scale.setScalar(seasonScale);
+    },
+    hud() {
+      const nm = { all: '火星全景', olympus: '奥林帕斯山', canyon: '水手谷', polar: '极冠' }[state.b.feature] || '火星全景';
+      const sn = ['春季', '夏季', '秋季', '冬季'][state.b.season] || '春季';
+      drawPhaseIcon(90, true);
+      return { a: `${nm} · ${sn}`, b: `沙尘 ${(state.b.dust * 100).toFixed(0)}% ｜ 教学示意，非真实比例` };
+    }
+  };
+}
+/* =========================================================
+   模块 C：火星内部剖面
+   ========================================================= */
+function buildC() {
+  const g = new THREE.Group();
+  const base = makeBase(66, '火星剖面 · 教学示意模型', '圈层厚度经压缩，非真实比例');
+  base.position.y = -14;
+  g.add(base);
+
+  g.add(new THREE.HemisphereLight(0xd0b6ff, 0x0b1120, .62));
+  g.add(new THREE.AmbientLight(0x4a3040, .40));
+  const key = new THREE.DirectionalLight(0xfff0d8, 1.7);
+  key.position.set(16, 24, 20);
+  g.add(key, key.target);
+  const rimL = new THREE.DirectionalLight(0xffa070, .85);
+  rimL.position.set(-20, 8, -14);
+  g.add(rimL);
+
+  const R = 9;
+  const CUT = Math.PI * 1.5;
+  const CUT_ROT = Math.PI;
+  const DEFS = [
+    { key: 'crust', r0: R * .90, r1: R, color: 0xa85c3c, emis: 0x1f0f0a, name: '地壳' },
+    { key: 'mantle', r0: R * .30, r1: R * .90, color: 0xb86a36, emis: 0x2a1206, name: '地幔' },
+    { key: 'outer', r0: R * .145, r1: R * .30, color: 0xd9832f, emis: 0x3a1a04, name: '液态外核' },
+    { key: 'inner', r0: 0, r1: R * .145, color: 0xffd27a, emis: 0x4a2c04, name: '固态内核' }
+  ];
+
+  const layers = [];
+  const dirExplode = new THREE.Vector3(.70, .34, -.62).normalize();
+  const dirOut = new THREE.Vector3(.42, .86, .30).normalize();
+  const crustTex = marsTex();
+
+  DEFS.forEach((d, i) => {
+    const grp = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({
+      color: d.color, roughness: .82, metalness: .08, emissive: d.emis, emissiveIntensity: .5,
+      side: THREE.DoubleSide, transparent: true, opacity: 1
+    });
+    if (d.key === 'crust') { mat.map = crustTex; mat.color.set(0xffffff); }
+    grp.add(new THREE.Mesh(new THREE.SphereGeometry(d.r1, 72, 40, 0, CUT, 0, Math.PI), mat));
+
+    const capMat = new THREE.MeshStandardMaterial({
+      color: d.color, roughness: .9, metalness: .05, emissive: d.emis, emissiveIntensity: .35,
+      side: THREE.DoubleSide, transparent: true, opacity: 1
+    });
+    const innerR = Math.max(d.r0, .001);
+    const cap1 = new THREE.Mesh(new THREE.RingGeometry(innerR, d.r1, 64, 1, Math.PI / 2, Math.PI), capMat);
+    grp.add(cap1);
+    const cap2 = new THREE.Mesh(new THREE.RingGeometry(innerR, d.r1, 64, 1, -Math.PI / 2, Math.PI), capMat);
+    cap2.rotation.y = Math.PI / 2;
+    grp.add(cap2);
+
+    grp.userData.key = d.key;
+    g.add(grp);
+    layers.push({ def: d, grp, mat, capMat, idx: i });
+  });
+
+  const layered = () => state.c.coreMode === 'layered';
+  const labels = DEFS.map((d, i) => ({
+    key: i >= 2 ? 'core' : d.key,
+    name: d.name,
+    color: i === 0 ? '#e7b18c' : i === 1 ? '#d99a63' : i === 2 ? '#e8a24e' : '#ffd79a',
+    hidden: () => state.c.explode < 12 || (!layered() && i >= 2),
+    pos: () => {
+      const l = layers[i];
+      const r = (l.def.r0 + l.def.r1) / 2;
+      return dirOut.clone().multiplyScalar(r * 1.45).add(l.grp.position);
+    }
+  }));
+  labels.push({
+    key: 'core', name: '整体核心', color: '#e8a24e',
+    hidden: () => state.c.explode < 12 || layered(),
+    pos: () => dirOut.clone().multiplyScalar(3.6).add(layers[2].grp.position)
+  });
+
+  return {
+    group: g,
+    labels,
+    picks: layers.map(l => l.grp),
+    update() {
+      const e = state.c.explode / 100;
+      const isLayered = state.c.coreMode === 'layered';
+      const hi = state.c.hi;
+      const K = [0, 3.2, 6.2, 8.5];
+      layers.forEach((l, i) => {
+        const isCore = l.def.key === 'outer' || l.def.key === 'inner';
+        l.grp.position.copy(dirExplode).multiplyScalar(K[i] * e);
+        l.grp.rotation.y = CUT_ROT + e * .22;
+        let hot = false;
+        if (hi === 'crust') hot = l.def.key === 'crust';
+        else if (hi === 'mantle') hot = l.def.key === 'mantle';
+        else if (hi === 'core') hot = isCore;
+        const dim = hi !== 'all' && !hot;
+        l.mat.opacity = dim ? .22 : 1;
+        l.capMat.opacity = dim ? .22 : 1;
+        l.mat.emissiveIntensity = hot ? 1.6 : .5;
+        l.capMat.emissiveIntensity = hot ? 1.3 : .35;
+        if (l.def.key === 'inner' && !isLayered) {
+          l.grp.scale.setScalar(2.2);
+          l.mat.color.setHex(0xd9832f); l.capMat.color.setHex(0xd9832f);
+        } else {
+          l.grp.scale.setScalar(1);
+          l.mat.color.setHex(l.def.color); l.capMat.color.setHex(l.def.color);
+        }
+      });
+    },
+    hud() {
+      const map = { all: '全部圈层', crust: '地壳', mantle: '地幔', core: '核心' };
+      return {
+        a: `高亮：${map[state.c.hi]}`,
+        b: `展开 ${state.c.explode.toFixed(0)}% ｜ ${state.c.coreMode === 'layered' ? '内核 + 外核' : '整体核心'}`
+      };
+    },
+    viewTarget(k) {
+      if (k === 'core') return layers[2].grp.position.clone();
+      if (k === 'bound') return layers[1].grp.position.clone();
+      return new THREE.Vector3(0, 0, 0);
+    }
+  };
+}
+
+/* =========================================================
+   模块 D：探测器飞越火星
+   ========================================================= */
+function makeProbe(kind) {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: kind === 'tianwen1' ? 0xc9a227 : 0xb9a06a, roughness: .45, metalness: .55 });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xc8d0dc, roughness: .55, metalness: .5 });
+  const panel = new THREE.MeshStandardMaterial({ color: 0x244a92, roughness: .35, metalness: .6 });
+
+  const bus = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.2), gold);
+  g.add(bus);
+  [-1, 1].forEach(s => {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.6, .06, 1.1), panel);
+    wing.position.set(s * 2.3, 0, 0);
+    g.add(wing);
+  });
+  /* 高增益天线 */
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(.8, 24, 12, 0, TAU, 0, Math.PI * .38), silver);
+  dish.rotation.x = -Math.PI / 2;
+  dish.position.set(0, 1.0, 0);
+  g.add(dish);
+  const feed = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .6, 6), silver);
+  feed.position.set(0, 1.28, 0);
+  g.add(feed);
+  /* 相机筒 */
+  const cam = new THREE.Mesh(new THREE.CylinderGeometry(.18, .22, .55, 12), darkMat());
+  cam.rotation.z = Math.PI / 2;
+  cam.position.set(.95, -.1, 0);
+  cam.userData.key = 'flyby';
+  g.add(cam);
+  g.userData.key = kind;
+  return g;
+}
+
+function darkMat() {
+  return new THREE.MeshStandardMaterial({ color: 0x35404f, roughness: .6, metalness: .4 });
+}
+
+function buildD() {
+  const g = new THREE.Group();
+  const base = makeBase(260, '探测器飞越火星 · 教学示意模型', '地火距离、轨道与探测器尺寸经压缩');
+  base.position.y = -15;
+  g.add(base);
+  g.add(new THREE.HemisphereLight(0xc2d0ff, 0x0a0f18, .45));
+  g.add(new THREE.AmbientLight(0x33405c, .30));
+  const sunLight = new THREE.DirectionalLight(0xfff0d6, 1.5);
+  sunLight.position.set(-60, 40, 20);
+  g.add(sunLight, sunLight.target);
+
+  const R = 26;
+  const mars = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 40),
+    new THREE.MeshStandardMaterial({ map: marsTex(), roughness: 1 }));
+  mars.rotation.x = -1.15;
+  mars.userData.key = 'mars';
+  g.add(mars);
+  const marsGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex(), color: 0xe89a72, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .18
+  }));
+  marsGlow.scale.setScalar(R * 3.2);
+  g.add(marsGlow);
+
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(3.8, 32, 22),
+    new THREE.MeshStandardMaterial({ map: earthTex(), roughness: .9, emissive: 0x14243c, emissiveIntensity: .5 }));
+  earth.position.set(-118, 28, -46);
+  earth.userData.key = 'earth';
+  g.add(earth);
+  const earthGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex(), color: 0x6fa8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .32
+  }));
+  earthGlow.scale.setScalar(16);
+  earthGlow.position.copy(earth.position);
+  g.add(earthGlow);
+
+  /* 地火转移轨道 */
+  const transfer = new THREE.CatmullRomCurve3([
+    earth.position.clone(),
+    new THREE.Vector3(-80, 20, -10),
+    new THREE.Vector3(-42, 12, 18),
+    new THREE.Vector3(-12, 6, 26)
+  ]);
+  const transferLine = pathLine(transfer.getPoints(72), 0x9fb6da, .26, true);
+  g.add(transferLine);
+
+  /* 飞越双曲线：近火点高度用 altitude 控制 */
+  const flyBase = new THREE.Vector3(-R * 1.25, R * .36, R * .92);
+  const flyCurve = () => {
+    const k = state.d.altitude;
+    const s = R * (1.08 + k * .52);
+    return new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-s * 1.8, s * .45, s * 1.5),
+      flyBase.clone().multiplyScalar(k),
+      new THREE.Vector3(-R * .42, R * (.5 + k * .35), R * (1.12 + k * .5)),
+      new THREE.Vector3(R * .62, R * (.42 + k * .3), R * (1.0 + k * .45)),
+      new THREE.Vector3(R * 1.8, R * .3, R * .5)
+    ]);
+  };
+  let curve = flyCurve();
+  let flyLine = pathLine(curve.getPoints(80), 0xffc98a, .42, true);
+  g.add(flyLine);
+
+  /* 相机视锥 */
+  const fov = new THREE.Mesh(new THREE.ConeGeometry(6, 24, 4, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: .10, side: THREE.DoubleSide, depthWrite: false }));
+  fov.rotation.z = Math.PI / 2;
+  g.add(fov);
+
+  const probe = makeProbe('mariner4');
+  probe.scale.setScalar(1.5);
+  g.add(probe);
+
+  /* 火星表面的观测点标记 */
+  const targetRing = new THREE.Mesh(new THREE.TorusGeometry(3.4, .1, 6, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: .8, depthWrite: false }));
+  targetRing.position.set(-7, 17, 17);
+  targetRing.lookAt(0, 0, 0);
+  g.add(targetRing);
+
+  const MISSION = {
+    mariner4: { name: '水手4号', year: '1965', dist: '9846 km', key: 'mariner4', color: 0xb9a06a },
+    mariner7: { name: '水手7号', year: '1969', dist: '3700 km', key: 'mariner7', color: 0xc8b088 },
+    tianwen1: { name: '天问一号', year: '2021', dist: '近火点', key: 'tianwen1', color: 0xc9a227 }
+  };
+
+  const labels = [
+    { key: 'probe', name: '探测器（点击查看档案）', color: '#ffd79a', pos: () => probe.position.clone().add(new THREE.Vector3(0, 3.4, 0)), rad: 2.2 },
+    { key: 'mars', name: '火星', color: '#e89a72', pos: () => new THREE.Vector3(0, R + 2, 0), rad: R },
+    { key: 'earth', name: '地球', color: '#7db1ff', pos: () => earth.position.clone(), rad: 4 },
+    { key: 'flyby', name: '飞越轨迹', color: '#ffcf8a', pos: () => curve.getPointAt(.5).clone() },
+    { key: 'orbit', name: '地火转移轨道', color: '#9fb6da', pos: () => transfer.getPointAt(.5).clone() }
+  ];
+
+  const PH = PHASE_D.length - 1;
+  const AUTO = ['all', 'all', 'all', 'approach', 'flyby', 'flyby', 'all', 'all'];
+  let lastAuto = -1, lastMission = '';
+
+  return {
+    group: g,
+    labels,
+    picks: [probe, mars, earth],
+    update(dt, t) {
+      const mk = state.d.mission;
+      const M = MISSION[mk] || MISSION.mariner4;
+      if (mk !== lastMission) {
+        lastMission = mk;
+        probe.userData.key = M.key;
+      }
+      /* 重建飞越曲线 */
+      const nc = flyCurve();
+      if (state.d.altitude !== this._alt) {
+        this._alt = state.d.altitude;
+        g.remove(flyLine);
+        flyLine = pathLine(nc.getPoints(80), 0xffc98a, .42, true);
+        g.add(flyLine);
+      }
+      curve = nc;
+
+      const p = clamp(state.d.phase, 0, PH);
+      let pos;
+      if (p < 1) pos = earth.position.clone().lerp(transfer.getPointAt(.12), clamp01(p));
+      else if (p < 2.2) pos = transfer.getPointAt(clamp01((p - 1) / 1.2));
+      else if (p < 3.3) pos = transfer.getPointAt(.98).lerp(curve.getPointAt(.02), clamp01((p - 2.2) / 1.1));
+      else if (p < 5.4) pos = curve.getPointAt(clamp01((p - 3.3) / 2.1));
+      else if (p < 6.3) pos = curve.getPointAt(clamp01(.48 + (p - 5.4) * .42));
+      else pos = curve.getPointAt(.94);
+      probe.position.copy(pos);
+
+      const autoKey = AUTO[Math.round(p)] || 'all';
+      if (autoKey !== lastAuto) {
+        lastAuto = autoKey;
+        if (state.module === 'd') applyView(autoKey, false);
+      }
+
+      /* 姿态：相机基本朝向火星 */
+      const look = new THREE.Vector3(0, 0, 0).sub(pos).normalize();
+      probe.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), look);
+      probe.rotation.z += Math.sin(t * .4) * .03;
+
+      fov.visible = state.d.showFov && p >= 3 && p <= 6.5;
+      if (fov.visible) {
+        fov.position.copy(pos);
+        fov.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), look);
+        fov.scale.setScalar(1 + state.d.altitude * .3);
+      }
+      targetRing.visible = p >= 3.4 && p <= 6.4;
+      transferLine.visible = p < 3.4;
+      flyLine.visible = p >= 2.6;
+      earthGlow.material.opacity = .32;
+      mars.rotation.y = t * .12;
+    },
+    hud() {
+      const i = Math.round(clamp(state.d.phase, 0, PH));
+      const M = MISSION[state.d.mission] || MISSION.mariner4;
+      return { a: `阶段 ${i + 1}/${PH + 1} · ${PHASE_D[i].n}`, b: `${M.name}（${M.year}）｜ 最近距离 ${M.dist}` };
+    },
+    viewTarget(k) {
+      if (k === 'probe') return probe.position.clone();
+      return new THREE.Vector3(0, 0, 0);
+    }
+  };
+}
+
+/* =========================================================
+   模块 E：探测器在火星工作
+   ========================================================= */
+function makeLander(kind) {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({
+    color: kind === 'curiosity' ? 0xb98b3e : kind === 'perseverance' ? 0xd0b25c : 0xc9a227,
+    roughness: .5, metalness: .45
+  });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xc3cad6, roughness: .55, metalness: .5 });
+  const skyCrane = kind !== 'zhurong';
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.65, .85, skyCrane ? 10 : 8), gold);
+  body.position.y = 1.25; g.add(body);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(.95, 1.25, .45, 10), silver);
+  top.position.y = 1.92; g.add(top);
+
+  const legs = skyCrane ? 8 : 4;
+  for (let i = 0; i < legs; i++) {
+    const a = Math.PI / legs + i * Math.PI * 2 / legs;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, skyCrane ? 1.9 : 1.5, 6), silver);
+    leg.position.set(Math.cos(a) * 1.55, .65, Math.sin(a) * 1.55);
+    leg.rotation.z = -Math.cos(a) * .42;
+    leg.rotation.x = Math.sin(a) * .42;
+    g.add(leg);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .08, 12), silver);
+    pad.position.set(Math.cos(a) * 2.2, .05, Math.sin(a) * 2.2);
+    g.add(pad);
+  }
+  if (skyCrane) {
+    /* 天空起重机：四根吊索从平台上垂下 */
+    const cableMat = new THREE.MeshBasicMaterial({ color: 0xe8eef7, transparent: true, opacity: .7 });
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 2.6, 5), cableMat);
+      c.position.set(sx * 1.15, 2.5, sz * 1.15);
+      g.add(c);
+    }));
+  } else {
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(2.6, .1, 1.2), silver);
+    ramp.position.set(2.3, .55, 0); ramp.rotation.z = -.3;
+    g.add(ramp);
+  }
+  g.userData.key = 'lander';
+  return g;
+}
+
+function makeRover(kind) {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({
+    color: kind === 'zhurong' ? 0xd6b44e : kind === 'perseverance' ? 0xd8c37a : 0xb9823c,
+    roughness: .5, metalness: .5
+  });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xb9c2d0, roughness: .6, metalness: .4 });
+  const tire = new THREE.MeshStandardMaterial({ color: 0x3d4550, roughness: 1 });
+  const solar = new THREE.MeshStandardMaterial({ color: 0x264b93, roughness: .35, metalness: .55 });
+  const isZ = kind === 'zhurong', isP = kind === 'perseverance';
+
+  /* 车体尺寸不同：祝融最小最扁，毅力最大 */
+  const BW = isZ ? 1.9 : isP ? 2.6 : 2.3;
+  const BH = isZ ? .55 : isP ? .82 : .72;
+  const BD = isZ ? 1.3 : isP ? 1.75 : 1.5;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, BD), gold);
+  body.position.y = isZ ? .82 : 1.0; g.add(body);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(BW * .9, .09, BD * .9), silver);
+  deck.position.y = (isZ ? .82 : 1.0) + BH / 2 + .05; g.add(deck);
+
+  /* 六轮：位置、轮径按车型区分 */
+  const wr = isZ ? .28 : isP ? .42 : .37;
+  for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(wr, wr, .2, 14), tire);
+    w.rotation.x = Math.PI / 2;
+    w.position.set(sx * (BW * .48), wr, sz * (BD * .44));
+    w.userData.wheel = true;
+    g.add(w);
+  }
+
+  /* 桅杆相机：毅力号双目大镜头，好奇号单桅双镜，祝融号低矮 */
+  const mastH = isZ ? .85 : isP ? 1.5 : 1.25;
+  const mastY = (isZ ? .82 : 1.0) + BH / 2;
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, mastH, 8), silver);
+  mast.position.set(BW * .24, mastY + mastH / 2, 0); g.add(mast);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(isP ? .85 : .62, isP ? .34 : .28, .32), silver);
+  head.position.set(BW * .24, mastY + mastH, 0); g.add(head);
+  const lensR = isP ? .13 : .095;
+  [-1, 1].forEach(s => {
+    const eye = new THREE.Mesh(new THREE.CylinderGeometry(lensR, lensR, .18, 12), darkMat());
+    eye.rotation.z = Math.PI / 2;
+    eye.position.set(BW * .24, mastY + mastH, s * (isP ? .28 : .19));
+    g.add(eye);
+  });
+  if (isP) {
+    /* Mastcam-Z 顶部导航相机 */
+    const nav = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .2, 10), darkMat());
+    nav.position.set(BW * .24, mastY + mastH + .3, 0);
+    g.add(nav);
+  }
+
+  if (isZ) {
+    /* 祝融号：四片蝴蝶式蓝色太阳能翼——与另外两辆核电池车明显不同 */
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.5, .045, .78), solar);
+      wing.position.set(sx * 1.15, mastY + .12, sz * .92);
+      wing.rotation.x = sz * .10;
+      wing.rotation.z = sx * .06;
+      g.add(wing);
+    }));
+  } else {
+    /* 核电池：毅力号四鳍、好奇号八鳍 */
+    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .9, 10), silver);
+    rtg.rotation.z = Math.PI / 2;
+    rtg.position.set(-BW * .44, mastY + .22, 0);
+    g.add(rtg);
+    const fins = isP ? 4 : 8;
+    for (let i = 0; i < fins; i++) {
+      const a = i * Math.PI * 2 / fins;
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(.06, .55, .5), silver);
+      fin.position.set(-BW * .44, mastY + .22 + Math.cos(a) * .35, Math.sin(a) * .35);
+      fin.rotation.x = a;
+      g.add(fin);
+    }
+  }
+
+  /* 机械臂：毅力号带转塔钻，好奇号带铲斗，祝融号短臂 */
+  const arm = new THREE.Group();
+  const aLen = isZ ? .75 : isP ? 1.35 : 1.15;
+  const upper = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, aLen, 8), silver);
+  upper.rotation.z = -.55; upper.position.set(aLen * .38, -aLen * .38, 0);
+  arm.add(upper);
+  const lower = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, aLen * .82, 8), silver);
+  lower.rotation.z = -.12; lower.position.set(aLen * .82, -aLen * .8, 0);
+  arm.add(lower);
+  let tool;
+  if (isP) {
+    tool = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .45, 12), darkMat());
+  } else if (kind === 'curiosity') {
+    tool = new THREE.Mesh(new THREE.BoxGeometry(.4, .12, .5), darkMat());
+  } else {
+    tool = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), darkMat());
+  }
+  tool.position.set(aLen * 1.2, -aLen * 1.12, 0);
+  arm.add(tool);
+  arm.position.set(BW * .42, mastY + .1, BD * .34);
+  arm.userData.key = 'sample';
+  g.add(arm);
+  g.userData.key = kind;
+  g.userData.arm = arm;
+
+  /* 毅力号腹部带机智号直升机 */
+  if (isP) {
+    const heli = new THREE.Group();
+    const hb = new THREE.Mesh(new THREE.BoxGeometry(.35, .18, .35), silver);
+    heli.add(hb);
+    [-1, 1].forEach(s => {
+      const rotor = new THREE.Mesh(new THREE.BoxGeometry(1.1, .02, .06), silver);
+      rotor.position.y = .32 + s * .02;
+      heli.add(rotor);
+    });
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .3, 5), silver);
+    leg.position.y = -.2; heli.add(leg);
+    heli.position.set(-.3, .45, BD * .32);
+    heli.userData.key = 'perseverance';
+    g.add(heli);
+  }
+  return g;
+}
+
+function makeOrbiter() {
+  const g = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: .5, metalness: .55 });
+  const panel = new THREE.MeshStandardMaterial({ color: 0x274b8c, roughness: .35, metalness: .6 });
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, .9, 1), metal));
+  [-1, 1].forEach(s => {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(2.4, .05, .9), panel);
+    w.position.set(s * 2.1, 0, 0);
+    g.add(w);
+  });
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(.7, 20, 10, 0, TAU, 0, Math.PI * .4),
+    new THREE.MeshStandardMaterial({ color: 0xd2d8e2, roughness: .5, side: THREE.DoubleSide }));
+  dish.rotation.x = Math.PI / 2;
+  dish.position.y = -.9;
+  g.add(dish);
+  g.userData.key = 'relay';
+  return g;
+}
+
+/* 进入—下降—着陆过程的特效组：防热罩、降落伞、反推火焰、扬尘 */
+function makeEDL() {
+  const g = new THREE.Group();
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(1.65, 28, 14, 0, TAU, Math.PI * .5, Math.PI * .5),
+    new THREE.MeshStandardMaterial({ color: 0x4b2b22, roughness: .9, emissive: 0xd94a12, emissiveIntensity: .8, side: THREE.DoubleSide }));
+  shield.position.y = -.2;
+  g.add(shield);
+
+  const canopy = new THREE.Group();
+  const chute = new THREE.Mesh(new THREE.SphereGeometry(3.1, 32, 14, 0, TAU, 0, Math.PI * .5),
+    new THREE.MeshStandardMaterial({ color: 0xe8d9c0, roughness: .9, side: THREE.DoubleSide }));
+  chute.scale.y = .52;
+  canopy.add(chute);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(.045, .02, 3.1),
+      new THREE.MeshStandardMaterial({ color: 0xb9a98f, roughness: 1 }));
+    rib.position.set(Math.cos(a) * 1.5, .1, Math.sin(a) * 1.5);
+    rib.rotation.y = -a;
+    canopy.add(rib);
+  }
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xe8eef7, transparent: true, opacity: .8 });
+  const pos = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    pos.push(Math.cos(a) * 2.9, .1, Math.sin(a) * 2.9, Math.cos(a) * .7, -4.6, Math.sin(a) * .7);
+  }
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  canopy.add(new THREE.LineSegments(lg, lineMat));
+  g.add(canopy);
+
+  const flame = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex(), color: 0xffb066, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0
+  }));
+  flame.scale.setScalar(4.5);
+  flame.position.y = -1.2;
+  g.add(flame);
+
+  const dust = [];
+  const dustMat = new THREE.SpriteMaterial({
+    map: glowTex(), color: 0xd6a077, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0
+  });
+  for (let i = 0; i < 12; i++) {
+    const s = new THREE.Sprite(dustMat.clone());
+    const a = i * Math.PI / 6;
+    s.position.set(Math.cos(a) * 2.2, .3, Math.sin(a) * 2.2);
+    s.scale.setScalar(3);
+    g.add(s); dust.push(s);
+  }
+  return { group: g, shield, canopy, flame, dust };
+}
+
+function buildE() {
+  const g = new THREE.Group();
+  const R = 78;
+  const base = makeBase(190, '火星表面作业 · 教学示意模型', '着陆点位置、巡视器尺寸与轨道高度经压缩');
+  base.position.y = -R - 6;
+  g.add(base);
+  g.add(new THREE.HemisphereLight(0xffc49c, 0x0a0f18, .5));
+  g.add(new THREE.AmbientLight(0x50302a, .28));
+  const sun = new THREE.DirectionalLight(0xfff2dc, 1.6);
+  sun.position.set(-34, 46, 30);
+  g.add(sun, sun.target);
+
+  const surf = marsSurface(R);
+  surf.userData.key = 'mars';
+  g.add(surf);
+
+  /* 三个任务各自的着陆区，分散在火星表面不同位置 */
+  const MISSION = {
+    zhurong: { name: '祝融号', key: 'zhurong', site: '乌托邦平原', year: '2021', xy: [-16, 10] },
+    perseverance: { name: '毅力号', key: 'perseverance', site: '耶泽罗撞击坑', year: '2021', xy: [13, -13] },
+    curiosity: { name: '好奇号', key: 'curiosity', site: '盖尔撞击坑', year: '2012', xy: [22, 16] }
+  };
+  let cur = MISSION.zhurong;
+  let sitePos = new THREE.Vector3(), siteDir = new THREE.Vector3(0, 1, 0);
+  let driveCurve = null, track = null, entryLine = null;
+
+  let lander = makeLander('zhurong');
+  lander.scale.setScalar(1.7);
+  g.add(lander);
+  let rover = makeRover('zhurong');
+  rover.scale.setScalar(1.45);
+  g.add(rover);
+
+  const edl = makeEDL();
+  g.add(edl.group);
+
+  const orbiter = makeOrbiter();
+  orbiter.scale.setScalar(1.6);
+  g.add(orbiter);
+
+  /* 中继链路 */
+  const linkGeo = new THREE.BufferGeometry();
+  linkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+  const link = new THREE.Line(linkGeo,
+    new THREE.LineDashedMaterial({ color: 0x8fd2ff, dashSize: 1.6, gapSize: 1.1, transparent: true, opacity: .8 }));
+  g.add(link);
+  const linkDot = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xbfe4ff }));
+  g.add(linkDot);
+
+  const sampleRing = new THREE.Mesh(new THREE.TorusGeometry(1.3, .07, 6, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: .8, depthWrite: false }));
+  sampleRing.rotation.x = -Math.PI / 2;
+  g.add(sampleRing);
+
+  /* 着陆区标记圈 */
+  const siteRing = new THREE.Mesh(new THREE.TorusGeometry(4.2, .1, 6, 56),
+    new THREE.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: .75, depthWrite: false }));
+  g.add(siteRing);
+
+  function siteAt(M) {
+    const [x, z] = M.xy;
+    const y = surfaceY(x, z, R);
+    const p = new THREE.Vector3(x, y, z);
+    const n = new THREE.Vector3(x, y + R, z).normalize();
+    return { p, n };
+  }
+
+  function rebuildMission(mk) {
+    cur = MISSION[mk] || MISSION.zhurong;
+    const s = siteAt(cur);
+    sitePos = s.p; siteDir = s.n;
+
+    if (track) { g.remove(track); track.geometry.dispose(); }
+    if (entryLine) { g.remove(entryLine); entryLine.geometry.dispose(); }
+    if (driveCurve) driveCurve = null;
+
+    /* 行驶路线：沿着陆点切向前进，贴合球面 */
+    const tangent = new THREE.Vector3(siteDir.z, 0, -siteDir.x).normalize();
+    const pts = [];
+    for (let i = 0; i <= 32; i++) {
+      const u = i / 32;
+      const x = sitePos.x + tangent.x * (4.5 + u * 18);
+      const z = sitePos.z + tangent.z * (4.5 + u * 18);
+      pts.push(new THREE.Vector3(x, surfaceY(x, z, R) + .16, z));
+    }
+    driveCurve = new THREE.CatmullRomCurve3(pts);
+    track = pathLine(pts, 0xffc98a, .42, true);
+    g.add(track);
+
+    /* 进入轨迹：从高空斜着落向着陆点 */
+    const ep = [sitePos.clone().addScaledVector(siteDir, 62).addScaledVector(tangent, -26),
+      sitePos.clone().addScaledVector(siteDir, 34).addScaledVector(tangent, -12),
+      sitePos.clone().addScaledVector(siteDir, 13),
+      sitePos.clone()];
+    entryLine = pathLine(ep, 0xffb27a, .34, true);
+    g.add(entryLine);
+
+    siteRing.position.copy(sitePos).addScaledVector(siteDir, .3);
+    siteRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), siteDir);
+
+    /* 重建模型 */
+    const nr = makeRover(mk);
+    nr.scale.copy(rover.scale);
+    g.remove(rover); g.add(nr); rover = nr;
+    const nl = makeLander(mk);
+    nl.scale.copy(lander.scale);
+    g.remove(lander); g.add(nl); lander = nl;
+
+    orbiter.position.copy(sitePos).add(new THREE.Vector3(26, 34, -20));
+    lastAuto = -1; cruise = null;
+  }
+
+  let lastMission = '', lastAuto = -1;
+  let cruise = null, trackT = 0, camManual = false;
+  rebuildMission('zhurong');
+
+  const labels = [
+    { key: 'lander', hidden: () => !lander.visible, name: '着陆平台', color: '#ffd79a', pos: () => lander.position.clone().addScaledVector(siteDir, 4.4), rad: 2.2 },
+    { key: 'rover', hidden: () => !rover.visible, name: '巡视器（点击查看档案）', color: '#ffe0a0', pos: () => rover.position.clone().addScaledVector(siteDir, 4.2), rad: 2 },
+    { key: 'sample', hidden: () => !sampleRing.visible, name: '采样区', color: '#e8a0a0', pos: () => sampleRing.position.clone().addScaledVector(siteDir, 1.2), rad: 1 },
+    { key: 'relay', hidden: () => !orbiter.visible, name: '中继轨道器', color: '#9fc4ff', pos: () => orbiter.position.clone(), rad: 1.6 },
+    { key: 'site', name: '乌托邦平原', color: '#e89a72', pos: () => sitePos.clone().addScaledVector(siteDir, 1.5), rad: 4 }
+  ];
+  /* setLabels 只接受字符串名称，按当前任务更新着陆区标签文本 */
+  function refreshLabels() {
+    const names = ['乌托邦平原', '耶泽罗撞击坑', '盖尔撞击坑'];
+    const it = labelItems.find(x => x.el && names.includes(x.el.querySelector('b')?.textContent));
+    if (it) it.el.querySelector('b').textContent = cur.site;
+  }
+
+  const PH = PHASE_E.length - 1;
+  const AUTO = ['descent', 'descent', 'descent', 'site', null, null, 'rover', 'all'];
+
+  return {
+    group: g,
+    labels,
+    get picks() { return [rover, lander, orbiter, surf]; },
+    update(dt, t) {
+      const mk = state.e.mission;
+      if (mk !== lastMission) { lastMission = mk; rebuildMission(mk); refreshLabels(); }
+
+      const p = clamp(state.e.phase, 0, PH);
+      const align = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), siteDir);
+
+      /* ---- 完整着陆动画：高空进入 → 降落伞 → 抛伞反推 → 触地扬尘 ---- */
+      let alt = 0;
+      if (p < .9) alt = THREE.MathUtils.lerp(62, 34, p / .9);
+      else if (p < 1.8) alt = THREE.MathUtils.lerp(34, 12, (p - .9) / .9);
+      else if (p < 2.45) alt = THREE.MathUtils.lerp(12, 0, easeOut(clamp01((p - 1.8) / .65)));
+      lander.position.copy(sitePos).addScaledVector(siteDir, alt);
+      lander.quaternion.copy(align);
+      lander.visible = true;
+
+      edl.group.position.copy(lander.position);
+      edl.group.quaternion.copy(align);
+      edl.shield.visible = p < .95;
+      edl.canopy.visible = p >= .9 && p < 1.85;
+      if (edl.canopy.visible) {
+        const k = clamp01((p - .9) / .12);
+        edl.canopy.scale.setScalar(k);
+        edl.canopy.position.y = 7.2;
+        edl.canopy.rotation.y = t * .35;
+      }
+      edl.flame.visible = p >= 1.85 && p < 2.5;
+      edl.flame.material.opacity = edl.flame.visible ? .55 + Math.sin(t * 22) * .25 : 0;
+      edl.flame.scale.setScalar(3.4 + Math.sin(t * 18) * .8);
+      edl.dust.forEach((s, i) => {
+        const vis = p >= 2.3 && p < 3.2;
+        s.visible = vis;
+        if (!vis) return;
+        const k = clamp01((p - 2.3) / .9);
+        s.material.opacity = (1 - k) * .38;
+        s.scale.setScalar(2 + k * 7);
+        const a = i * Math.PI / 6;
+        s.position.set(Math.cos(a) * (2 + k * 7), .4 + k * 1.5, Math.sin(a) * (2 + k * 7));
+      });
+      entryLine.visible = p < 2.5;
+
+      /* ---- 巡视器：驶离平台 → 沿路径行驶 ---- */
+      const driving = p >= 3.3;
+      rover.visible = driving;
+      const u = clamp01((p - 3.3) / 2.4) * state.e.drive;
+      const rp = driveCurve.getPointAt(clamp01(u));
+      rover.position.set(rp.x, rp.y + .2, rp.z);
+      rover.quaternion.copy(align);
+      const ahead = driveCurve.getPointAt(clamp01(u + .02));
+      const tangentYaw = Math.atan2(ahead.x - rp.x, ahead.z - rp.z);
+      rover.rotateY(tangentYaw);
+      rover.children.forEach(c => { if (c.userData.wheel) c.rotation.y -= dt * 2.6; });
+
+      const arm = rover.userData.arm;
+      if (arm) {
+        arm.visible = state.e.arm && p >= 5;
+        arm.rotation.z = state.e.arm ? Math.sin(t * .8) * .18 - .25 : 0;
+        arm.rotation.x = state.e.arm ? Math.sin(t * .55) * .12 : 0;
+      }
+      sampleRing.visible = state.e.arm && p >= 5;
+      sampleRing.position.copy(rp).addScaledVector(siteDir, .12).add(new THREE.Vector3(2, 0, .4));
+      sampleRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), siteDir);
+      track.visible = state.e.showTraj && driving;
+      siteRing.visible = p < 3.4;
+
+      /* ---- 行驶阶段自动运镜：近景 → 中景 → 全景 ---- */
+      const autoKey = AUTO[Math.round(p)];
+      if (autoKey && autoKey !== lastAuto) {
+        lastAuto = autoKey;
+        cruise = null;
+        if (state.module === 'e') {
+          camManual = false;
+          if (autoKey === 'descent') trackT = 1;
+          else applyView(autoKey, false);
+        }
+      }
+      /* 着陆段：镜头跟随下降中的着陆器 */
+      if (p < 3.2 && state.module === 'e' && !camManual) {
+        trackT += dt;
+        if (trackT > .32) {
+          trackT = 0;
+          controls.flyTo({ r: 34, phi: 72, theta: 34, target: lander.position.clone().addScaledVector(siteDir, -1) }, .4);
+        }
+      }
+      if (!autoKey && p >= 3.3 && p < 6.5) {
+        if (!cruise) cruise = { t: 0, stage: 0, done: false };
+        if (!cruise.done && state.module === 'e' && !camManual) {
+          cruise.t += dt;
+          const mid = driveCurve.getPointAt(.5);
+          if (cruise.t > .15 && cruise.stage === 0) {
+            cruise.stage = 1;
+            controls.flyTo({ r: 20, phi: 76, theta: 42, target: rover.position.clone().addScaledVector(siteDir, 1) }, .9);
+          } else if (cruise.t > 1.7 && cruise.stage === 1) {
+            cruise.stage = 2;
+            controls.flyTo({ r: 58, phi: 72, theta: 40, target: mid }, 1.1);
+          } else if (cruise.t > 3.5 && cruise.stage === 2) {
+            cruise.stage = 3; cruise.done = true;
+            controls.flyTo({ r: 150, phi: 70, theta: 30, target: sitePos.clone() }, 1.3);
+          }
+        }
+      }
+
+      /* ---- 中继链路 ---- */
+      orbiter.visible = state.e.relay;
+      link.visible = state.e.relay && p >= 6;
+      linkDot.visible = link.visible;
+      if (link.visible) {
+        const arr = linkGeo.attributes.position;
+        arr.setXYZ(0, rp.x, rp.y + 2, rp.z);
+        arr.setXYZ(1, orbiter.position.x, orbiter.position.y, orbiter.position.z);
+        arr.needsUpdate = true;
+        linkGeo.computeBoundingSphere();
+        link.computeLineDistances();
+        const f = (t * .45) % 1;
+        linkDot.position.set(
+          THREE.MathUtils.lerp(rp.x, orbiter.position.x, f),
+          THREE.MathUtils.lerp(rp.y + 2, orbiter.position.y, f),
+          THREE.MathUtils.lerp(rp.z, orbiter.position.z, f)
+        );
+      }
+      orbiter.rotation.y = t * .25;
+    },
+    hud() {
+      const i = Math.round(clamp(state.e.phase, 0, PH));
+      return { a: `阶段 ${i + 1}/${PH + 1} · ${PHASE_E[i].n}`, b: `${cur.name} · ${cur.site} ｜ 中继${state.e.relay ? '开启' : '关闭'}` };
+    },
+    cancelCruise() {
+      camManual = true;
+      if (cruise) cruise.done = true;
+    },
+    /* 巡视器近景从行驶方向前方取景，让车在前、着陆平台退到车后 */
+    viewAdjust(k, v) {
+      if ((k === 'rover' || k === 'arm') && driveCurve) {
+        const a = driveCurve.getPointAt(.08), b2 = driveCurve.getPointAt(.55);
+        v.theta = Math.atan2(b2.x - a.x, b2.z - a.z) * RAD;
+        v.phi = 74;
+        if (k === 'rover') v.r = 17;
+      }
+      return v;
+    },
+    viewTarget(k) {
+      if (k === 'rover') return rover.position.clone().addScaledVector(siteDir, 1);
+      if (k === 'arm') return rover.position.clone().addScaledVector(siteDir, 1.4).add(new THREE.Vector3(2, 0, .4));
+      if (k === 'site') return sitePos.clone().addScaledVector(siteDir, 1.2);
+      return new THREE.Vector3(0, 0, 0);
+    }
+  };
+}
+/* ---------------- 启动 ---------------- */
+async function main() {
+  try {
+    THREE = await loadThree();
+    tmpV.a = new THREE.Vector3(); tmpV.b = new THREE.Vector3();
+
+    renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070e);
+    scene.fog = null;
+
+    camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.35, 4000);
+
+    starField = makeStars();
+    scene.add(starField);
+
+    controls = new OrbitCam(camera, renderer.domElement);
+    controls.onTap = onTap;
+
+    /* 构建五个模块 */
+    built.a = buildA();
+    built.b = buildB();
+    built.c = buildC();
+    built.d = buildD();
+    built.e = buildE();
+    Object.entries(built).forEach(([k, b]) => {
+      b.group.visible = false;
+      b.appear = 0;
+      scene.add(b.group);
+    });
+
+    bindUI();
+    state.module = '';
+    setModule('a', true);
+    setTimeout(() => {
+      controls.sph.set(MODS.a.views.all.r, MODS.a.views.all.phi * DEG, MODS.a.views.all.theta * DEG);
+      controls.target.set(0, 0, 0);
+      controls.apply();
+    }, 30);
+    updatePlayIcon();
+    if (innerWidth <= 900) $('#panel').classList.add('collapsed');
+
+    window.__moon = { state, built, controls, camera, renderer, scene, setModule, select, setPhase, MODS };
+
+    requestAnimationFrame(t => { lastT = t; loop(t); });
+    setTimeout(() => {
+      $('#loader').classList.add('done');
+      setTimeout(() => $('#loader').remove(), 700);
+    }, 420);
+  } catch (err) {
+    console.error(err);
+    $('#loader').innerHTML = `<p style="color:#ff9a9a;letter-spacing:.04em">3D 引擎加载失败</p>
+      <p style="max-width:420px;text-align:center;line-height:1.8">本页面需要联网加载 Three.js。<br>请检查网络后刷新。</p>`;
+  }
+}
+
+main();
+</script>
+</body>
+</html>
