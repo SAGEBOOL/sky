@@ -101,6 +101,8 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   color:#9fb3d2;text-shadow:0 1px 6px rgba(0,0,0,.95)}
 #mascot .credit b{font-weight:500;color:#d0e0f5}
 #mascot .credit small{font-size:9.5px;color:#93a7c6;letter-spacing:.04em}
+#mascot .credit .views{color:#ffdca6;font-variant-numeric:tabular-nums}
+#mascot .credit .views b{font-weight:600;color:#ffcf82;font-size:11px}
 @keyframes mfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 
 @media (max-width:760px){
@@ -152,7 +154,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 
 <div id="mascot" title="点击查看操作说明">
   <img src="assets/coolfrog.png" alt="酷蛙">
-  <div class="credit"><b>DAGUAN99@126.com</b><small>© 2026 +AI STUDIO. All Rights Reserved.</small></div>
+  <div class="credit"><b>DAGUAN99@126.com</b><small>© 2026 +AI STUDIO. All Rights Reserved.</small><small class="views">浏览量 <b id="viewCount">19,000</b></small></div>
   <span class="bubble">点击查看操作说明</span>
 </div>
 
@@ -725,6 +727,24 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   requestAnimationFrame(tick);
   requestAnimationFrame(starLoop);
   requestAnimationFrame(() => document.getElementById('fade').classList.add('out'));
+})();
+</script>
+
+<script>
+// 酷蛙底部浏览量：基数 19000，实时计数由 Abacus 提供
+(function () {
+  const el = document.getElementById('viewCount');
+  if (!el) return;
+  const fmt = n => Number(n).toLocaleString('zh-CN');
+  const API = 'https://abacus.jasoncameron.dev';
+  const read = path => fetch(API + path, { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)));
+
+  read('/hit/sky.mydsart.work/views')
+    .then(d => { el.textContent = fmt(d.value); })
+    .catch(() => read('/get/sky.mydsart.work/views')
+      .then(d => { el.textContent = fmt(d.value); })
+      .catch(() => { el.textContent = fmt(19000); }));
 })();
 </script>
 </body>
