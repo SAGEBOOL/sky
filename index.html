@@ -61,40 +61,54 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   transition:opacity .7s ease;opacity:1}
 #fade.out{opacity:0}
 
-/* 引导动画：深空 → 银河系 → 太阳系 */
+/* 引导动画：纯 Canvas 绘制 深空 → 银河系 → 太阳系 */
 #intro{position:fixed;inset:0;z-index:60;background:#03050a;overflow:hidden;
   opacity:1;transition:opacity .9s cubic-bezier(.4,0,.2,1)}
 #intro.done{opacity:0;pointer-events:none}
-#intro .shot{position:absolute;inset:0;opacity:0;will-change:transform,opacity;
-  transform:scale(1.02);backface-visibility:hidden}
-#intro .shot img{width:100%;height:100%;object-fit:cover;display:block;
-  transform:translateZ(0)}
-#intro .shot::after{content:"";position:absolute;inset:0;
-  background:radial-gradient(circle at 50% 48%,transparent 38%,rgba(3,5,10,.62) 100%)}
+#introCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#intro .vignette{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 48%,transparent 34%,rgba(3,5,10,.72) 100%)}
 #intro .cap{position:absolute;left:0;right:0;bottom:11vh;z-index:2;text-align:center;
   font-size:clamp(12px,1.5vw,17px);letter-spacing:.42em;color:#e8f0ff;
   text-shadow:0 2px 24px rgba(0,0,0,.9);opacity:0;will-change:opacity,transform;
-  transform:translateY(10px)}
+  transform:translateY(12px);transition:opacity .7s ease,transform .7s ease}
+#intro .cap.show{opacity:1;transform:none}
 #intro .cap small{display:block;margin-top:10px;font-size:9px;letter-spacing:.28em;color:#8fa2c4}
 #introSkip{position:absolute;right:22px;bottom:22px;z-index:5;padding:7px 14px;
   border-radius:9px;border:1px solid rgba(180,205,255,.24);background:rgba(8,13,24,.5);
   color:#b8c9e6;font-size:11px;letter-spacing:.1em;cursor:pointer;backdrop-filter:blur(8px);
   opacity:.72;transition:.2s}
 #introSkip:hover{opacity:1;border-color:rgba(255,207,130,.5);color:#ffdca6}
-#intro.ready .s1{animation:iS1 3.6s cubic-bezier(.25,.6,.2,1) both}
-#intro.ready .s2{animation:iS2 3.4s cubic-bezier(.4,0,.2,1) 3.3s both}
-#intro.ready .s3{animation:iS3 3.4s cubic-bezier(.4,0,.2,1) 6.4s both}
-#intro.ready .s4{animation:iS4 3.6s cubic-bezier(.2,.7,.2,1) 9.5s both}
-#intro.ready .s1 .cap{animation:iCap 3.6s ease 0s both}
-#intro.ready .s2 .cap{animation:iCap 3.4s ease 3.3s both}
-#intro.ready .s3 .cap{animation:iCap 3.4s ease 6.4s both}
-#intro.ready .s4 .cap{animation:iCapOut 3.6s ease 9.5s both}
-@keyframes iS1{0%{opacity:0;transform:scale(1.24)}12%{opacity:1}78%{opacity:1;transform:scale(1.02)}100%{opacity:0;transform:scale(1)}}
-@keyframes iS2{0%{opacity:0;transform:scale(1.02)}12%{opacity:1}78%{opacity:1;transform:scale(1.28)}100%{opacity:0;transform:scale(1.34)}}
-@keyframes iS3{0%{opacity:0;transform:scale(1.34)}14%{opacity:1}76%{opacity:1;transform:scale(1.06)}100%{opacity:0;transform:scale(1)}}
-@keyframes iS4{0%{opacity:0;transform:scale(1.18)}16%{opacity:1}100%{opacity:1;transform:scale(1)}}
-@keyframes iCap{0%{opacity:0;transform:translateY(12px)}18%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
-@keyframes iCapOut{0%{opacity:0;transform:translateY(12px)}18%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+
+/* 本地演示账号（localStorage） */
+#authModal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+  background:rgba(3,6,12,.72);backdrop-filter:blur(8px)}
+#authModal.show{display:flex}
+.authCard{width:min(92vw,360px);padding:24px 24px 20px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(20,30,52,.97),rgba(10,16,29,.98));
+  border:1px solid rgba(150,180,255,.24);box-shadow:0 28px 80px rgba(0,0,0,.7);
+  color:#e6eeff;position:relative}
+.authCard h3{margin:0 0 4px;font-size:16px;font-weight:600;letter-spacing:.08em;color:#ffdca6}
+.authCard .hint{margin:0 0 18px;font-size:10px;line-height:1.6;color:#8196b8}
+.authTabs{display:flex;gap:6px;margin-bottom:16px}
+.authTabs button{flex:1;height:32px;border-radius:8px;border:1px solid rgba(150,180,255,.2);
+  background:rgba(255,255,255,.04);color:#a9bcda;font-size:12px;cursor:pointer;transition:.2s}
+.authTabs button.on{background:rgba(255,207,130,.18);border-color:rgba(255,207,130,.42);color:#ffdca6}
+.authField{margin-bottom:12px}
+.authField label{display:block;font-size:10.5px;letter-spacing:.08em;color:#8fa2c4;margin-bottom:6px}
+.authField input{width:100%;height:38px;border-radius:9px;padding:0 12px;outline:none;
+  background:rgba(5,9,18,.7);border:1px solid rgba(150,180,255,.2);color:#e6eeff;font-size:13px}
+.authField input:focus{border-color:rgba(255,207,130,.5)}
+.authSubmit{width:100%;height:38px;margin-top:6px;border-radius:9px;border:1px solid rgba(255,207,130,.5);
+  background:linear-gradient(180deg,rgba(255,207,130,.26),rgba(255,207,130,.12));
+  color:#ffdca6;font-size:13px;letter-spacing:.1em;cursor:pointer;transition:.2s}
+.authSubmit:hover{background:rgba(255,207,130,.3)}
+.authMsg{min-height:16px;margin-top:10px;font-size:11px;color:#ff9e9e;text-align:center}
+.authClose{position:absolute;right:12px;top:10px;width:26px;height:26px;border:0;background:none;
+  color:#8fa2c4;font-size:18px;cursor:pointer;line-height:1}
+.authLogout{width:100%;height:36px;margin-top:10px;border-radius:9px;border:1px solid rgba(150,180,255,.24);
+  background:rgba(255,255,255,.04);color:#c7d6ee;font-size:12px;cursor:pointer}
+.authNote{display:none;margin-top:12px;text-align:center;font-size:11px;color:#9fb3d2}
 @media (max-width:760px){
   #intro .cap{bottom:16vh;letter-spacing:.28em}
   #introSkip{right:14px;bottom:14px}
@@ -168,10 +182,9 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 <body>
 
 <div id="intro" aria-label="宇宙引导动画">
-  <div class="shot s1"><img src="assets/scenes/极遥远_浩瀚空旷的深空场景_接近全黑的宇宙背景_无数细小冷色_2026-12-04T07-09-56.png" alt="浩瀚宇宙"><div class="cap">浩瀚宇宙<small>从遥远深空出发</small></div></div>
-  <div class="shot s2"><img src="assets/scenes/从深空推进到银河系_宏大壮丽的螺旋星系正面与侧面交叠视角_明_2026-12-04T07-10-24.png" alt="推进银河系"><div class="cap">银河系<small>穿越星际尘埃</small></div></div>
-  <div class="shot s3"><img src="assets/scenes/单一一个银河系_从倾斜角度俯瞰的巨大螺旋星系_明亮银白色星系_2026-12-04T07-11-35.png" alt="银河系"><div class="cap">旋臂之间<small>寻找一颗普通的恒星</small></div></div>
-  <div class="shot s4"><img src="assets/scenes/太阳系全景_中心太阳散发温暖金色光芒_八大行星沿优雅轨道线分_2026-12-04T07-10-49.png" alt="太阳系"><div class="cap">太阳系<small>八大行星 · 一颗恒星</small></div></div>
+  <canvas id="introCanvas"></canvas>
+  <div class="vignette"></div>
+  <div class="cap" id="introCap">浩瀚宇宙<small>从遥远深空出发</small></div>
   <button id="introSkip" type="button">跳过引导</button>
 </div>
 
@@ -188,6 +201,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     <p>八大行星 · 一颗恒星 · 一次完整的漫游</p>
   </div>
   <div class="actions">
+    <button class="gbtn" id="authBtn" title="本地演示账号">登录 / 注册</button>
     <button class="gbtn pulse" id="bgmBtn" title="开启 / 关闭背景音乐">♪ 开启音乐</button>
     <a class="gbtn gold" href="solar-system.html">进入 3D 总览 →</a>
   </div>
@@ -200,7 +214,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     <span>轨道半长轴 <b>0.39–30.1 AU</b></span><i></i>
     <span>小行星带 <b>2.1–3.3 AU</b></span>
   </div>
-  <div class="srcline">数据与采用来源：<b>NASA Planetary Fact Sheet</b> · <b>JPL Solar System Dynamics</b> · <b>IAU</b>　｜　酷蛙形象由用户提供　｜　轨道为教学示意，非真实比例</div>
+  <div class="srcline">数据与采用来源：<b>NASA Planetary Fact Sheet</b> · <b>JPL Solar System Dynamics</b> · <b>IAU</b>　｜　跟着酷蛙游宇宙　｜　轨道为教学示意，非真实比例</div>
 </footer>
 
 <div id="mascot" title="点击查看操作说明">
@@ -217,6 +231,28 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     <li><i></i>点击 <b>太阳</b> 进入 3D 总览</li>
   </ul>
   <p>滚轮可缩放 · 点击空白处关闭</p>
+</div>
+
+<div id="authModal" aria-hidden="true">
+  <div class="authCard" role="dialog" aria-label="本地演示账号">
+    <button class="authClose" id="authClose" type="button">×</button>
+    <h3>本地演示账号</h3>
+    <p class="hint">账号只保存在当前浏览器的 localStorage，不上传服务器，也不能跨设备同步。</p>
+    <div id="authForm">
+      <div class="authTabs">
+        <button type="button" class="on" data-mode="login">登录</button>
+        <button type="button" data-mode="register">注册</button>
+      </div>
+      <div class="authField"><label for="authUser">账号</label><input id="authUser" type="text" autocomplete="username" placeholder="任意用户名或邮箱"></div>
+      <div class="authField"><label for="authPass">密码</label><input id="authPass" type="password" autocomplete="current-password" placeholder="至少 4 位"></div>
+      <button class="authSubmit" id="authSubmit" type="button">登录</button>
+      <div class="authMsg" id="authMsg"></div>
+    </div>
+    <div id="authAccount" style="display:none">
+      <div class="authNote" style="display:block" id="authAccountName"></div>
+      <button class="authLogout" id="authLogout" type="button">退出登录</button>
+    </div>
+  </div>
 </div>
 
 <div id="fade"></div>
@@ -800,17 +836,21 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 </script>
 
 <script>
-// 引导动画：深空 → 银河系 → 太阳系（图片预解码后再播放，避免首帧卡顿）
+// 引导动画：纯 Canvas 绘制 深空 → 银河系 → 太阳系（无图片资源）
 (function () {
   const intro = document.getElementById('intro');
   if (!intro) return;
+  const canvas = document.getElementById('introCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const cap = document.getElementById('introCap');
   const KEY = 'sky_intro_done';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let finished = false;
+  let finished = false, raf = 0, W = 0, H = 0, DPR = 1;
 
   function finish() {
     if (finished) return;
     finished = true;
+    cancelAnimationFrame(raf);
     try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
     intro.classList.add('done');
     setTimeout(() => intro.remove(), 1000);
@@ -823,19 +863,266 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 
   document.getElementById('introSkip').addEventListener('click', finish);
 
-  const urls = Array.from(intro.querySelectorAll('img')).map(img => img.src);
-  const preload = Promise.all(urls.map(src => new Promise(resolve => {
-    const im = new Image();
-    im.onload = im.onerror = () => resolve();
-    im.src = src;
-  })));
-  const timeout = new Promise(resolve => setTimeout(resolve, 2500));
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
 
-  Promise.race([preload, timeout]).then(() => {
-    if (finished) return;
-    intro.classList.add('ready');
-    setTimeout(finish, 13200);
+  // 预生成粒子，避免逐帧分配对象
+  const stars = Array.from({ length: 720 }, () => ({
+    x: Math.random() * 2 - 1, y: Math.random() * 2 - 1,
+    z: Math.random() * 0.85 + 0.15, s: Math.random() * 1.3 + 0.35,
+    b: Math.random() * 0.6 + 0.35
+  }));
+  const galaxy = Array.from({ length: 1500 }, (_, i) => {
+    const arm = i % 4;
+    const r = Math.pow(Math.random(), 0.62);
+    return {
+      r: r,
+      a: r * 5.4 + arm * Math.PI / 2 + (Math.random() - 0.5) * 0.5,
+      s: Math.random() * 1.2 + 0.3,
+      b: Math.random() * 0.65 + 0.3,
+      c: (i % 5 === 0) ? '#ffe8c0' : (i % 3 === 0 ? '#bcd6ff' : '#e8f0ff')
+    };
   });
+  const planets = [
+    { d: 0.16, r: 2.6, c: '#9a8f84', a: 0.3 },
+    { d: 0.23, r: 3.4, c: '#e0c9a0', a: 1.1 },
+    { d: 0.31, r: 4.2, c: '#6fa8e8', a: 2.2 },
+    { d: 0.39, r: 3.4, c: '#c96b52', a: 3.4 },
+    { d: 0.51, r: 6.0, c: '#d9b38c', a: 4.1 },
+    { d: 0.64, r: 5.2, c: '#e8ce9e', a: 5.3 },
+    { d: 0.77, r: 4.4, c: '#9fd8e8', a: 0.8 },
+    { d: 0.89, r: 4.2, c: '#4a6fd0', a: 2.8 }
+  ];
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+  const fade = (t, s, e) => clamp((t - s) / (e - s), 0, 1);
+
+  function drawDeep(t, alpha) {
+    ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, W, H);
+    const z = ease(clamp(t / 4400, 0, 1));
+    const cx = W / 2, cy = H / 2;
+    const neb = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H) * (0.35 + z * 0.25));
+    neb.addColorStop(0, 'rgba(70,100,170,0.14)');
+    neb.addColorStop(1, 'rgba(3,5,10,0)');
+    ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+    const scale = 1 + z * 0.55;
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const x = cx + s.x * W * 0.52 * scale * s.z;
+      const y = cy + s.y * H * 0.52 * scale * s.z;
+      if (x < -4 || x > W + 4 || y < -4 || y > H + 4) continue;
+      ctx.globalAlpha = alpha * s.b;
+      ctx.fillStyle = '#dce8ff';
+      ctx.fillRect(x, y, s.s, s.s);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawGalaxy(t, alpha) {
+    ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, W, H);
+    const p = ease(clamp(t / 4400, 0, 1));
+    const cx = W / 2, cy = H / 2;
+    const R = Math.min(W, H) * (0.30 + p * 0.20);
+    const rot = t * 0.00016;
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.55);
+    glow.addColorStop(0, 'rgba(255,244,214,0.5)');
+    glow.addColorStop(0.35, 'rgba(180,205,255,0.14)');
+    glow.addColorStop(1, 'rgba(3,5,10,0)');
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    let last = '';
+    for (let i = 0; i < galaxy.length; i++) {
+      const g = galaxy[i];
+      if (g.c !== last) { ctx.fillStyle = g.c; last = g.c; }
+      const a = g.a + rot;
+      const rr = g.r * R;
+      const x = cx + Math.cos(a) * rr;
+      const y = cy + Math.sin(a) * rr * 0.52;
+      ctx.globalAlpha = alpha * g.b * (1 - g.r * 0.45);
+      ctx.fillRect(x, y, g.s, g.s);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSolar(t, alpha) {
+    ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, W, H);
+    const p = ease(clamp(t / 4500, 0, 1));
+    const cx = W / 2, cy = H / 2;
+    const S = Math.min(W, H) * 0.40;
+    const zoom = 1.55 - p * 0.55;
+    for (let i = 0; i < stars.length; i += 3) {
+      const s = stars[i];
+      ctx.globalAlpha = alpha * s.b * 0.5;
+      ctx.fillStyle = '#cfe0ff';
+      ctx.fillRect(cx + s.x * W * 0.5, cy + s.y * H * 0.5, s.s, s.s);
+    }
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = 'rgba(125,177,255,0.16)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < planets.length; i++) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, planets[i].d * S * zoom, planets[i].d * S * zoom * 0.38, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const sunGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 74 * zoom);
+    sunGlow.addColorStop(0, 'rgba(255,244,200,0.95)');
+    sunGlow.addColorStop(0.35, 'rgba(255,190,90,0.5)');
+    sunGlow.addColorStop(1, 'rgba(255,170,60,0)');
+    ctx.fillStyle = sunGlow; ctx.fillRect(cx - 90 * zoom, cy - 90 * zoom, 180 * zoom, 180 * zoom);
+    ctx.fillStyle = '#fff1bd';
+    ctx.beginPath(); ctx.arc(cx, cy, 16 * zoom, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < planets.length; i++) {
+      const pl = planets[i];
+      const a = pl.a + t * 0.00022 / (0.4 + pl.d);
+      const x = cx + Math.cos(a) * pl.d * S * zoom;
+      const y = cy + Math.sin(a) * pl.d * S * zoom * 0.38;
+      ctx.fillStyle = pl.c;
+      ctx.beginPath(); ctx.arc(x, y, pl.r * zoom, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const scenes = [
+    { start: 0, end: 4400, cap: '浩瀚宇宙', sub: '从遥远深空出发', draw: drawDeep },
+    { start: 3400, end: 8400, cap: '银河系', sub: '穿越旋臂之间', draw: drawGalaxy },
+    { start: 7400, end: 12000, cap: '太阳系', sub: '八大行星 · 一颗恒星', draw: drawSolar }
+  ];
+  let capIdx = -1;
+  const startAt = performance.now();
+
+  function frame(now) {
+    if (finished) return;
+    const t = now - startAt;
+    for (let i = 0; i < scenes.length; i++) {
+      const sc = scenes[i];
+      if (t < sc.start || t > sc.end) continue;
+      const a = Math.min(fade(t, sc.start, sc.start + 800), 1 - fade(t, sc.end - 800, sc.end));
+      sc.draw(t - sc.start, a);
+    }
+    let idx = 0;
+    for (let i = 0; i < scenes.length; i++) if (t >= scenes[i].start) idx = i;
+    if (idx !== capIdx && t < 11800) {
+      capIdx = idx;
+      cap.classList.remove('show');
+      setTimeout(() => {
+        if (finished) return;
+        cap.innerHTML = scenes[idx].cap + '<small>' + scenes[idx].sub + '</small>';
+        cap.classList.add('show');
+      }, 260);
+    } else if (t >= 11800) {
+      cap.classList.remove('show');
+    }
+    if (t > 12400) { finish(); return; }
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+})();
+</script>
+
+<script>
+// 纯前端 localStorage 演示账号（无验证、不上传服务器）
+(function () {
+  const USERS = 'sky_local_users', SESSION = 'sky_local_session';
+  const modal = document.getElementById('authModal');
+  const btn = document.getElementById('authBtn');
+  const form = document.getElementById('authForm');
+  const account = document.getElementById('authAccount');
+  const msg = document.getElementById('authMsg');
+  const userEl = document.getElementById('authUser');
+  const passEl = document.getElementById('authPass');
+  const submit = document.getElementById('authSubmit');
+  let mode = 'login';
+
+  function read(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
+  }
+  function write(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+  function hash(s) {
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h) ^ s.charCodeAt(i);
+    return String(h >>> 0);
+  }
+  function current() { return read(SESSION, null); }
+
+  function refresh() {
+    const u = current();
+    if (u) {
+      btn.textContent = 'Hi, ' + u;
+      btn.title = '查看本地账号 / 退出';
+      form.style.display = 'none';
+      account.style.display = 'block';
+      document.getElementById('authAccountName').textContent = '当前本地账号：' + u;
+    } else {
+      btn.textContent = '登录 / 注册';
+      btn.title = '本地演示账号';
+      form.style.display = 'block';
+      account.style.display = 'none';
+    }
+  }
+
+  function open() {
+    msg.textContent = '';
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+    refresh();
+  }
+  function close() {
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  btn.addEventListener('click', open);
+  document.getElementById('authClose').addEventListener('click', close);
+  modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+  document.querySelectorAll('.authTabs button').forEach(tab => {
+    tab.addEventListener('click', () => {
+      mode = tab.dataset.mode;
+      document.querySelectorAll('.authTabs button').forEach(t => t.classList.toggle('on', t === tab));
+      submit.textContent = mode === 'login' ? '登录' : '注册并登录';
+      msg.textContent = '';
+    });
+  });
+
+  submit.addEventListener('click', () => {
+    const u = userEl.value.trim();
+    const p = passEl.value;
+    msg.textContent = '';
+    if (u.length < 2) { msg.textContent = '账号至少 2 个字符'; return; }
+    if (p.length < 4) { msg.textContent = '密码至少 4 位'; return; }
+    const users = read(USERS, []);
+    if (mode === 'register') {
+      if (users.some(x => x.u === u)) { msg.textContent = '该账号已存在，请直接登录'; return; }
+      users.push({ u: u, p: hash(p) });
+      write(USERS, users);
+      write(SESSION, u);
+      msg.textContent = '';
+      refresh();
+    } else {
+      const found = users.find(x => x.u === u && x.p === hash(p));
+      if (!found) { msg.textContent = '账号或密码不正确'; return; }
+      write(SESSION, u);
+      refresh();
+    }
+    userEl.value = ''; passEl.value = '';
+  });
+
+  document.getElementById('authLogout').addEventListener('click', () => {
+    try { localStorage.removeItem(SESSION); } catch (e) {}
+    refresh();
+  });
+
+  refresh();
 })();
 </script>
 </body>
