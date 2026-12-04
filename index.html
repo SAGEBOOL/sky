@@ -1127,5 +1127,17 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   refresh();
 })();
 </script>
+
+<script>
+// 酷蛙视频：确保静音自动播放，被浏览器拦截时在首次交互后补播
+(function () {
+  const v = document.querySelector('#mascot video');
+  if (!v) return;
+  const play = () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+  play();
+  v.addEventListener('canplay', play, { once: true });
+  document.addEventListener('pointerdown', play, { once: true });
+})();
+</script>
 </body>
 </html>
