@@ -1,5 +1,4 @@
 .DS_Store
 .deploy_token
-_home_backup_*/
-_voice_backup_*/
+_*_backup_*/
 voice_samples/

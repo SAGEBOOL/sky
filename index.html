@@ -5,6 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>太阳系 · 3D 互动教学</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffcf7a'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%237db1ff' stroke-opacity='.6'/%3E%3C/svg%3E">
+<meta name="description" content="太阳系 3D 互动教学：从太阳出发，探索八大行星、卫星与轨道运行。可旋转缩放、分步讲解、知识卡语音朗读，教学示意非真实比例。">
+<meta name="keywords" content="太阳系,3D教学,八大行星,太阳,地球,火星,木星,土星,天文科普,互动模型">
+<meta name="author" content="+AI STUDIO">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#05080f">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://sky.mydsart.work/index.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="太阳系 · 3D 互动教学">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="太阳系 · 3D 互动教学">
+<meta property="og:description" content="从太阳出发，漫游八大行星。旋转缩放、分步讲解、语音知识卡，一堂可以亲手探索的太阳系课。">
+<meta property="og:url" content="https://sky.mydsart.work/index.html">
+<meta property="og:image" content="https://sky.mydsart.work/assets/og-cover.jpg">
+<meta property="og:image:secure_url" content="https://sky.mydsart.work/assets/og-cover.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="太阳系 · 3D 互动教学">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="太阳系 · 3D 互动教学">
+<meta name="twitter:description" content="从太阳出发，漫游八大行星。可旋转缩放、分步讲解、语音知识卡。">
+<meta name="twitter:image" content="https://sky.mydsart.work/assets/og-cover.jpg">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden}
@@ -65,7 +88,8 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 #intro{position:fixed;inset:0;z-index:60;background:#03050a;overflow:hidden;
   opacity:1;transition:opacity .9s cubic-bezier(.4,0,.2,1)}
 #intro.done{opacity:0;pointer-events:none}
-#introCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#galaxyCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+#introCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
 #intro .vignette{position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(circle at 50% 48%,transparent 34%,rgba(3,5,10,.72) 100%)}
 #intro .cap{position:absolute;left:0;right:0;bottom:11vh;z-index:2;text-align:center;
@@ -153,7 +177,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 #mascot .credit{position:absolute;top:100%;left:0;right:0;margin-top:5px;
   display:flex;flex-direction:column;align-items:center;gap:3px;
   font-size:11px;line-height:1.4;letter-spacing:.055em;white-space:nowrap;
-  pointer-events:none;padding:5px 9px;border-radius:7px;background:rgba(5,8,15,.58);
+  pointer-events:none;padding:5px 9px;border-radius:7px;background:rgba(5,8,15,.9);backdrop-filter:blur(8px);
   color:#9fb3d2;text-shadow:0 1px 6px rgba(0,0,0,.95)}
 #mascot .credit b{font-weight:500;color:#d0e0f5}
 #mascot .credit small{font-size:9.5px;color:#93a7c6;letter-spacing:.04em}
@@ -181,10 +205,11 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 </head>
 <body>
 
-<div id="intro" aria-label="宇宙引导动画">
+<div id="intro" aria-label="太阳系引导动画">
+  <canvas id="galaxyCanvas" aria-hidden="true"></canvas>
   <canvas id="introCanvas"></canvas>
   <div class="vignette"></div>
-  <div class="cap" id="introCap">浩瀚宇宙<small>从遥远深空出发</small></div>
+  <div class="cap" id="introCap">太阳系<small>八大行星 · 一颗恒星</small></div>
   <button id="introSkip" type="button">跳过引导</button>
 </div>
 
@@ -731,7 +756,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     function start() {
       if (on) return;
       if (!ac && !build()) return;
-      ac.resume();
+      ac.resume().catch(() => {});
       const t = ac.currentTime;
       master.gain.cancelScheduledValues(t);
       master.gain.setValueAtTime(master.gain.value, t);
@@ -820,34 +845,94 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 </script>
 
 <script>
-// 酷蛙底部浏览量：基数 19000，实时计数由 Abacus 提供
+// 酷蛙底部浏览量：Abacus 实时计数 + localStorage 本地兜底（VIEWCOUNT_FALLBACK_V1）
 (function () {
   const el = document.getElementById('viewCount');
   if (!el) return;
   const fmt = n => Number(n).toLocaleString('zh-CN');
   const API = 'https://abacus.jasoncameron.dev';
-  const read = path => fetch(API + path, { cache: 'no-store' })
-    .then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)));
+  const KEY = 'sky_views_local_v1';
+  const BASE = 19000;
+
+  // 本地账本：base = 最近一次成功同步的服务端值；hits = 此后离线访问次数
+  function readLedger() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && Number.isFinite(d.base) && Number.isFinite(d.hits)) {
+        return { base: Math.max(BASE, d.base), hits: Math.max(0, d.hits) };
+      }
+    } catch (e) {}
+    return { base: BASE, hits: 0 };
+  }
+  function writeLedger(d) {
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+  }
+  function show(v) { el.textContent = fmt(Math.max(BASE, Math.round(v))); }
+  function sync(v) {
+    if (!Number.isFinite(v)) throw new Error('bad value');
+    show(v);
+    writeLedger({ base: Math.max(BASE, v), hits: 0 });
+  }
+  function tickLocal() {
+    const d = readLedger();
+    d.hits += 1;
+    writeLedger(d);
+    show(d.base + d.hits);
+  }
+
+  // 先显示本地推算值，避免等待网络期间停在静态基数
+  const d0 = readLedger();
+  show(d0.base + d0.hits);
+
+  function read(path) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4500);
+    return fetch(API + path, { cache: 'no-store', signal: ctrl.signal })
+      .then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)))
+      .then(d => { clearTimeout(timer); return d; })
+      .catch(e => { clearTimeout(timer); throw e; });
+  }
 
   read('/hit/sky.mydsart.work/views')
-    .then(d => { el.textContent = fmt(d.value); })
+    .then(d => sync(Number(d && d.value)))
     .catch(() => read('/get/sky.mydsart.work/views')
-      .then(d => { el.textContent = fmt(d.value); })
-      .catch(() => { el.textContent = fmt(19000); }));
+      .then(d => sync(Number(d && d.value)))
+      .catch(tickLocal));
 })();
 </script>
 
 <script>
-// 引导动画：纯 Canvas 绘制 深空 → 银河系 → 太阳系（无图片资源）
+/* GALAXY_WEBGL_V1 — React Bits <Galaxy /> 原生 WebGL2 移植 + 太阳系引导层 */
 (function () {
   const intro = document.getElementById('intro');
   if (!intro) return;
-  const canvas = document.getElementById('introCanvas');
-  const ctx = canvas.getContext('2d', { alpha: false });
-  const cap = document.getElementById('introCap');
   const KEY = 'sky_intro_done';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let finished = false, raf = 0, W = 0, H = 0, DPR = 1;
+  const seen = (function () { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } })();
+  let finished = false, raf = 0;
+
+  const Home = window.__home;
+  const Bgm = Home && Home.Bgm;
+  const bgmBtn = document.getElementById('bgmBtn');
+  function syncBgmBtn(on) {
+    if (!bgmBtn) return;
+    bgmBtn.classList.toggle('on', on);
+    bgmBtn.textContent = on ? '♪ 音乐开' : '♪ 开启音乐';
+  }
+  function autoBgm() {
+    if (!Bgm || Bgm.on) return;
+    try { Bgm.start(); } catch (e) {}
+    if (Bgm.on) syncBgmBtn(true);
+    const ac = Bgm.ac;
+    if (ac && ac.state === 'suspended') {
+      const kick = () => {
+        if (!Bgm.on) { try { Bgm.start(); } catch (e) {} }
+        try { const p = ac.resume(); if (p && p.then) p.then(() => syncBgmBtn(Bgm.on)).catch(() => {}); } catch (e) {}
+      };
+      document.addEventListener('pointerdown', kick, { once: true, passive: true });
+      document.addEventListener('keydown', kick, { once: true, passive: true });
+    }
+  }
 
   function finish() {
     if (finished) return;
@@ -855,43 +940,423 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     cancelAnimationFrame(raf);
     try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
     intro.classList.add('done');
-    setTimeout(() => intro.remove(), 1000);
+    setTimeout(() => intro.remove(), 900);
   }
-
-  if (reduce || (function () { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } })()) {
-    intro.remove();
-    return;
-  }
-
+  if (reduce || seen) { intro.remove(); return; }
   document.getElementById('introSkip').addEventListener('click', finish);
+  autoBgm();
 
-  function resize() {
+  /* ---------- Galaxy（React Bits 组件 Shader 原样移植） ---------- */
+  const galaxyCanvas = document.getElementById('galaxyCanvas');
+  const gl = galaxyCanvas && galaxyCanvas.getContext('webgl2', {
+    alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false
+  });
+  let G = null;
+  if (gl) {
+    const MAX_LAYERS = 8, MAX_COLORS = 4, INTRO_SECONDS = 2.2;
+    const VERTEX = `#version 300 es
+in vec2 aPosition;
+void main() { gl_Position = vec4(aPosition, 0.0, 1.0); }`;
+    const FRAGMENT = `#version 300 es
+precision highp float;
+precision highp int;
+uniform float uTime;
+uniform vec2 uResolution;
+uniform vec2 uFocal;
+uniform vec2 uRotation;
+uniform float uGloss;
+uniform float uDepth;
+uniform float uDensity;
+uniform float uHueShift;
+uniform float uSpeed;
+uniform vec2 uMouse;
+uniform float uStarGlow;
+uniform float uFlareGain;
+uniform float uSquash;
+uniform float uSaturation;
+uniform float uMouseRepulsion;
+uniform float uTwinkleIntensity;
+uniform float uRotationAngle;
+uniform float uRepulsionStrength;
+uniform float uMouseActiveFactor;
+uniform float uAutoCenterRepulsion;
+uniform int uLayers;
+uniform vec3 uColors[${MAX_COLORS}];
+uniform int uColorCount;
+uniform float uWarp;
+uniform float uReveal;
+uniform float uMode;
+uniform vec3 uBackground;
+uniform float uOpacity;
+out vec4 outColor;
+
+#define STAR_COLOR_CUTOFF 0.2
+#define MAT45 mat2(0.7071, -0.7071, 0.7071, 0.7071)
+#define PERIOD 3.0
+
+float Hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float tri(float x) { return abs(fract(x) * 2.0 - 1.0); }
+float tris(float x) {
+  float t = fract(x);
+  return 1.0 - smoothstep(0.0, 1.0, abs(2.0 * t - 1.0));
+}
+float trisn(float x) {
+  float t = fract(x);
+  return 2.0 * (1.0 - smoothstep(0.0, 1.0, abs(2.0 * t - 1.0))) - 1.0;
+}
+vec3 hsv2rgb(vec3 c) {
+  vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+  vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+  return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+float Star(vec2 uv, float flare, vec2 radial, float invReach) {
+#ifdef WARP
+  float along = dot(uv, radial);
+  float d = sqrt(max(dot(uv, uv) - uSquash * along * along, 0.0));
+#else
+  float d = length(uv);
+#endif
+  float m = uStarGlow / d;
+  float rays = smoothstep(0.0, 1.0, 1.0 - abs(uv.x * uv.y * 1000.0));
+  m += rays * flare * uFlareGain;
+  uv *= MAT45;
+  rays = smoothstep(0.0, 1.0, 1.0 - abs(uv.x * uv.y * 1000.0));
+  m += rays * 0.3 * flare * uFlareGain;
+  m *= smoothstep(1.0, 0.2, d * invReach);
+#ifdef WARP
+  m *= mix(1.0, smoothstep(1.0, 0.55, length(uv) * invReach), min(uWarp * 4.0, 1.0));
+#endif
+  return m;
+}
+vec3 StarLayer(vec2 uv, vec2 radial, vec2 repelAt, float pushCells, float spread) {
+  vec3 col = vec3(0.0);
+  vec2 gv = fract(uv) - 0.5;
+  vec2 id = floor(uv);
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 offset = vec2(float(x), float(y));
+      vec2 si = id + offset;
+      float seed = Hash21(si);
+      float size = fract(seed * 345.32);
+      float glossLocal = tri(uGloss / (PERIOD * seed + 1.0));
+      float flareSize = smoothstep(0.9, 1.0, size) * glossLocal;
+#ifdef PALETTE
+      float pick = Hash21(si + 7.0) * float(uColorCount);
+      vec3 base = uColors[int(min(floor(pick), float(uColorCount - 1)))];
+#else
+      float red = smoothstep(STAR_COLOR_CUTOFF, 1.0, Hash21(si + 1.0)) + STAR_COLOR_CUTOFF;
+      float blu = smoothstep(STAR_COLOR_CUTOFF, 1.0, Hash21(si + 3.0)) + STAR_COLOR_CUTOFF;
+      float grn = min(red, blu) * seed;
+      vec3 base = vec3(red, grn, blu);
+      float hue = atan(base.g - base.r, base.b - base.r) / (2.0 * 3.14159) + 0.5;
+      hue = fract(hue + uHueShift / 360.0);
+      float sat = length(base - vec3(dot(base, vec3(0.299, 0.587, 0.114)))) * uSaturation;
+      float val = max(max(base.r, base.g), base.b);
+      base = hsv2rgb(vec3(hue, sat, val));
+#endif
+      vec2 pad = vec2(tris(seed * 34.0 + uTime * uSpeed / 10.0), tris(seed * 38.0 + uTime * uSpeed / 30.0)) - 0.5;
+      vec2 shift = vec2(0.0);
+      float invReach = 1.0;
+#ifdef REPEL
+      vec2 away = si + 0.5 + pad - repelAt;
+      float dist = length(away);
+      float q = dist * spread;
+      float cells = pushCells * exp(-q * q);
+      float moved = cells * inversesqrt(1.0 + cells * cells * 2.78);
+      shift = away * (moved / max(dist, 0.0001));
+      invReach = 1.0 / (1.0 - moved);
+#endif
+      float star = Star(gv - offset - pad - shift, flareSize, radial, invReach);
+      float twinkle = trisn(uTime * uSpeed + seed * 6.2831) * 0.5 + 1.0;
+      twinkle = mix(1.0, twinkle, uTwinkleIntensity);
+      col += star * twinkle * size * base;
+    }
+  }
+  return col;
+}
+void main() {
+  vec2 focalPx = uFocal * uResolution;
+  vec2 uv = (gl_FragCoord.xy - focalPx) / uResolution.y;
+  vec2 mouseNorm = uMouse - vec2(0.5);
+  vec2 repelAt = vec2(0.0);
+  float strength = 0.0;
+  float push = 0.0;
+  if (uAutoCenterRepulsion > 0.0) {
+    strength = uAutoCenterRepulsion;
+    push = strength * 0.05;
+  } else if (uMouseRepulsion > 0.5) {
+    repelAt = (uMouse * uResolution - focalPx) / uResolution.y;
+    strength = max(uRepulsionStrength, 0.0);
+    push = strength * 0.05 * uMouseActiveFactor;
+  } else {
+    uv += mouseNorm * 0.1 * uMouseActiveFactor;
+  }
+  float radius = 0.16 + 0.04 * strength;
+  vec2 radial = length(uv) > 0.0001 ? normalize(uv) : vec2(1.0, 0.0);
+  float angle = uRotationAngle;
+  uv = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * uv;
+  uv = mat2(uRotation.x, -uRotation.y, uRotation.y, uRotation.x) * uv;
+  radial = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * radial;
+  radial = mat2(uRotation.x, -uRotation.y, uRotation.y, uRotation.x) * radial;
+  repelAt = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * repelAt;
+  repelAt = mat2(uRotation.x, -uRotation.y, uRotation.y, uRotation.x) * repelAt;
+  vec3 col = vec3(0.0);
+  float layers = float(uLayers);
+  for (int k = 0; k < ${MAX_LAYERS}; k++) {
+    if (k >= uLayers) break;
+    float i = float(k) / layers;
+    float depth = fract(i + uDepth);
+    float scale = mix(20.0 * uDensity, 0.5 * uDensity, depth);
+    float fade = depth * smoothstep(1.0, 0.9, depth);
+    vec2 offset = vec2(i * 453.32);
+    col += StarLayer(uv * scale + offset, radial, repelAt * scale + offset, push * scale, 1.0 / (scale * radius)) * fade;
+  }
+  col *= uReveal;
+  if (uMode > 1.5) {
+    vec3 lit = col * smoothstep(0.0, 0.3, length(col));
+    float energy = max(max(lit.r, lit.g), lit.b);
+    vec3 tint = lit / max(energy, 0.0001);
+    vec3 ink = tint * (0.16 / max(dot(tint, vec3(0.2126, 0.7152, 0.0722)), 0.16));
+    float coverage = pow(min(energy * 1.3, 1.0), 1.3) * 0.92 * uOpacity;
+    outColor = uMode > 2.5 ? vec4(ink * coverage, coverage) : vec4(mix(uBackground, ink, coverage), 1.0);
+  } else if (uMode > 0.5) {
+    float alpha = min(smoothstep(0.0, 0.3, length(col)), 1.0) * uOpacity;
+    outColor = vec4(col * alpha, alpha);
+  } else {
+    outColor = vec4(mix(uBackground, col, uOpacity), 1.0);
+  }
+}`;
+
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const keyOf = (pal, rep, warp) => (pal ? 4 : 0) + (rep ? 2 : 0) + (warp ? 1 : 0);
+    const startProg = (pal, rep, warp) => {
+      const defs = `${pal ? '#define PALETTE\n' : ''}${rep ? '#define REPEL\n' : ''}${warp ? '#define WARP\n' : ''}`;
+      const p = gl.createProgram();
+      const v = gl.createShader(gl.VERTEX_SHADER), f = gl.createShader(gl.FRAGMENT_SHADER);
+      if (!p || !v || !f) return null;
+      gl.shaderSource(v, VERTEX);
+      gl.shaderSource(f, FRAGMENT.replace('\n', '\n' + defs));
+      gl.compileShader(v); gl.compileShader(f);
+      gl.attachShader(p, v); gl.attachShader(p, f);
+      gl.bindAttribLocation(p, 0, 'aPosition');
+      gl.linkProgram(p);
+      gl.deleteShader(v); gl.deleteShader(f);
+      return p;
+    };
+    const linked = p => {
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        console.warn('Galaxy shader:', gl.getProgramInfoLog(p));
+        return null;
+      }
+      const u = {};
+      const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; i++) {
+        const info = gl.getActiveUniform(p, i);
+        if (info) u[info.name.replace('[0]', '')] = gl.getUniformLocation(p, info.name);
+      }
+      return { program: p, uniforms: u };
+    };
+    const programs = new Map();
+    const entry = (pal, rep, warp) => {
+      const k = keyOf(pal, rep, warp);
+      let e = programs.get(k);
+      if (!e) { e = { program: startProg(pal, rep, warp), linked: null, done: false }; programs.set(k, e); }
+      if (!e.done && e.program) { e.linked = linked(e.program); e.done = true; }
+      return e.linked;
+    };
+
+    const S = {
+      focal: [0.5, 0.5], rotation: [1, 0], starSpeed: 0.5, density: 1.4,
+      hueShift: 140, speed: 1, mouseInteraction: true, glowIntensity: 0.5,
+      saturation: 0, mouseRepulsion: true, repulsionStrength: 2,
+      twinkleIntensity: 0.6, rotationSpeed: 0.1, autoCenterRepulsion: 0,
+      transparent: true, lightMode: false,
+      starColors: ['#ffffff', '#ffd9a3', '#a8c8ff'],
+      starSize: 1, flareIntensity: 1, layers: 4, direction: 'forward',
+      clickWarp: true, intro: true, backgroundColor: '#000000', opacity: 1
+    };
+    const palette = S.starColors.filter(Boolean).slice(0, MAX_COLORS);
+    const buf = gl.createBuffer(), vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const cache = new Map();
+    const parse = (value, fallback) => {
+      if (!value) return fallback;
+      const key = String(value);
+      if (cache.has(key)) return cache.get(key);
+      let rgb = fallback;
+      if (probe) {
+        probe.clearRect(0, 0, 1, 1);
+        probe.fillStyle = '#000000';
+        probe.fillStyle = key;
+        probe.fillRect(0, 0, 1, 1);
+        const d = probe.getImageData(0, 0, 1, 1).data;
+        rgb = [d[0] / 255, d[1] / 255, d[2] / 255];
+      }
+      cache.set(key, rgb);
+      return rgb;
+    };
+    const colors = new Float32Array(MAX_COLORS * 3);
+    const pointer = { x: 0.5, y: 0.5, inside: false };
+    const st = {
+      time: 0, gloss: 0, depth: 0, angle: 0, mx: 0.5, my: 0.5,
+      active: 0, boost: 0, reveal: S.intro && !reduce ? 0 : 1
+    };
+    let last = 0;
+    let adaptiveRatio = 1;
+    let adaptiveLayers = 4;
+    let slowStreak = 0, fastStreak = 0, adaptCooldown = 0;
+
+    function adapt(dt) {
+      if (adaptCooldown > 0) { adaptCooldown -= dt; return; }
+      if (dt > 0.028) { slowStreak++; fastStreak = 0; }
+      else if (dt < 0.020) { fastStreak++; slowStreak = 0; }
+      else { slowStreak = Math.max(0, slowStreak - 1); fastStreak = 0; }
+      if (slowStreak >= 3) {
+        if (adaptiveLayers > 2) {
+          adaptiveLayers = 2;
+        } else if (adaptiveRatio > 0.3) {
+          adaptiveRatio = Math.max(0.3, adaptiveRatio - 0.22);
+          resize();
+        }
+        slowStreak = 0; adaptCooldown = 0.5;
+      } else if (fastStreak >= 180) {
+        if (adaptiveRatio < 1) {
+          adaptiveRatio = Math.min(1, adaptiveRatio + 0.12);
+          resize();
+        } else if (adaptiveLayers < 4) {
+          adaptiveLayers = 4;
+        }
+        fastStreak = 0; adaptCooldown = 2;
+      }
+    }
+
+    function render() {
+      palette.forEach((c, i) => colors.set(parse(c, [1, 1, 1]), i * 3));
+      const mode = S.lightMode ? (S.transparent ? 3 : 2) : (S.transparent ? 1 : 0);
+      const bg = parse(S.backgroundColor, S.lightMode ? [1, 1, 1] : [0, 0, 0]);
+      const rep = S.autoCenterRepulsion > 0 || (S.mouseRepulsion && S.repulsionStrength > 0 && st.active > 0);
+      const warp = st.boost > 0;
+      const base = entry(palette.length > 0, false, false);
+      if (!base) return;
+      const prog = (rep || warp ? entry(palette.length > 0, rep, warp, false) : null) || base;
+      const u = prog.uniforms;
+      gl.viewport(0, 0, galaxyCanvas.width, galaxyCanvas.height);
+      gl.useProgram(prog.program);
+      gl.bindVertexArray(vao);
+      gl.uniform1f(u.uTime, st.time);
+      gl.uniform2f(u.uResolution, galaxyCanvas.width, galaxyCanvas.height);
+      gl.uniform2f(u.uFocal, S.focal[0], S.focal[1]);
+      gl.uniform2f(u.uRotation, S.rotation[0], S.rotation[1]);
+      gl.uniform1f(u.uGloss, st.gloss);
+      gl.uniform1f(u.uDepth, st.depth);
+      gl.uniform1f(u.uDensity, S.density);
+      gl.uniform1f(u.uHueShift, S.hueShift);
+      gl.uniform1f(u.uSpeed, S.speed);
+      gl.uniform2f(u.uMouse, st.mx, st.my);
+      const stretch = 1 + st.boost * 5;
+      gl.uniform1f(u.uStarGlow, (0.05 * S.glowIntensity * S.starSize) / Math.pow(stretch, 0.6));
+      gl.uniform1f(u.uFlareGain, S.glowIntensity * S.flareIntensity);
+      gl.uniform1f(u.uSquash, 1 - 1 / (stretch * stretch));
+      gl.uniform1f(u.uSaturation, S.saturation);
+      gl.uniform1f(u.uMouseRepulsion, S.mouseRepulsion ? 1 : 0);
+      gl.uniform1f(u.uTwinkleIntensity, S.twinkleIntensity);
+      gl.uniform1f(u.uRotationAngle, st.angle);
+      gl.uniform1f(u.uRepulsionStrength, S.repulsionStrength);
+      gl.uniform1f(u.uMouseActiveFactor, st.active);
+      gl.uniform1f(u.uAutoCenterRepulsion, S.autoCenterRepulsion);
+      gl.uniform1i(u.uLayers, adaptiveLayers);
+      gl.uniform3fv(u.uColors, colors);
+      gl.uniform1i(u.uColorCount, palette.length);
+      gl.uniform1f(u.uWarp, st.boost);
+      const fade = Math.min(1, st.reveal / 0.35);
+      gl.uniform1f(u.uReveal, fade * fade * (3 - 2 * fade));
+      gl.uniform1f(u.uMode, mode);
+      gl.uniform3fv(u.uBackground, bg);
+      gl.uniform1f(u.uOpacity, S.opacity);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function resize() {
+      const w = Math.max(1, intro.clientWidth), h = Math.max(1, intro.clientHeight);
+      // 自适应分辨率：片元着色器开销大，按实测帧耗时动态降采样，保证丝滑
+      const ratio = adaptiveRatio;
+      galaxyCanvas.width = Math.max(1, Math.round(w * ratio));
+      galaxyCanvas.height = Math.max(1, Math.round(h * ratio));
+      render();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const locate = e => {
+      const r = intro.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      pointer.inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+      pointer.x = x / Math.max(1, r.width);
+      pointer.y = 1 - y / Math.max(1, r.height);
+    };
+    window.addEventListener('pointermove', e => { locate(e); }, { passive: true });
+    window.addEventListener('pointerdown', e => {
+      locate(e);
+      if (pointer.inside && S.clickWarp && !reduce) st.boost = Math.min(1.6, st.boost + 1);
+    }, { passive: true });
+    window.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') pointer.inside = false; }, { passive: true });
+    window.addEventListener('pointercancel', () => { pointer.inside = false; }, { passive: true });
+
+    G = {
+      step(dt) {
+        adapt(dt);
+        if (S.intro && !reduce && st.reveal < 1) {
+          st.reveal = Math.min(1, st.reveal + dt / INTRO_SECONDS);
+          st.boost = Math.max(st.boost, Math.pow(1 - st.reveal, 2) * 1.4);
+        }
+        const flight = S.starSpeed / 10;
+        st.time += dt;
+        st.gloss += dt * flight;
+        st.depth += dt * flight * S.speed * (1 + st.boost * 14);
+        st.angle += dt * S.rotationSpeed;
+        st.boost *= Math.exp(-dt * 1.3);
+        if (st.boost < 0.001) st.boost = 0;
+        const follow = 1 - Math.exp(-dt / 0.325);
+        const engaged = S.mouseInteraction && pointer.inside && !reduce;
+        if (engaged) { st.mx += (pointer.x - st.mx) * follow; st.my += (pointer.y - st.my) * follow; }
+        const target = engaged ? 1 : 0;
+        st.active += (target - st.active) * follow;
+        if (Math.abs(target - st.active) < 0.001) st.active = target;
+        render();
+      },
+      get layers() { return adaptiveLayers; },
+      destroy() {
+        programs.forEach(e => e.program && gl.deleteProgram(e.program));
+        gl.deleteBuffer(buf); gl.deleteVertexArray(vao);
+      }
+    };
+  }
+
+  /* ---------- 太阳系引导层（透明叠加在星空之上） ---------- */
+  const canvas = document.getElementById('introCanvas');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  const cap = document.getElementById('introCap');
+  let W = 0, H = 0, DPR = 1;
+  function sizeCanvas() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
-  resize();
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', sizeCanvas);
+  sizeCanvas();
 
-  // 预生成粒子，避免逐帧分配对象
-  const stars = Array.from({ length: 720 }, () => ({
-    x: Math.random() * 2 - 1, y: Math.random() * 2 - 1,
-    z: Math.random() * 0.85 + 0.15, s: Math.random() * 1.3 + 0.35,
-    b: Math.random() * 0.6 + 0.35
-  }));
-  const galaxy = Array.from({ length: 1500 }, (_, i) => {
-    const arm = i % 4;
-    const r = Math.pow(Math.random(), 0.62);
-    return {
-      r: r,
-      a: r * 5.4 + arm * Math.PI / 2 + (Math.random() - 0.5) * 0.5,
-      s: Math.random() * 1.2 + 0.3,
-      b: Math.random() * 0.65 + 0.3,
-      c: (i % 5 === 0) ? '#ffe8c0' : (i % 3 === 0 ? '#bcd6ff' : '#e8f0ff')
-    };
-  });
   const planets = [
     { d: 0.16, r: 2.6, c: '#9a8f84', a: 0.3 },
     { d: 0.23, r: 3.4, c: '#e0c9a0', a: 1.1 },
@@ -902,71 +1367,19 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     { d: 0.77, r: 4.4, c: '#9fd8e8', a: 0.8 },
     { d: 0.89, r: 4.2, c: '#4a6fd0', a: 2.8 }
   ];
-  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
-  const fade = (t, s, e) => clamp((t - s) / (e - s), 0, 1);
-
-  function drawDeep(t, alpha) {
-    ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, W, H);
-    const z = ease(clamp(t / 4400, 0, 1));
-    const cx = W / 2, cy = H / 2;
-    const neb = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H) * (0.35 + z * 0.25));
-    neb.addColorStop(0, 'rgba(70,100,170,0.14)');
-    neb.addColorStop(1, 'rgba(3,5,10,0)');
-    ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
-    const scale = 1 + z * 0.55;
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      const x = cx + s.x * W * 0.52 * scale * s.z;
-      const y = cy + s.y * H * 0.52 * scale * s.z;
-      if (x < -4 || x > W + 4 || y < -4 || y > H + 4) continue;
-      ctx.globalAlpha = alpha * s.b;
-      ctx.fillStyle = '#dce8ff';
-      ctx.fillRect(x, y, s.s, s.s);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function drawGalaxy(t, alpha) {
-    ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, W, H);
-    const p = ease(clamp(t / 4400, 0, 1));
-    const cx = W / 2, cy = H / 2;
-    const R = Math.min(W, H) * (0.30 + p * 0.20);
-    const rot = t * 0.00016;
-    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.55);
-    glow.addColorStop(0, 'rgba(255,244,214,0.5)');
-    glow.addColorStop(0.35, 'rgba(180,205,255,0.14)');
-    glow.addColorStop(1, 'rgba(3,5,10,0)');
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-    let last = '';
-    for (let i = 0; i < galaxy.length; i++) {
-      const g = galaxy[i];
-      if (g.c !== last) { ctx.fillStyle = g.c; last = g.c; }
-      const a = g.a + rot;
-      const rr = g.r * R;
-      const x = cx + Math.cos(a) * rr;
-      const y = cy + Math.sin(a) * rr * 0.52;
-      ctx.globalAlpha = alpha * g.b * (1 - g.r * 0.45);
-      ctx.fillRect(x, y, g.s, g.s);
-    }
-    ctx.globalAlpha = 1;
-  }
+  const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  const smooth = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const band = (t, a, ai, b, bi) => smooth(seg(t, a, ai)) * (1 - smooth(seg(t, b, bi)));
+  const T_END = 11800;
 
   function drawSolar(t, alpha) {
-    ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, W, H);
-    const p = ease(clamp(t / 4500, 0, 1));
     const cx = W / 2, cy = H / 2;
+    const zoom = 1.55 - 0.55 * easeOut(seg(t, 500, T_END - 1200));
     const S = Math.min(W, H) * 0.40;
-    const zoom = 1.55 - p * 0.55;
-    for (let i = 0; i < stars.length; i += 3) {
-      const s = stars[i];
-      ctx.globalAlpha = alpha * s.b * 0.5;
-      ctx.fillStyle = '#cfe0ff';
-      ctx.fillRect(cx + s.x * W * 0.5, cy + s.y * H * 0.5, s.s, s.s);
-    }
     ctx.globalAlpha = alpha;
-    ctx.strokeStyle = 'rgba(125,177,255,0.16)';
+    ctx.strokeStyle = 'rgba(125,177,255,0.26)';
     ctx.lineWidth = 1;
     for (let i = 0; i < planets.length; i++) {
       ctx.beginPath();
@@ -977,54 +1390,44 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     sunGlow.addColorStop(0, 'rgba(255,244,200,0.95)');
     sunGlow.addColorStop(0.35, 'rgba(255,190,90,0.5)');
     sunGlow.addColorStop(1, 'rgba(255,170,60,0)');
-    ctx.fillStyle = sunGlow; ctx.fillRect(cx - 90 * zoom, cy - 90 * zoom, 180 * zoom, 180 * zoom);
+    ctx.fillStyle = sunGlow;
+    ctx.fillRect(cx - 92 * zoom, cy - 92 * zoom, 184 * zoom, 184 * zoom);
     ctx.fillStyle = '#fff1bd';
     ctx.beginPath(); ctx.arc(cx, cy, 16 * zoom, 0, Math.PI * 2); ctx.fill();
     for (let i = 0; i < planets.length; i++) {
       const pl = planets[i];
       const a = pl.a + t * 0.00022 / (0.4 + pl.d);
-      const x = cx + Math.cos(a) * pl.d * S * zoom;
-      const y = cy + Math.sin(a) * pl.d * S * zoom * 0.38;
       ctx.fillStyle = pl.c;
-      ctx.beginPath(); ctx.arc(x, y, pl.r * zoom, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * pl.d * S * zoom, cy + Math.sin(a) * pl.d * S * zoom * 0.38, pl.r * zoom, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
 
-  const scenes = [
-    { start: 0, end: 4400, cap: '浩瀚宇宙', sub: '从遥远深空出发', draw: drawDeep },
-    { start: 3400, end: 8400, cap: '银河系', sub: '穿越旋臂之间', draw: drawGalaxy },
-    { start: 7400, end: 12000, cap: '太阳系', sub: '八大行星 · 一颗恒星', draw: drawSolar }
-  ];
-  let capIdx = -1;
   const startAt = performance.now();
-
+  let lastT = startAt;
   function frame(now) {
     if (finished) return;
     const t = now - startAt;
-    for (let i = 0; i < scenes.length; i++) {
-      const sc = scenes[i];
-      if (t < sc.start || t > sc.end) continue;
-      const a = Math.min(fade(t, sc.start, sc.start + 800), 1 - fade(t, sc.end - 800, sc.end));
-      sc.draw(t - sc.start, a);
-    }
-    let idx = 0;
-    for (let i = 0; i < scenes.length; i++) if (t >= scenes[i].start) idx = i;
-    if (idx !== capIdx && t < 11800) {
-      capIdx = idx;
-      cap.classList.remove('show');
-      setTimeout(() => {
-        if (finished) return;
-        cap.innerHTML = scenes[idx].cap + '<small>' + scenes[idx].sub + '</small>';
-        cap.classList.add('show');
-      }, 260);
-    } else if (t >= 11800) {
-      cap.classList.remove('show');
-    }
-    if (t > 12400) { finish(); return; }
+    const dt = clamp((now - lastT) / 1000, 0.0005, 0.05);
+    lastT = now;
+    if (G) G.step(dt);
+    ctx.clearRect(0, 0, W, H);
+    const a = band(t, 200, 1500, T_END - 1500, T_END - 200);
+    if (a > 0.003) drawSolar(t, a);
+    cap.style.opacity = band(t, 400, 1400, T_END - 1600, T_END - 300).toFixed(3);
+    if (t > T_END) { cap.style.opacity = '0'; finish(); return; }
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
+  window.__introGalaxy = {
+    get active() { return !finished; },
+    get shader() { return !!G; },
+    get gl() { return !!gl; },
+    get ratio() { return galaxyCanvas.width / Math.max(1, intro.clientWidth); },
+    get layers() { return G ? G.layers : 0; }
+  };
 })();
 </script>
 
