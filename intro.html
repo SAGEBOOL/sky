@@ -40,8 +40,9 @@ body{
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 #system{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
 .body{cursor:pointer}
-.body .core{transition:transform .22s cubic-bezier(.2,.7,.3,1);transform-box:fill-box;transform-origin:center}
+.body .core,.body .glyph{transition:transform .22s cubic-bezier(.2,.7,.3,1);transform-box:fill-box;transform-origin:center}
 .body:hover .core,.body.on .core{transform:scale(1.3)}
+.body:hover .glyph,.body.on .glyph{transform:scale(1.14)}
 .body .halo{transition:opacity .25s}
 .body:hover .halo,.body.on .halo{opacity:1}
 .body .label{transition:opacity .25s}
@@ -579,23 +580,90 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
         g.appendChild(ring);
       }
 
-      const core = el('circle', { r: r, fill: 'url(#g-' + gr + ')', class: 'core' });
+      const core = el('circle', { r: r, fill: 'url(#g-' + gr + ')', class: 'core', opacity: b.glyph ? '.18' : '1' });
       g.appendChild(core);
 
       if (b.glyph === 'probe') {
-        const metal = b.dim ? '#8f9aa8' : '#f4e4bd';
-        g.appendChild(el('rect', { x:(-r*1.25).toFixed(2), y:(-r*.24).toFixed(2), width:(r*2.5).toFixed(2), height:(r*.48).toFixed(2), rx:(r*.12).toFixed(2), fill:'#4c6a92', stroke:metal, 'stroke-width':(r*.09).toFixed(2), opacity:'.9' }));
-        g.appendChild(el('line', { x1:0, y1:(-r*.2).toFixed(2), x2:0, y2:(-r*1.05).toFixed(2), stroke:metal, 'stroke-width':(r*.12).toFixed(2) }));
-        g.appendChild(el('ellipse', { cx:0, cy:(-r*1.12).toFixed(2), rx:(r*.78).toFixed(2), ry:(r*.32).toFixed(2), fill:'none', stroke:metal, 'stroke-width':(r*.14).toFixed(2), transform:'rotate(-18)' }));
-        g.appendChild(el('circle', { cx:0, cy:(-r*1.12).toFixed(2), r:(r*.16).toFixed(2), fill:metal }));
-      } else if (b.glyph === 'rover') {
-        const metal = b.dim ? '#8f9aa8' : '#e8d6b4';
-        g.appendChild(el('rect', { x:(-r*.72).toFixed(2), y:(-r*.30).toFixed(2), width:(r*1.44).toFixed(2), height:(r*.60).toFixed(2), rx:(r*.12).toFixed(2), fill:'#5a6472', stroke:metal, 'stroke-width':(r*.09).toFixed(2) }));
-        g.appendChild(el('line', { x1:(-r*.26).toFixed(2), y1:(-r*.3).toFixed(2), x2:(-r*.26).toFixed(2), y2:(-r*.92).toFixed(2), stroke:metal, 'stroke-width':(r*.08).toFixed(2) }));
-        g.appendChild(el('circle', { cx:(-r*.26).toFixed(2), cy:(-r*.98).toFixed(2), r:(r*.17).toFixed(2), fill:metal }));
-        [-0.55,0.55].forEach(w => {
-          g.appendChild(el('circle', { cx:(r*w).toFixed(2), cy:(r*.44).toFixed(2), r:(r*.28).toFixed(2), fill:'#202936', stroke:metal, 'stroke-width':(r*.07).toFixed(2) }));
+        const metal = b.dim ? '#9aa4b2' : '#f2e3c2';
+        const panel = b.dim ? '#3c4a5c' : '#2b567f';
+        const glyph = el('g', { class: 'glyph', opacity: b.dim ? '.52' : '1' });
+        const P = (tag, attrs) => glyph.appendChild(el(tag, attrs));
+        const U = v => (r * v).toFixed(2);
+        const S = { stroke: metal, 'stroke-width': U(.07), 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
+
+        // 双翼太阳能板与连接臂
+        [-1, 1].forEach(side => {
+          P('rect', { x: U(side < 0 ? -1.78 : .46), y: U(-.24), width: U(1.32), height: U(.48), rx: U(.04), fill: panel, ...S });
+          for (let i = 1; i <= 3; i++) {
+            const gx = U(side < 0 ? -1.78 + i * .33 : .46 + i * .33);
+            P('line', { x1: gx, y1: U(-.24), x2: gx, y2: U(.24), stroke: metal, 'stroke-width': U(.035), opacity: '.7' });
+          }
+          P('line', { x1: U(side * .46), y1: '0', x2: U(side * .62), y2: '0', stroke: metal, 'stroke-width': U(.08) });
         });
+
+        // 高增益天线
+        P('line', { x1: '0', y1: U(-.28), x2: '0', y2: U(-.82), ...S });
+        P('ellipse', { cx: '0', cy: U(-.92), rx: U(.76), ry: U(.29), fill: 'rgba(255,255,255,.08)', stroke: metal, 'stroke-width': U(.09), transform: 'rotate(-16)' });
+        P('line', { x1: U(.18), y1: U(-.78), x2: U(.24), y2: U(-1.02), stroke: metal, 'stroke-width': U(.045) });
+        P('circle', { cx: U(.24), cy: U(-1.02), r: U(.09), fill: metal });
+
+        // 中心舱体
+        const bus = [[-.44,-.30],[.44,-.30],[.58,0],[.44,.30],[-.44,.30],[-.58,0]].map(p => p.map(U).join(',')).join(' ');
+        P('polygon', { points: bus, fill: b.dim ? '#6f7986' : '#b9a97f', ...S });
+        P('rect', { x: U(-.26), y: U(-.14), width: U(.52), height: U(.28), rx: U(.06), fill: b.dim ? '#59636f' : '#d8c79b', stroke: metal, 'stroke-width': U(.05) });
+        P('circle', { cx: '0', cy: '0', r: U(.10), fill: b.dim ? '#aab3bf' : '#fff2cf' });
+
+        // 下方探测臂与喷嘴
+        P('line', { x1: '0', y1: U(.30), x2: '0', y2: U(.72), ...S });
+        P('path', { d: 'M ' + U(-.14) + ' ' + U(.72) + ' L ' + U(.14) + ' ' + U(.72) + ' L ' + U(.08) + ' ' + U(.90) + ' L ' + U(-.08) + ' ' + U(.90) + ' Z', fill: '#3c4552', stroke: metal, 'stroke-width': U(.05) });
+        g.appendChild(glyph);
+      } else if (b.glyph === 'rover') {
+        const metal = b.dim ? '#98a2b0' : '#e8d6b4';
+        const panel = b.dim ? '#3d4857' : '#2f5c86';
+        const glyph = el('g', { class: 'glyph', opacity: b.dim ? '.48' : '1' });
+        const P = (tag, attrs) => glyph.appendChild(el(tag, attrs));
+        const U = v => (r * v).toFixed(2);
+        const S = { stroke: metal, 'stroke-width': U(.06), 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
+
+        // 地表阴影
+        P('ellipse', { cx: '0', cy: U(.80), rx: U(1.18), ry: U(.16), fill: '#050a12', opacity: '.38' });
+
+        // 后侧轮与摇臂悬挂
+        [-.92, 0, .92].forEach(x => {
+          P('circle', { cx: U(x), cy: U(.48), r: U(.23), fill: '#151d29', stroke: metal, 'stroke-width': U(.05), opacity: '.45' });
+        });
+        const arms = [[-.92,.48],[-.62,.16],[-.30,.30],[0,.48],[.30,.30],[.62,.16],[.92,.48]].map(p => p.map(U).join(',')).join(' ');
+        P('polyline', { points: arms, fill: 'none', ...S });
+
+        // 前侧六轮
+        [-.92, 0, .92].forEach(x => {
+          P('circle', { cx: U(x), cy: U(.64), r: U(.27), fill: '#202936', stroke: metal, 'stroke-width': U(.07) });
+          P('circle', { cx: U(x), cy: U(.64), r: U(.10), fill: metal, opacity: '.75' });
+        });
+
+        // 车体与顶盖
+        const chassis = [[-.80,-.24],[.80,-.24],[.66,.30],[-.66,.30]].map(p => p.map(U).join(',')).join(' ');
+        P('polygon', { points: chassis, fill: b.dim ? '#5e6874' : '#7a7470', ...S });
+        P('rect', { x: U(-.62), y: U(-.40), width: U(1.24), height: U(.16), rx: U(.04), fill: '#c8a86a', stroke: metal, 'stroke-width': U(.04) });
+
+        // 顶部太阳能板
+        P('rect', { x: U(-.50), y: U(-.56), width: U(.62), height: U(.13), rx: U(.02), fill: panel, stroke: metal, 'stroke-width': U(.035) });
+        [-.29, -.08].forEach(x => P('line', { x1: U(x), y1: U(-.56), x2: U(x), y2: U(-.43), stroke: metal, 'stroke-width': U(.025), opacity: '.7' }));
+
+        // 相机桅杆与双目镜头
+        P('line', { x1: U(-.30), y1: U(-.40), x2: U(-.30), y2: U(-1.00), ...S });
+        P('rect', { x: U(-.52), y: U(-1.12), width: U(.44), height: U(.20), rx: U(.04), fill: '#3f4a57', stroke: metal, 'stroke-width': U(.05) });
+        P('circle', { cx: U(-.40), cy: U(-1.02), r: U(.055), fill: '#d9f2ff' });
+        P('circle', { cx: U(-.22), cy: U(-1.02), r: U(.055), fill: '#d9f2ff' });
+
+        // 机械臂与采样端
+        const arm = [[.50,-.02],[.86,-.22],[1.12,.06]].map(p => p.map(U).join(',')).join(' ');
+        P('polyline', { points: arm, fill: 'none', ...S });
+        P('circle', { cx: U(1.12), cy: U(.06), r: U(.07), fill: metal });
+
+        // 通讯天线
+        P('ellipse', { cx: U(.40), cy: U(-.78), rx: U(.26), ry: U(.10), fill: 'none', stroke: metal, 'stroke-width': U(.05), transform: 'rotate(-18)' });
+        g.appendChild(glyph);
       }
 
       if (b.type === 'star') {
