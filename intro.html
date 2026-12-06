@@ -203,10 +203,16 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   transform:translateY(-46%) translateX(18px);opacity:0;pointer-events:none;
   padding:20px 20px 16px;border-radius:16px;background:rgba(9,15,28,.94);
   border:1px solid rgba(255,207,130,.28);box-shadow:0 24px 70px rgba(0,0,0,.66);
+  max-height:86vh;overflow-y:auto;scrollbar-width:thin;
   backdrop-filter:blur(14px);transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
 #infoPanel.show{opacity:1;transform:translateY(-50%) translateX(0);pointer-events:auto}
 #infoPanel h4{margin:0 0 6px;font-size:17px;color:#ffdca6;font-weight:600;letter-spacing:.06em}
 #infoPanel .meta{font-size:10.5px;color:#8fa2c4;letter-spacing:.12em;margin-bottom:14px}
+#infoFigure{margin:0 0 14px;border-radius:10px;overflow:hidden;background:#050a12;border:1px solid rgba(150,180,255,.16)}
+#infoFigure[hidden]{display:none}
+#infoFigure img{display:block;width:100%;height:168px;object-fit:contain;background:#050a12}
+#infoFigure figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 9px;font-size:9px;line-height:1.45;color:#9fb0ce;background:rgba(4,9,18,.75)}
+#infoFigure figcaption small{flex:0 0 auto;color:#617693;font-size:8px;white-space:nowrap}
 #infoPanel ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
 #infoPanel li{font-size:12px;line-height:1.65;color:#c7d6ee;padding-left:13px;position:relative}
 #infoPanel li::before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;
@@ -243,6 +249,8 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   #tips li{font-size:11px}
   #infoPanel{right:12px;left:12px;width:auto;top:auto;bottom:14px;transform:translateY(18px)}
   #infoPanel.show{transform:none}
+  #infoFigure img{height:132px}
+  #infoFigure figcaption{flex-direction:column;gap:2px;align-items:flex-start}
   .modeMenu{top:58px}
 }
 </style>
@@ -319,6 +327,10 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   <button id="infoClose" type="button" title="关闭">×</button>
   <h4 id="infoTitle"></h4>
   <div class="meta" id="infoMeta"></div>
+  <figure id="infoFigure" hidden>
+    <img id="infoImg" alt="" decoding="async">
+    <figcaption><span id="infoCap"></span><small id="infoCredit"></small></figcaption>
+  </figure>
   <ul id="infoList"></ul>
   <div class="src" id="infoSrc"></div>
 </div>
@@ -453,6 +465,30 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
       ], src:'资料来源：NASA / JPL 公开任务信息。' } }
   ];
 
+  // 信息卡官方配图：NASA / JPL 公开图像，本地化后随站点一起发布
+  const OFFICIAL_IMAGES = {
+    probe: {
+      mercury:  { img:'assets/official/probe-mercury.jpg',  imgAlt:'MESSENGER 水星探测器艺术概念图', imgCap:'MESSENGER · 水星探测（艺术概念）', imgCredit:'NASA / JPL-Caltech' },
+      venus:    { img:'assets/official/probe-venus.jpg',    imgAlt:'Mariner 2 金星探测器艺术概念图', imgCap:'Mariner 2 · 金星飞掠（艺术概念）', imgCredit:'NASA / JPL-Caltech' },
+      earth:    { img:'assets/official/probe-earth.jpg',    imgAlt:'哈勃空间望远镜在轨照片', imgCap:'哈勃空间望远镜 · 在轨实拍', imgCredit:'NASA / GSFC' },
+      mars:     { img:'assets/official/probe-mars.jpg',     imgAlt:'Viking 火星着陆器模型', imgCap:'Viking 着陆器 · 火星表面模型', imgCredit:'NASA / JPL-Caltech' },
+      jupiter:  { img:'assets/official/probe-jupiter.jpg',  imgAlt:'Galileo 探测器飞掠木卫一艺术概念图', imgCap:'Galileo · 木卫一飞掠（艺术概念）', imgCredit:'NASA / JPL-Caltech' },
+      saturn:   { img:'assets/official/probe-saturn.jpg',   imgAlt:'Cassini 土星探测器艺术概念图', imgCap:'Cassini · 土星探测器（艺术概念）', imgCredit:'NASA / JPL-Caltech' },
+      uranus:   { img:'assets/official/probe-uranus.jpg',   imgAlt:'Voyager 深空飞行艺术概念图', imgCap:'Voyager · 深空飞行（艺术概念）', imgCredit:'NASA / JPL-Caltech' },
+      neptune:  { img:'assets/official/probe-neptune.jpg',  imgAlt:'Voyager 深空飞行艺术概念图', imgCap:'Voyager · 深空飞行（艺术概念）', imgCredit:'NASA / JPL-Caltech' }
+    },
+    rover: {
+      mercury:  { img:'assets/official/rover-mercury.jpg',  imgAlt:'水星官方影像，暂无巡视器', imgCap:'水星官方影像 · 暂无巡视器', imgCredit:'NASA / JHUAPL / Carnegie' },
+      venus:    { img:'assets/official/rover-venus.jpg',    imgAlt:'金星官方影像，暂无巡视器', imgCap:'金星官方影像 · 暂无巡视器', imgCredit:'NASA / JPL-Caltech' },
+      earth:    { img:'assets/official/rover-earth.jpg',    imgAlt:'阿波罗17号月球车月面照片', imgCap:'阿波罗17号月球车 · 月面实拍', imgCredit:'NASA' },
+      mars:     { img:'assets/official/rover-mars.jpg',     imgAlt:'Perseverance 火星车自拍', imgCap:'Perseverance · 火星车自拍', imgCredit:'NASA / JPL-Caltech' },
+      jupiter:  { img:'assets/official/rover-jupiter.jpg',  imgAlt:'木星官方影像，暂无巡视器', imgCap:'木星官方影像 · 暂无巡视器', imgCredit:'NASA / JPL-Caltech' },
+      saturn:   { img:'assets/official/rover-saturn.jpg',   imgAlt:'土星官方影像，暂无巡视器', imgCap:'土星官方影像 · 暂无巡视器', imgCredit:'NASA / JPL-Caltech' },
+      uranus:   { img:'assets/official/rover-uranus.jpg',   imgAlt:'旅行者2号拍摄的天王星', imgCap:'旅行者2号拍摄 · 天王星', imgCredit:'NASA / JPL-Caltech' },
+      neptune:  { img:'assets/official/rover-neptune.jpg',  imgAlt:'旅行者2号拍摄的海王星', imgCap:'旅行者2号拍摄 · 海王星', imgCredit:'NASA / JPL-Caltech' }
+    }
+  };
+
   let DATA = SOLAR_DATA.slice();
   let currentMode = 'solar';
   const ORBITS = [128, 150, 200, 220, 274, 292, 344, 358];
@@ -506,6 +542,19 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     document.getElementById('infoMeta').textContent = info.meta;
     document.getElementById('infoList').innerHTML = info.lines.map(x => '<li>' + x + '</li>').join('');
     document.getElementById('infoSrc').textContent = info.src || '';
+    const fig = document.getElementById('infoFigure');
+    const img = document.getElementById('infoImg');
+    if (info.img) {
+      fig.hidden = false;
+      img.src = info.img;
+      img.alt = info.imgAlt || info.title;
+      document.getElementById('infoCap').textContent = info.imgCap || '';
+      document.getElementById('infoCredit').textContent = info.imgCredit || '';
+      img.onerror = () => { fig.hidden = true; };
+    } else {
+      fig.hidden = true;
+      img.removeAttribute('src');
+    }
     infoPanel.classList.add('show');
     infoPanel.setAttribute('aria-hidden', 'false');
   }
@@ -528,9 +577,8 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     S = portrait ? 0.60 : 1.15;
     const bs = portrait ? 0.72 : 1;
     const fs = portrait ? 12 : 14.5;
-    const compactLabel = currentMode === 'probe' || currentMode === 'rover';
-    const lfs = compactLabel ? fs * .5 : fs;
-    const lfont = compactLabel ? '"FangSong","STFangsong","仿宋",serif' : '"PingFang SC","Microsoft YaHei",sans-serif';
+    const lfs = fs * .5;
+    const lfont = (currentMode === 'probe' || currentMode === 'rover') ? '"FangSong","STFangsong","仿宋",serif' : '"PingFang SC","Microsoft YaHei",sans-serif';
 
     // 轨道盘整体做透视压缩 + 轻微倾斜，形成斜俯瞰的观察视角
     ROT = (portrait ? 9 : 5) * DEG;
@@ -1093,7 +1141,13 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     if (!SUBTITLES[m]) return;
     currentMode = m;
     const src = m === 'probe' ? PROBE_DATA : (m === 'rover' ? ROVER_DATA : SOLAR_DATA);
-    DATA = src.map(x => Object.assign({}, x));
+    DATA = src.map(x => {
+      const copy = Object.assign({}, x);
+      if (copy.info) {
+        copy.info = Object.assign({}, copy.info, (OFFICIAL_IMAGES[m] || {})[copy.key] || {});
+      }
+      return copy;
+    });
     Object.keys(byKey).forEach(k => delete byKey[k]);
     DATA.forEach(b => { byKey[b.key] = b; b.angle = b.angle || 0; b.hover = false; });
     document.getElementById('modeSubtitle').textContent = SUBTITLES[m];
