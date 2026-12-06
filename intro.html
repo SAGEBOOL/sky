@@ -56,6 +56,28 @@ header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-conte
 .brand h1{margin:0;font-size:21px;font-weight:600;letter-spacing:.09em;line-height:1.2;white-space:nowrap}
 .brand h1 b{color:#ffcf82;font-weight:600}
 .brand p{margin:7px 0 0;font-size:10.5px;letter-spacing:.2em;color:#8fa2c4}
+.brandRow{display:flex;align-items:center;gap:11px}
+.hamburger{position:relative;width:34px;height:28px;flex:0 0 34px;border-radius:8px;
+  border:1px solid rgba(150,180,255,.22);background:rgba(12,19,34,.6);cursor:pointer;
+  padding:7px 8px;display:flex;flex-direction:column;justify-content:space-between;
+  transition:.25s;backdrop-filter:blur(8px)}
+.hamburger span{display:block;height:2px;width:100%;border-radius:2px;background:#ffdca6;
+  transform-origin:center;transition:transform .28s cubic-bezier(.4,0,.2,1),opacity .2s}
+.hamburger:hover{border-color:rgba(255,207,130,.5);background:rgba(255,207,130,.12)}
+.hamburger.open span:nth-child(1){transform:translateY(8px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0;transform:scaleX(.2)}
+.hamburger.open span:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+.modeMenu{position:absolute;left:0;top:64px;min-width:186px;padding:7px;border-radius:12px;
+  background:rgba(9,15,28,.94);border:1px solid rgba(150,180,255,.22);
+  box-shadow:0 18px 52px rgba(0,0,0,.6);backdrop-filter:blur(14px);
+  opacity:0;transform:translateY(-8px) scale(.97);pointer-events:none;
+  transition:opacity .24s ease,transform .24s cubic-bezier(.2,.8,.2,1)}
+.modeMenu.show{opacity:1;transform:none;pointer-events:auto}
+.modeMenu button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:8px;
+  background:transparent;color:#b9c9e6;font-size:12px;letter-spacing:.06em;cursor:pointer;transition:.18s}
+.modeMenu button:hover{background:rgba(255,255,255,.07);color:#e6eeff}
+.modeMenu button.on{background:rgba(255,207,130,.16);color:#ffdca6}
+.modeMenu button small{display:block;margin-top:3px;font-size:9px;color:#7186a8;letter-spacing:.08em}
 .actions{display:flex;gap:9px;pointer-events:auto;flex-shrink:0}
 .gbtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:11px;
   background:rgba(255,255,255,.05);border:1px solid rgba(150,180,255,.18);color:#dfe8ff;font-size:12.5px;
@@ -174,6 +196,24 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   box-shadow:0 0 8px #ffcf82;flex:0 0 5px;display:block}
 #tips li b{color:#ffcf82;font-weight:500}
 #tips p{margin:11px 0 0;font-size:9.5px;color:#7186a8;letter-spacing:.04em;text-align:right}
+
+/* 探测器 / 探测车信息卡 */
+#infoPanel{position:fixed;right:26px;top:50%;z-index:14;width:min(340px,86vw);
+  transform:translateY(-46%) translateX(18px);opacity:0;pointer-events:none;
+  padding:20px 20px 16px;border-radius:16px;background:rgba(9,15,28,.94);
+  border:1px solid rgba(255,207,130,.28);box-shadow:0 24px 70px rgba(0,0,0,.66);
+  backdrop-filter:blur(14px);transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+#infoPanel.show{opacity:1;transform:translateY(-50%) translateX(0);pointer-events:auto}
+#infoPanel h4{margin:0 0 6px;font-size:17px;color:#ffdca6;font-weight:600;letter-spacing:.06em}
+#infoPanel .meta{font-size:10.5px;color:#8fa2c4;letter-spacing:.12em;margin-bottom:14px}
+#infoPanel ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+#infoPanel li{font-size:12px;line-height:1.65;color:#c7d6ee;padding-left:13px;position:relative}
+#infoPanel li::before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;
+  background:#ffcf82;box-shadow:0 0 8px #ffcf82}
+#infoPanel .src{margin-top:14px;padding-top:10px;border-top:1px solid rgba(150,180,255,.14);
+  font-size:9px;color:#7186a8;line-height:1.6}
+#infoClose{position:absolute;right:12px;top:10px;width:26px;height:26px;border:0;background:none;
+  color:#8fa2c4;font-size:18px;cursor:pointer;line-height:1}
 #mascot .credit{position:absolute;top:100%;left:0;right:0;margin-top:5px;
   display:flex;flex-direction:column;align-items:center;gap:3px;
   font-size:11px;line-height:1.4;letter-spacing:.055em;white-space:nowrap;
@@ -200,6 +240,9 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   #mascot .credit small{font-size:7.5px}
   #tips{left:12px;right:12px;width:auto;top:118px;bottom:auto;padding:13px 15px 11px}
   #tips li{font-size:11px}
+  #infoPanel{right:12px;left:12px;width:auto;top:auto;bottom:14px;transform:translateY(18px)}
+  #infoPanel.show{transform:none}
+  .modeMenu{top:58px}
 }
 </style>
 </head>
@@ -222,8 +265,18 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 
 <header>
   <div class="brand">
-    <h1>太阳系 <b>· 3D 互动教学</b></h1>
-    <p>八大行星 · 一颗恒星 · 一次完整的漫游</p>
+    <div class="brandRow">
+      <button class="hamburger" id="modeMenuBtn" type="button" aria-label="展开模块菜单" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <h1>太阳系 <b>· 3D 互动教学</b></h1>
+    </div>
+    <p id="modeSubtitle">八大行星 · 一颗恒星 · 一次完整的漫游</p>
+    <nav class="modeMenu" id="modeMenu" aria-label="子项目菜单">
+      <button type="button" data-mode="solar" class="on">太阳系总览<small>八大行星 · 默认视图</small></button>
+      <button type="button" data-mode="probe">行星探测器<small>飞掠 · 环绕 · 着陆</small></button>
+      <button type="button" data-mode="rover">行星探测车<small>巡视器 · 月球车</small></button>
+    </nav>
   </div>
   <div class="actions">
     <button class="gbtn" id="authBtn" title="登录 / 注册">登录 / 注册</button>
@@ -261,6 +314,14 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   <p>滚轮可缩放 · 点击空白处关闭</p>
 </div>
 
+<div id="infoPanel" aria-hidden="true">
+  <button id="infoClose" type="button" title="关闭">×</button>
+  <h4 id="infoTitle"></h4>
+  <div class="meta" id="infoMeta"></div>
+  <ul id="infoList"></ul>
+  <div class="src" id="infoSrc"></div>
+</div>
+
 <div id="authModal" aria-hidden="true">
   <div class="authCard" role="dialog" aria-label="登录或注册">
     <button class="authClose" id="authClose" type="button">×</button>
@@ -293,7 +354,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   const orbitsG = document.getElementById('orbits');
   const bodiesG = document.getElementById('bodies');
 
-  const DATA = [
+  const SOLAR_DATA = [
     { key:'sun',     name:'太阳',   en:'Sun',     page:'solar-system.html',  type:'star', r:36, c1:'#fff4c8', c2:'#ffb648', glow:'#ffcf7a' },
     { key:'mercury', name:'水星',   en:'Mercury', page:'Mercury.html', orbit:128, angle:205, r:8,  c1:'#d8d2c6', c2:'#8f887c', glow:'#c9c2b4', speed:4.1 },
     { key:'venus',   name:'金星',   en:'Venus',   page:'Venus.html',   orbit:150, angle:72,  r:11, c1:'#f4e2b0', c2:'#c99a52', glow:'#e8c88a', speed:3.2 },
@@ -305,6 +366,94 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     { key:'uranus',  name:'天王星', en:'Uranus',  page:'Uranus.html',  orbit:344, angle:158, r:13, c1:'#c2f0f4', c2:'#4f9aa8', glow:'#8fd0d8', speed:0.95 },
     { key:'neptune', name:'海王星', en:'Neptune', page:'Neptune.html', orbit:358, angle:-22, r:13, c1:'#a8c4f4', c2:'#3455a8', glow:'#5b7fd4', speed:0.88 }
   ];
+
+  const SUN = SOLAR_DATA[0];
+  const PROBE_DATA = [
+    Object.assign({}, SUN, { name:'太阳', sub:'探测任务中心' }),
+    { key:'mercury', name:'水手10号', en:'MARINER 10', orbit:128, angle:205, r:10, c1:'#e6e0d2', c2:'#8e8878', glow:'#d8c9a8', speed:4.1, glyph:'probe',
+      info:{ title:'水星 · 行星探测器', meta:'飞掠 · 环绕', lines:[
+        '水手10号（1973发射）：首次飞掠水星，传回首批近距离图像。',
+        '信使号（2004发射，2011首次环绕）：首颗环绕水星的探测器，2015年受控撞击结束任务。'
+      ], src:'资料来源：NASA / JPL 公开任务档案。' } },
+    { key:'venus', name:'金星探测器', en:'VENUS PROBES', orbit:150, angle:72, r:11, c1:'#f0dfae', c2:'#b98b46', glow:'#e8c88a', speed:3.2, glyph:'probe',
+      info:{ title:'金星 · 行星探测器', meta:'飞掠 · 环绕 · 着陆', lines:[
+        '水手2号（1962）：首次成功飞掠金星。',
+        '金星3号（1967）：首次在金星着陆。',
+        '金星9号（1975）：首次成功环绕并传回金星地表图像。'
+      ], src:'资料来源：NASA / JPL 与苏联金星计划公开任务档案。' } },
+    { key:'earth', name:'近地探测器', en:'EARTH ORBIT', orbit:200, angle:150, r:12, c1:'#a8dcff', c2:'#2a6fa8', glow:'#6fb4e8', speed:2.4, glyph:'probe',
+      info:{ title:'地球 · 近地探测器', meta:'人造卫星 · 空间望远镜', lines:[
+        '斯普特尼克1号（1957）：人类首颗人造地球卫星。',
+        '哈勃空间望远镜（1990入轨）：在地球轨道观测宇宙深处。'
+      ], src:'资料来源：NASA 与相关航天机构公开任务档案。' } },
+    { key:'mars', name:'火星探测器', en:'MARS PROBES', orbit:220, angle:-35, r:11, c1:'#edaa80', c2:'#9c4a2c', glow:'#d0855a', speed:2.0, glyph:'probe',
+      info:{ title:'火星 · 行星探测器', meta:'飞掠 · 环绕 · 着陆', lines:[
+        '水手4号（1964）：首次成功飞掠火星。',
+        '火星2号 / 3号（1971）：首次着陆尝试，火星3号传回短暂信号。',
+        '维京1号（1976）：首次成功长期着陆并开展生命探测实验。'
+      ], src:'资料来源：NASA / JPL 公开任务档案。' } },
+    { key:'jupiter', name:'木星探测器', en:'JUPITER PROBES', orbit:274, angle:212, r:17, c1:'#eed7b4', c2:'#a87a52', glow:'#d8b48a', speed:1.35, glyph:'probe',
+      info:{ title:'木星 · 行星探测器', meta:'飞掠 · 环绕 · 大气进入', lines:[
+        '先驱者10号（1972）：首次飞掠木星。',
+        '伽利略号（1989发射，1995入轨）：首次环绕木星，并释放大气探测器。'
+      ], src:'资料来源：NASA / JPL 公开任务档案。' } },
+    { key:'saturn', name:'土星探测器', en:'SATURN PROBES', orbit:292, angle:32, r:15, c1:'#f2dfa8', c2:'#b08a4a', glow:'#e0c88a', speed:1.20, glyph:'probe',
+      info:{ title:'土星 · 行星探测器', meta:'飞掠 · 环绕 · 卫星着陆', lines:[
+        '先驱者11号（1973）：首次飞掠土星。',
+        '卡西尼-惠更斯号（1997发射，2004入轨）：首次环绕土星；惠更斯号2005年着陆土卫六。'
+      ], src:'资料来源：NASA / JPL / ESA 公开任务档案。' } },
+    { key:'uranus', name:'旅行者2号', en:'VOYAGER 2', orbit:344, angle:158, r:12, c1:'#c2f0f4', c2:'#4f9aa8', glow:'#8fd0d8', speed:0.95, glyph:'probe',
+      info:{ title:'天王星 · 行星探测器', meta:'仅一次飞掠', lines:[
+        '旅行者2号（1986）：迄今唯一一次近距离到访天王星。'
+      ], src:'资料来源：NASA / JPL 旅行者任务公开档案。' } },
+    { key:'neptune', name:'旅行者2号', en:'VOYAGER 2', orbit:358, angle:-22, r:12, c1:'#a8c4f4', c2:'#3455a8', glow:'#5b7fd4', speed:0.88, glyph:'probe',
+      info:{ title:'海王星 · 行星探测器', meta:'仅一次飞掠', lines:[
+        '旅行者2号（1989）：迄今唯一一次近距离到访海王星。'
+      ], src:'资料来源：NASA / JPL 旅行者任务公开档案。' } }
+  ];
+
+  const ROVER_DATA = [
+    Object.assign({}, SUN, { name:'太阳', sub:'探测任务中心' }),
+    { key:'mercury', name:'尚无巡视器', en:'NO ROVER YET', orbit:128, angle:205, r:9, c1:'#d8d2c6', c2:'#7e776c', glow:'#b8b0a2', speed:4.1, glyph:'rover', dim:true,
+      info:{ title:'水星 · 行星探测车', meta:'尚无巡视器到访', lines:[
+        '信使号为环绕器；水星表面昼夜温差极大，巡视器任务仍在规划中。'
+      ], src:'资料来源：NASA 公开任务信息。' } },
+    { key:'venus', name:'尚无巡视器', en:'NO ROVER YET', orbit:150, angle:72, r:10, c1:'#f4e2b0', c2:'#9c7a42', glow:'#d8bd84', speed:3.2, glyph:'rover', dim:true,
+      info:{ title:'金星 · 行星探测车', meta:'尚无巡视器到访', lines:[
+        '金星9号（1975）是着陆器，不是巡视器；金星高温高压环境对移动探测极具挑战。'
+      ], src:'资料来源：NASA / JPL 公开任务信息。' } },
+    { key:'earth', name:'月球车', en:'LUNAR ROVER', orbit:200, angle:150, r:11, c1:'#e2e6ec', c2:'#8b919b', glow:'#cfd6e0', speed:2.4, glyph:'rover',
+      info:{ title:'地球 · 月球车', meta:'月球表面巡视', lines:[
+        '月球车1号（1970）：苏联发射的首辆月球车。',
+        '玉兔二号（2019）：随嫦娥四号着陆月球背面，是工作时间最长的月球车。'
+      ], src:'资料来源：NASA / CNSA 公开任务信息。' } },
+    { key:'mars', name:'火星车', en:'MARS ROVER', orbit:220, angle:-35, r:12, c1:'#e8a072', c2:'#9c4a2c', glow:'#d0855a', speed:2.0, glyph:'rover',
+      info:{ title:'火星 · 行星探测车', meta:'巡视探测', lines:[
+        '旅居者号（1997）：首辆在火星行驶的巡视器。',
+        '勇气号 / 机遇号（2004）：发现火星过去存在液态水的重要证据。',
+        '好奇号（2012）、毅力号（2021）：开展岩石采样与古生命迹象搜索。',
+        '祝融号（2021）：中国首辆火星车，随天问一号着陆火星。'
+      ], src:'资料来源：NASA / JPL 与 CNSA 公开任务信息。' } },
+    { key:'jupiter', name:'尚无巡视器', en:'NO ROVER YET', orbit:274, angle:212, r:15, c1:'#eed7b4', c2:'#8f6a48', glow:'#c8a880', speed:1.35, glyph:'rover', dim:true,
+      info:{ title:'木星 · 行星探测车', meta:'尚无巡视器到访', lines:[
+        '木星是气态巨行星，没有可供巡视车行驶的固体表面；朱诺号以环绕方式探测。'
+      ], src:'资料来源：NASA / JPL 公开任务信息。' } },
+    { key:'saturn', name:'尚无巡视器', en:'NO ROVER YET', orbit:292, angle:32, r:14, c1:'#f2dfa8', c2:'#8f7340', glow:'#d0bb84', speed:1.20, glyph:'rover', dim:true,
+      info:{ title:'土星 · 行星探测车', meta:'尚无巡视器到访', lines:[
+        '惠更斯号（2005）着陆土卫六，但为固定着陆器；卡西尼号为环绕器。'
+      ], src:'资料来源：NASA / JPL / ESA 公开任务信息。' } },
+    { key:'uranus', name:'尚无巡视器', en:'NO ROVER YET', orbit:344, angle:158, r:11, c1:'#c2f0f4', c2:'#407f8c', glow:'#8fd0d8', speed:0.95, glyph:'rover', dim:true,
+      info:{ title:'天王星 · 行星探测车', meta:'尚无巡视器到访', lines:[
+        '旅行者2号（1986）是唯一一次飞掠；冰巨星表面环境尚无巡视任务。'
+      ], src:'资料来源：NASA / JPL 公开任务信息。' } },
+    { key:'neptune', name:'尚无巡视器', en:'NO ROVER YET', orbit:358, angle:-22, r:11, c1:'#a8c4f4', c2:'#3455a8', glow:'#5b7fd4', speed:0.88, glyph:'rover', dim:true,
+      info:{ title:'海王星 · 行星探测车', meta:'尚无巡视器到访', lines:[
+        '旅行者2号（1989）是唯一一次飞掠；目前没有海王星巡视任务。'
+      ], src:'资料来源：NASA / JPL 公开任务信息。' } }
+  ];
+
+  let DATA = SOLAR_DATA.slice();
+  let currentMode = 'solar';
   const ORBITS = [128, 150, 200, 220, 274, 292, 344, 358];
   const OCOL = ['rgba(214,190,150,.20)','rgba(214,190,150,.17)','rgba(150,185,230,.19)',
     'rgba(210,150,120,.19)','rgba(200,180,155,.18)','rgba(205,190,150,.16)',
@@ -348,6 +497,20 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     g.appendChild(el('stop', { offset: '45%', 'stop-color': color, 'stop-opacity': '.18' }));
     g.appendChild(el('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': '0' }));
     defs.appendChild(g);
+  }
+
+  const infoPanel = document.getElementById('infoPanel');
+  function openInfo(info) {
+    document.getElementById('infoTitle').textContent = info.title;
+    document.getElementById('infoMeta').textContent = info.meta;
+    document.getElementById('infoList').innerHTML = info.lines.map(x => '<li>' + x + '</li>').join('');
+    document.getElementById('infoSrc').textContent = info.src || '';
+    infoPanel.classList.add('show');
+    infoPanel.setAttribute('aria-hidden', 'false');
+  }
+  function closeInfo() {
+    infoPanel.classList.remove('show');
+    infoPanel.setAttribute('aria-hidden', 'true');
   }
 
   function build() {
@@ -419,6 +582,22 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
       const core = el('circle', { r: r, fill: 'url(#g-' + gr + ')', class: 'core' });
       g.appendChild(core);
 
+      if (b.glyph === 'probe') {
+        const metal = b.dim ? '#8f9aa8' : '#f4e4bd';
+        g.appendChild(el('rect', { x:(-r*1.25).toFixed(2), y:(-r*.24).toFixed(2), width:(r*2.5).toFixed(2), height:(r*.48).toFixed(2), rx:(r*.12).toFixed(2), fill:'#4c6a92', stroke:metal, 'stroke-width':(r*.09).toFixed(2), opacity:'.9' }));
+        g.appendChild(el('line', { x1:0, y1:(-r*.2).toFixed(2), x2:0, y2:(-r*1.05).toFixed(2), stroke:metal, 'stroke-width':(r*.12).toFixed(2) }));
+        g.appendChild(el('ellipse', { cx:0, cy:(-r*1.12).toFixed(2), rx:(r*.78).toFixed(2), ry:(r*.32).toFixed(2), fill:'none', stroke:metal, 'stroke-width':(r*.14).toFixed(2), transform:'rotate(-18)' }));
+        g.appendChild(el('circle', { cx:0, cy:(-r*1.12).toFixed(2), r:(r*.16).toFixed(2), fill:metal }));
+      } else if (b.glyph === 'rover') {
+        const metal = b.dim ? '#8f9aa8' : '#e8d6b4';
+        g.appendChild(el('rect', { x:(-r*.72).toFixed(2), y:(-r*.30).toFixed(2), width:(r*1.44).toFixed(2), height:(r*.60).toFixed(2), rx:(r*.12).toFixed(2), fill:'#5a6472', stroke:metal, 'stroke-width':(r*.09).toFixed(2) }));
+        g.appendChild(el('line', { x1:(-r*.26).toFixed(2), y1:(-r*.3).toFixed(2), x2:(-r*.26).toFixed(2), y2:(-r*.92).toFixed(2), stroke:metal, 'stroke-width':(r*.08).toFixed(2) }));
+        g.appendChild(el('circle', { cx:(-r*.26).toFixed(2), cy:(-r*.98).toFixed(2), r:(r*.17).toFixed(2), fill:metal }));
+        [-0.55,0.55].forEach(w => {
+          g.appendChild(el('circle', { cx:(r*w).toFixed(2), cy:(r*.44).toFixed(2), r:(r*.28).toFixed(2), fill:'#202936', stroke:metal, 'stroke-width':(r*.07).toFixed(2) }));
+        });
+      }
+
       if (b.type === 'star') {
         g.appendChild(el('circle', { r: r * 1.14, fill: 'none', stroke: b.glow, 'stroke-width': 1.2, opacity: '.5' }));
       }
@@ -458,7 +637,10 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 
       g.addEventListener('mouseenter', () => { b.hover = true; g.classList.add('on'); });
       g.addEventListener('mouseleave', () => { b.hover = false; g.classList.remove('on'); });
-      g.addEventListener('click', () => { window.location.href = b.page; });
+      g.addEventListener('click', () => {
+        if (b.info) openInfo(b.info);
+        else window.location.href = b.page;
+      });
 
       b.el = g; b.labelEl = label; b.subEl = sub; b.rr = r;
       b.haloEl = halo; b.baseHalo = b.type === 'star' ? .9 : .42;
@@ -821,10 +1003,53 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   tips.addEventListener('click', e => e.stopPropagation());
   document.getElementById('tipsClose').addEventListener('click', () => setTips(false));
   document.addEventListener('click', () => setTips(false));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') setTips(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setTips(false); closeInfo(); } });
+
+  // 子项目切换：太阳系总览 / 行星探测器 / 行星探测车
+  const SUBTITLES = {
+    solar: '八大行星 · 一颗恒星 · 一次完整的漫游',
+    probe: '行星探测器 · 飞掠 / 环绕 / 着陆的先行者',
+    rover: '行星探测车 · 巡视器与月球车的地表足迹'
+  };
+  const menuBtn = document.getElementById('modeMenuBtn');
+  const modeMenu = document.getElementById('modeMenu');
+  function closeMenu() {
+    modeMenu.classList.remove('show');
+    menuBtn.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+  function setMode(m) {
+    if (!SUBTITLES[m]) return;
+    currentMode = m;
+    const src = m === 'probe' ? PROBE_DATA : (m === 'rover' ? ROVER_DATA : SOLAR_DATA);
+    DATA = src.map(x => Object.assign({}, x));
+    Object.keys(byKey).forEach(k => delete byKey[k]);
+    DATA.forEach(b => { byKey[b.key] = b; b.angle = b.angle || 0; b.hover = false; });
+    document.getElementById('modeSubtitle').textContent = SUBTITLES[m];
+    document.querySelectorAll('#modeMenu button[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    closeInfo();
+    build();
+  }
+  menuBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    const open = modeMenu.classList.toggle('show');
+    menuBtn.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  modeMenu.addEventListener('click', e => {
+    const target = e.target.closest('button[data-mode]');
+    if (!target) return;
+    e.stopPropagation();
+    setMode(target.dataset.mode);
+    closeMenu();
+  });
+  document.addEventListener('click', e => {
+    if (!modeMenu.contains(e.target) && e.target !== menuBtn) closeMenu();
+  });
+  document.getElementById('infoClose').addEventListener('click', closeInfo);
 
   window.__home = {
-    spawnMeteor, Bgm, bodies: DATA, setTips, setZoom,
+    spawnMeteor, Bgm, setTips, setZoom, get bodies() { return DATA; },
     get view() { return { rot: ROT / DEG, k: K }; },
     get zoom() { return ZOOM; },
     get tipsOpen() { return tips.classList.contains('show'); }
