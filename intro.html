@@ -528,6 +528,9 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     S = portrait ? 0.60 : 1.15;
     const bs = portrait ? 0.72 : 1;
     const fs = portrait ? 12 : 14.5;
+    const compactLabel = currentMode === 'probe' || currentMode === 'rover';
+    const lfs = compactLabel ? fs * .5 : fs;
+    const lfont = compactLabel ? '"FangSong","STFangsong","仿宋",serif' : '"PingFang SC","Microsoft YaHei",sans-serif';
 
     // 轨道盘整体做透视压缩 + 轻微倾斜，形成斜俯瞰的观察视角
     ROT = (portrait ? 9 : 5) * DEG;
@@ -672,7 +675,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 
       const label = el('text', {
         class: 'label', x: r + 10, y: 5, fill: '#e9f0ff',
-        'font-size': fs, 'font-family': '"PingFang SC","Microsoft YaHei",sans-serif',
+        'font-size': lfs, 'font-family': lfont,
         'font-weight': '500', opacity: '.62', 'text-anchor': 'start',
         style: 'pointer-events:none;letter-spacing:.04em'
       });
@@ -680,8 +683,8 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
       g.appendChild(label);
 
       const sub = el('text', {
-        class: 'label', x: r + 10, y: 5 + fs + 3, fill: '#8fa2c4',
-        'font-size': fs * 0.72, 'font-family': '"PingFang SC","Microsoft YaHei",sans-serif',
+        class: 'label', x: r + 10, y: 5 + lfs + 3, fill: '#8fa2c4',
+        'font-size': lfs * 0.72, 'font-family': lfont,
         opacity: '.5', 'text-anchor': 'start', style: 'pointer-events:none;letter-spacing:.08em'
       });
       sub.textContent = b.type === 'star' ? '进入 3D 总览' : b.en;
@@ -693,13 +696,13 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
         label.setAttribute('x', 0);
         label.setAttribute('y', -(r + 20));
         label.setAttribute('text-anchor', 'middle');
-        label.setAttribute('font-size', fs + 1.5);
+        label.setAttribute('font-size', lfs + 1.5);
         sub.style.display = 'none';
       } else if (b.key === 'moon') {
         label.setAttribute('x', 0);
         label.setAttribute('y', r + 15);
         label.setAttribute('text-anchor', 'middle');
-        label.setAttribute('font-size', fs * 0.82);
+        label.setAttribute('font-size', lfs * 0.82);
         sub.style.display = 'none';
       }
 
