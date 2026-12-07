@@ -165,6 +165,7 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
 }
 @media (prefers-reduced-motion:reduce){
   #intro{display:none}
+  .stationEarth .earthSpin{animation:none}
 }
 
 /* 酷蛙引导形象 */
@@ -238,24 +239,35 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
 /* 在轨大型载人空间站 · 地月系统 */
 #stationScene{position:fixed;inset:0;z-index:2;overflow:hidden;opacity:0;pointer-events:none;
   transition:opacity .45s ease}
-body.stationMode #mascot{opacity:0;pointer-events:none}
+/* 空间站模式保留酷蛙与底部信息（与行星探测器页面同一坐标） */
 #stationScene.show{opacity:1;pointer-events:auto}
 .stationEarth{position:absolute;left:-16vw;bottom:-36vh;width:clamp(560px,66vw,1000px);aspect-ratio:1;
   border-radius:50%;overflow:hidden;pointer-events:none;z-index:1;
   box-shadow:0 0 160px 20px rgba(53,137,255,.16)}
-.stationEarth img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.2);transform-origin:center;
-  filter:saturate(1.12) contrast(1.04) brightness(.9)}
+/* 自转：等距投影贴图横向平铺，位移正好一个贴图周期（360°），循环无接缝 */
+.stationEarth .earthSpin{position:absolute;left:0;top:0;width:400%;height:100%;
+  background-image:url("assets/station/earth-map.jpg");
+  background-repeat:repeat-x;background-size:50% 100%;background-position:0 0;
+  filter:saturate(1.05) contrast(1.04) brightness(.92);
+  will-change:transform;animation:earthSpin 200s linear infinite}
+@keyframes earthSpin{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+#stationScene:not(.show) .stationEarth .earthSpin{animation-play-state:paused}
 .stationEarth::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
-  box-shadow:inset 0 0 46px rgba(90,170,255,.28),0 0 54px rgba(99,180,255,.38)}
-.stationMoon{position:absolute;right:max(26vw,360px);top:9vh;width:clamp(110px,13vw,190px);aspect-ratio:1;
-  border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;
+  background:
+    radial-gradient(circle at 34% 28%,rgba(255,255,255,.16),transparent 34%),
+    radial-gradient(circle at 70% 68%,transparent 42%,rgba(0,5,16,.34) 72%,rgba(0,2,8,.78) 100%);
+  box-shadow:inset -90px -60px 140px rgba(0,0,0,.56),inset 40px 28px 90px rgba(120,200,255,.16),0 0 54px rgba(99,180,255,.38)}
+.stationMoon{position:absolute;right:max(26vw,372px);top:9vh;width:clamp(110px,13vw,190px);aspect-ratio:1;
+  border-radius:50%;overflow:hidden;pointer-events:none;z-index:3;will-change:transform;
   box-shadow:0 0 46px rgba(190,215,255,.18),0 0 120px rgba(90,130,220,.14)}
 .stationMoon img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.1);transform-origin:center;
   filter:grayscale(.18) contrast(1.1) brightness(.95)}
-.stationOrbits{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.stationOrbits{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
 .stationOrbits .leo{fill:none;stroke:rgba(255,207,130,.34);stroke-width:1.1;stroke-dasharray:5 9;vector-effect:non-scaling-stroke}
-.stationOrbits .lunar{fill:none;stroke:rgba(142,184,255,.26);stroke-width:1;stroke-dasharray:2 10;vector-effect:non-scaling-stroke}
 .stationOrbits .glow{fill:none;stroke:rgba(255,207,130,.08);stroke-width:8;vector-effect:non-scaling-stroke}
+/* 月球轨道：由脚本按地球球心实时生成，视口变化时自动重算 */
+.moonTrack{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+.moonTrack path{stroke:rgba(142,184,255,.5);stroke-width:1;stroke-dasharray:3 8;stroke-linecap:round;vector-effect:non-scaling-stroke;fill:none}
 .orbitalStation{position:absolute;z-index:5;border:0;background:none;padding:0;cursor:pointer;
   transform:translate(-50%,-50%);font-family:inherit;color:inherit;
   filter:drop-shadow(0 12px 24px rgba(0,0,0,.55))}
@@ -339,14 +351,13 @@ body.stationMode #mascot{opacity:0;pointer-events:none}
 </svg>
 
 <div id="stationScene" aria-hidden="true">
-  <div class="stationEarth"><img src="assets/station/earth.jpg" alt="" aria-hidden="true"></div>
+  <div class="stationEarth"><i class="earthSpin" aria-hidden="true"></i></div>
   <div class="stationMoon"><img src="assets/station/moon.jpg" alt="" aria-hidden="true"></div>
   <svg class="stationOrbits" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
     <ellipse class="glow" cx="330" cy="650" rx="545" ry="245" transform="rotate(-12 330 650)"/>
     <ellipse class="leo" cx="330" cy="650" rx="545" ry="245" transform="rotate(-12 330 650)"/>
-    <path class="lunar" d="M 700 420 C 810 300, 880 220, 967 171"/>
-    <circle cx="967" cy="171" r="3" fill="#8eb8ff" opacity=".5"/>
   </svg>
+  <svg class="moonTrack" aria-hidden="true"><path id="moonTrackPath" fill="none"/></svg>
 
   <button class="orbitalStation iss" type="button" data-station="iss" aria-label="国际空间站">
     <svg class="art" viewBox="0 0 270 130" aria-hidden="true">
@@ -1357,6 +1368,53 @@ body.stationMode #mascot{opacity:0;pointer-events:none}
       openInfo(STATION_DATA[key]);
     }, 780);
   }
+  // ── 月球沿地月轨道缓慢公转：圆心取地球球心，沿轨道弧线单侧游移，静止点即已确认构图 ──
+  const moonEl = document.querySelector('#stationScene .stationMoon');
+  const earthEl = document.querySelector('#stationScene .stationEarth');
+  const trackSvg = document.querySelector('#stationScene .moonTrack');
+  const trackPath = document.getElementById('moonTrackPath');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const MOON_SWEEP = 2.2 * Math.PI / 180;      // 摆幅（弧度）：沿轨道弧线游移，不是平面平移
+  const MOON_PERIOD = 72000;                   // 一个往返周期（ms）
+  const MOON_SPAN = 26 * Math.PI / 180;        // 轨道弧线绘制跨度（两侧留余量）
+  let moonGeo = null, moonT0 = 0;
+  function paintMoonOrbit(phase) {
+    if (!moonGeo || !moonEl) return;
+    const ang = moonGeo.a + MOON_SWEEP * (Math.sin(phase) - 1);
+    const px = moonGeo.ecx + moonGeo.r * Math.cos(ang);
+    const py = moonGeo.ecy + moonGeo.r * Math.sin(ang);
+    moonEl.style.transform = 'translate(' + (px - moonGeo.mcx).toFixed(2) + 'px,' + (py - moonGeo.mcy).toFixed(2) + 'px)';
+  }
+  function paintMoonTrack() {
+    if (!moonGeo || !trackSvg || !trackPath) return;
+    const w = trackSvg.clientWidth || window.innerWidth;
+    const h = trackSvg.clientHeight || window.innerHeight;
+    trackSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    const R = moonGeo.r, a1 = moonGeo.a - MOON_SPAN, a2 = moonGeo.a + MOON_SPAN;
+    const x1 = moonGeo.ecx + R * Math.cos(a1), y1 = moonGeo.ecy + R * Math.sin(a1);
+    const x2 = moonGeo.ecx + R * Math.cos(a2), y2 = moonGeo.ecy + R * Math.sin(a2);
+    trackPath.setAttribute('d',
+      'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+      ' A ' + R.toFixed(1) + ' ' + R.toFixed(1) + ' 0 0 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1));
+  }
+  function measureMoonOrbit() {
+    if (!moonEl || !earthEl) return;
+    moonEl.style.transform = 'none';
+    const m = moonEl.getBoundingClientRect(), e = earthEl.getBoundingClientRect();
+    if (!m.width || !e.width) return;
+    const ecx = e.left + e.width / 2, ecy = e.top + e.height / 2;
+    const mcx = m.left + m.width / 2, mcy = m.top + m.height / 2;
+    moonGeo = { ecx, ecy, mcx, mcy, r: Math.hypot(mcx - ecx, mcy - ecy), a: Math.atan2(mcy - ecy, mcx - ecx) };
+    paintMoonTrack();
+    paintMoonOrbit(Math.PI / 2);   // phase π/2 → 位移为 0，与 CSS 基准位置重合
+  }
+  function moonLoop(ts) {
+    requestAnimationFrame(moonLoop);
+    if (!moonGeo || reduceMotion.matches) return;
+    if (!document.body.classList.contains('stationMode')) return;
+    if (!moonT0) moonT0 = ts;
+    paintMoonOrbit(Math.PI / 2 + ((ts - moonT0) % MOON_PERIOD) / MOON_PERIOD * Math.PI * 2);
+  }
   function setFooter(m) {
     const f = m === 'station' ? STATION_FOOTER : SOLAR_FOOTER;
     dataline.innerHTML = f.data;
@@ -1377,6 +1435,8 @@ body.stationMode #mascot{opacity:0;pointer-events:none}
     closeInfo();
     if (isStation) {
       // 桌面默认展开国际空间站简介；手机先展示完整双站场景，点击后再展开底部信息卡
+      moonT0 = 0;
+      measureMoonOrbit();
       if (window.innerWidth > 760) openInfo(STATION_DATA.iss);
       return;
     }
@@ -1426,11 +1486,13 @@ body.stationMode #mascot{opacity:0;pointer-events:none}
   let rt;
   window.addEventListener('resize', () => {
     clearTimeout(rt);
-    rt = setTimeout(() => { build(); initStars(); }, 180);
+    rt = setTimeout(() => { build(); initStars(); measureMoonOrbit(); }, 180);
   });
 
   build();
   initStars();
+  measureMoonOrbit();
+  requestAnimationFrame(moonLoop);
   requestAnimationFrame(tick);
   requestAnimationFrame(starLoop);
   requestAnimationFrame(() => document.getElementById('fade').classList.add('out'));
