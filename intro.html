@@ -38,7 +38,8 @@ body{
   -webkit-font-smoothing:antialiased;user-select:none;-webkit-tap-highlight-color:transparent;
 }
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-#system{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
+#system{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block;transition:opacity .4s ease}
+body.stationMode #system{opacity:0;pointer-events:none}
 .body{cursor:pointer}
 .body .core,.body .glyph{transition:transform .22s cubic-bezier(.2,.7,.3,1);transform-box:fill-box;transform-origin:center}
 .body:hover .core,.body.on .core{transform:scale(1.3)}
@@ -96,6 +97,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-conte
 
 footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;
   align-items:center;flex-direction:column;gap:7px;padding:16px 22px 20px;pointer-events:none}
+body.stationMode footer{background:linear-gradient(180deg,transparent,rgba(2,5,12,.88))}
 .dataline{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;
   font-size:11px;letter-spacing:.05em;color:#a9bcda;text-align:center}
 .dataline b{color:#dce7fa;font-weight:500}
@@ -166,7 +168,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 
 /* 酷蛙引导形象 */
 #mascot{position:fixed;left:2.6vw;bottom:6.5vh;z-index:9;width:min(17vw,222px);
-  cursor:pointer;animation:mfloat 6s ease-in-out infinite;will-change:transform}
+  cursor:pointer;animation:mfloat 6s ease-in-out infinite;transition:opacity .3s ease;will-change:transform}
 #mascot img,#mascot video{width:100%;display:block;pointer-events:none;
   filter:drop-shadow(0 20px 44px rgba(0,0,0,.6));background:transparent}
 #mascot:hover{animation-play-state:paused}
@@ -232,6 +234,52 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 #mascot .credit .views b{font-weight:600;color:#ffcf82;font-size:11px}
 @keyframes mfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 
+/* 在轨大型载人空间站 · 地月系统 */
+#stationScene{position:fixed;inset:0;z-index:2;overflow:hidden;opacity:0;pointer-events:none;
+  transition:opacity .45s ease}
+body.stationMode #mascot{opacity:0;pointer-events:none}
+#stationScene.show{opacity:1;pointer-events:auto}
+.stationEarth{position:absolute;left:-16vw;bottom:-36vh;width:clamp(560px,66vw,1000px);aspect-ratio:1;
+  border-radius:50%;overflow:hidden;pointer-events:none;z-index:1;
+  box-shadow:0 0 160px 20px rgba(53,137,255,.16)}
+.stationEarth img{width:100%;height:100%;object-fit:cover;display:block;
+  filter:saturate(1.12) contrast(1.04) brightness(.88)}
+.stationEarth::after{content:"";position:absolute;inset:-2%;border-radius:50%;
+  background:radial-gradient(circle at 68% 30%,transparent 48%,rgba(0,4,12,.5) 72%,rgba(0,2,8,.95) 100%);
+  box-shadow:0 0 42px rgba(99,180,255,.55)}
+.stationMoon{position:absolute;right:max(26vw,360px);top:9vh;width:clamp(110px,13vw,190px);aspect-ratio:1;
+  border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;
+  box-shadow:0 0 46px rgba(190,215,255,.18),0 0 120px rgba(90,130,220,.14)}
+.stationMoon img{width:100%;height:100%;object-fit:cover;display:block;
+  filter:grayscale(.18) contrast(1.1) brightness(.95)}
+.stationOrbits{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.stationOrbits .leo{fill:none;stroke:rgba(255,207,130,.34);stroke-width:1.1;stroke-dasharray:5 9;vector-effect:non-scaling-stroke}
+.stationOrbits .lunar{fill:none;stroke:rgba(142,184,255,.26);stroke-width:1;stroke-dasharray:2 10;vector-effect:non-scaling-stroke}
+.stationOrbits .glow{fill:none;stroke:rgba(255,207,130,.08);stroke-width:8;vector-effect:non-scaling-stroke}
+.orbitalStation{position:absolute;z-index:5;border:0;background:none;padding:0;cursor:pointer;
+  transform:translate(-50%,-50%);font-family:inherit;color:inherit;
+  filter:drop-shadow(0 12px 24px rgba(0,0,0,.55))}
+.orbitalStation .art{display:block;width:100%;height:100%;transition:transform .25s cubic-bezier(.2,.7,.3,1),filter .25s}
+.orbitalStation:hover .art{transform:scale(1.06);filter:brightness(1.15)}
+.orbitalStation.iss{left:min(54%,calc(100% - 560px));top:40%;width:clamp(150px,17vw,240px);aspect-ratio:270/130}
+.orbitalStation.tiangong{left:min(69%,calc(100% - 520px));top:61%;width:clamp(104px,11vw,160px);aspect-ratio:184/170}
+.orbitalStation .oDot{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;
+  background:#ffcf82;box-shadow:0 0 0 5px rgba(255,207,130,.12),0 0 18px rgba(255,207,130,.8);
+  transform:translate(-50%,-50%);pointer-events:none}
+.orbitalStation.tiangong .oDot{top:auto;bottom:10px}
+.orbitalStation .oLabel{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;pointer-events:none}
+.orbitalStation .oLabel b{font-size:12px;font-weight:600;letter-spacing:.08em;color:#ffe0ad;
+  text-shadow:0 2px 12px rgba(0,0,0,.9)}
+.orbitalStation .oLabel i{font-size:9px;font-style:normal;letter-spacing:.09em;color:#8fa2c4}
+.orbitalStation.tiangong .oLabel{top:auto;bottom:calc(100% + 8px)}
+.stationCaption{position:absolute;left:auto;right:30px;bottom:128px;z-index:6;text-align:right;pointer-events:none}
+.stationCaption strong{display:block;font-size:15px;letter-spacing:.14em;color:#f4e6c8;font-weight:500}
+.stationCaption span{display:block;margin-top:6px;font-size:9.5px;letter-spacing:.18em;color:#7186a8}
+.stationHint{position:absolute;left:auto;right:30px;bottom:104px;z-index:6;
+  font-size:9.5px;letter-spacing:.12em;color:#7186a8;white-space:nowrap;pointer-events:none}
+.stationHint b{color:#aebed8;font-weight:500}
+
 @media (max-width:760px){
   header{padding:14px 16px;flex-direction:column;gap:10px}
   .brand h1{font-size:15px;white-space:nowrap}
@@ -252,6 +300,13 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   #infoFigure img{height:132px}
   #infoFigure figcaption{flex-direction:column;gap:2px;align-items:flex-start}
   .modeMenu{top:58px}
+  .stationEarth{left:-52vw;bottom:-24vh;width:clamp(430px,118vw,620px)}
+  .stationMoon{right:8vw;top:14vh;width:22vw}
+  .orbitalStation.iss{left:38%;top:34%;width:130px}
+  .orbitalStation.tiangong{left:66%;top:50%;width:92px}
+  .orbitalStation .oLabel b{font-size:10px}
+  .orbitalStation .oLabel i{font-size:7.5px}
+  .stationCaption,.stationHint{display:none}
 }
 </style>
 </head>
@@ -272,6 +327,106 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   <g id="bodies"></g>
 </svg>
 
+<div id="stationScene" aria-hidden="true">
+  <div class="stationEarth"><img src="assets/station/earth.jpg" alt="" aria-hidden="true"></div>
+  <div class="stationMoon"><img src="assets/station/moon.jpg" alt="" aria-hidden="true"></div>
+  <svg class="stationOrbits" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+    <ellipse class="glow" cx="330" cy="650" rx="545" ry="245" transform="rotate(-12 330 650)"/>
+    <ellipse class="leo" cx="330" cy="650" rx="545" ry="245" transform="rotate(-12 330 650)"/>
+    <path class="lunar" d="M 700 420 C 810 300, 880 220, 967 171"/>
+    <circle cx="967" cy="171" r="3" fill="#8eb8ff" opacity=".5"/>
+  </svg>
+
+  <button class="orbitalStation iss" type="button" data-station="iss" aria-label="国际空间站">
+    <svg class="art" viewBox="0 0 270 130" aria-hidden="true">
+      <defs>
+        <linearGradient id="issPanel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#2c6aa8"/><stop offset=".52" stop-color="#173c69"/><stop offset="1" stop-color="#0d2343"/>
+        </linearGradient>
+        <linearGradient id="issMetal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f5e7c8"/><stop offset=".55" stop-color="#c9b58c"/><stop offset="1" stop-color="#7d6b4c"/>
+        </linearGradient>
+      </defs>
+      <g opacity=".28" stroke="#8eb8ff" stroke-width="1">
+        <line x1="28" y1="65" x2="242" y2="65"/>
+      </g>
+      <g fill="url(#issPanel)" stroke="#f2e3c2" stroke-width="1.5">
+        <rect x="22" y="37" width="43" height="27" rx="2"/><rect x="22" y="70" width="43" height="27" rx="2"/>
+        <rect x="70" y="37" width="43" height="27" rx="2"/><rect x="70" y="70" width="43" height="27" rx="2"/>
+        <rect x="157" y="37" width="43" height="27" rx="2"/><rect x="157" y="70" width="43" height="27" rx="2"/>
+        <rect x="205" y="37" width="43" height="27" rx="2"/><rect x="205" y="70" width="43" height="27" rx="2"/>
+      </g>
+      <g stroke="#dceeff" stroke-width=".8" opacity=".55">
+        <line x1="38" y1="37" x2="38" y2="64"/><line x1="54" y1="37" x2="54" y2="64"/>
+        <line x1="86" y1="37" x2="86" y2="64"/><line x1="102" y1="37" x2="102" y2="64"/>
+        <line x1="173" y1="37" x2="173" y2="64"/><line x1="189" y1="37" x2="189" y2="64"/>
+        <line x1="221" y1="37" x2="221" y2="64"/><line x1="237" y1="37" x2="237" y2="64"/>
+        <line x1="38" y1="70" x2="38" y2="97"/><line x1="54" y1="70" x2="54" y2="97"/>
+        <line x1="86" y1="70" x2="86" y2="97"/><line x1="102" y1="70" x2="102" y2="97"/>
+        <line x1="173" y1="70" x2="173" y2="97"/><line x1="189" y1="70" x2="189" y2="97"/>
+        <line x1="221" y1="70" x2="221" y2="97"/><line x1="237" y1="70" x2="237" y2="97"/>
+      </g>
+      <g fill="url(#issMetal)" stroke="#f6e9ca" stroke-width="1.3">
+        <rect x="122" y="54" width="28" height="22" rx="5"/>
+        <rect x="117" y="59" width="10" height="12" rx="3"/>
+        <rect x="145" y="59" width="10" height="12" rx="3"/>
+      </g>
+      <g fill="#e8f4ff" opacity=".92">
+        <circle cx="116" cy="65" r="4.5"/><circle cx="155" cy="65" r="4.5"/>
+      </g>
+      <g stroke="#f2e3c2" stroke-width="2" opacity=".9">
+        <line x1="130" y1="46" x2="130" y2="32"/><line x1="142" y1="46" x2="142" y2="32"/>
+        <line x1="130" y1="84" x2="130" y2="99"/><line x1="142" y1="84" x2="142" y2="99"/>
+      </g>
+    </svg>
+    <span class="oDot"></span>
+    <span class="oLabel"><b>国际空间站</b><i>ISS · 近地轨道 400 km</i></span>
+  </button>
+
+  <button class="orbitalStation tiangong" type="button" data-station="tiangong" aria-label="天宫一号">
+    <svg class="art" viewBox="0 0 184 170" aria-hidden="true">
+      <defs>
+        <linearGradient id="tgPanel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#2b6aa7"/><stop offset=".55" stop-color="#173c69"/><stop offset="1" stop-color="#0b203b"/>
+        </linearGradient>
+        <linearGradient id="tgBody" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#f7ecd2"/><stop offset=".55" stop-color="#d8c59d"/><stop offset="1" stop-color="#8f7a55"/>
+        </linearGradient>
+      </defs>
+      <g fill="url(#tgPanel)" stroke="#f2e3c2" stroke-width="1.4">
+        <rect x="8" y="55" width="57" height="27" rx="2"/><rect x="119" y="55" width="57" height="27" rx="2"/>
+        <rect x="8" y="87" width="57" height="27" rx="2"/><rect x="119" y="87" width="57" height="27" rx="2"/>
+      </g>
+      <g stroke="#dceeff" stroke-width=".8" opacity=".55">
+        <line x1="22" y1="55" x2="22" y2="82"/><line x1="38" y1="55" x2="38" y2="82"/><line x1="54" y1="55" x2="54" y2="82"/>
+        <line x1="133" y1="55" x2="133" y2="82"/><line x1="149" y1="55" x2="149" y2="82"/><line x1="165" y1="55" x2="165" y2="82"/>
+        <line x1="22" y1="87" x2="22" y2="114"/><line x1="38" y1="87" x2="38" y2="114"/><line x1="54" y1="87" x2="54" y2="114"/>
+        <line x1="133" y1="87" x2="133" y2="114"/><line x1="149" y1="87" x2="149" y2="114"/><line x1="165" y1="87" x2="165" y2="114"/>
+      </g>
+      <g stroke="#f2e3c2" stroke-width="2">
+        <line x1="65" y1="82" x2="85" y2="82"/><line x1="99" y1="82" x2="119" y2="82"/>
+      </g>
+      <g fill="url(#tgBody)" stroke="#fff0cf" stroke-width="1.5">
+        <rect x="80" y="28" width="24" height="82" rx="11"/>
+        <rect x="75" y="38" width="34" height="18" rx="7"/>
+        <rect x="76" y="96" width="32" height="18" rx="7"/>
+      </g>
+      <g fill="#dff4ff" opacity=".95">
+        <circle cx="92" cy="48" r="4"/><circle cx="92" cy="77" r="4"/><circle cx="92" cy="105" r="4"/>
+      </g>
+      <g stroke="#f2e3c2" stroke-width="2" fill="none">
+        <line x1="92" y1="28" x2="92" y2="16"/>
+        <ellipse cx="92" cy="13" rx="17" ry="6"/>
+      </g>
+    </svg>
+    <span class="oDot"></span>
+    <span class="oLabel"><b>天宫一号</b><i>中国首个空间实验室 · 2011</i></span>
+  </button>
+
+  <div class="stationCaption"><strong>在轨大型载人空间站</strong><span>地球—月球系统 · 双站对照</span></div>
+  <div class="stationHint">点击 <b>国际空间站</b> 或 <b>天宫一号</b> 查看简介</div>
+</div>
+
 <header>
   <div class="brand">
     <div class="brandRow">
@@ -285,6 +440,7 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
       <button type="button" data-mode="solar" class="on">太阳系总览<small>八大行星 · 默认视图</small></button>
       <button type="button" data-mode="probe">行星探测器<small>飞掠 · 环绕 · 着陆</small></button>
       <button type="button" data-mode="rover">行星探测车<small>巡视器 · 月球车</small></button>
+      <button type="button" data-mode="station">在轨大型载人空间站<small>地球—月球系统 · 双站对照</small></button>
     </nav>
   </div>
   <div class="actions">
@@ -295,13 +451,13 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
 </header>
 
 <footer>
-  <div class="dataline">
+  <div class="dataline" id="dataline">
     <span>太阳直径 <b>139.2 万 km</b></span><i></i>
     <span>八大行星 · 一颗恒星</span><i></i>
     <span>轨道半长轴 <b>0.39–30.1 AU</b></span><i></i>
     <span>小行星带 <b>2.1–3.3 AU</b></span>
   </div>
-  <div class="srcline">数据与采用来源：<b>NASA Planetary Fact Sheet</b> · <b>JPL Solar System Dynamics</b> · <b>IAU</b>　｜　跟着酷蛙游宇宙　｜　轨道为教学示意，非真实比例</div>
+  <div class="srcline" id="srcline">数据与采用来源：<b>NASA Planetary Fact Sheet</b> · <b>JPL Solar System Dynamics</b> · <b>IAU</b>　｜　跟着酷蛙游宇宙　｜　轨道为教学示意，非真实比例</div>
 </footer>
 
 <div id="mascot" title="点击查看操作说明">
@@ -1124,11 +1280,36 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
   document.addEventListener('click', () => setTips(false));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { setTips(false); closeInfo(); } });
 
-  // 子项目切换：太阳系总览 / 行星探测器 / 行星探测车
+  // 子项目切换：太阳系总览 / 行星探测器 / 行星探测车 / 在轨大型载人空间站
+  const STATION_DATA = {
+    iss: {
+      img: 'assets/station/iss.jpg', imgAlt: '国际空间站在轨照片',
+      imgCap: '国际空间站 · 在轨实拍', imgCredit: 'NASA',
+      title: '国际空间站', meta: '近地轨道 · 约 400 km · 多国合作',
+      lines: [
+        '1998 年开始在轨组装，最大长度约 109 米，质量约 420 吨。',
+        '由美国、俄罗斯、欧洲、日本、加拿大等合作运营，长期保持 3–7 名航天员驻留。',
+        '太阳能翼总面积约 2500 平方米，是地球轨道上最大的人造结构之一。'
+      ],
+      src: '图片来源：NASA · 资料：NASA / ESA / JAXA / CSA'
+    },
+    tiangong: {
+      img: 'assets/station/tiangong1.jpg', imgAlt: '天宫一号与神舟飞船交会对接',
+      imgCap: '天宫一号与神舟飞船交会对接', imgCredit: '中国载人航天工程网',
+      title: '天宫一号', meta: '中国首个空间实验室 · 2011–2018',
+      lines: [
+        '2011 年 9 月 29 日发射，全长 10.4 米，最大直径 3.35 米，重约 8.5 吨。',
+        '先后与神舟八号、九号、十号完成 6 次交会对接，首次实现载人交会对接。',
+        '2016 年终止数据服务，2018 年 4 月 2 日再入大气层烧毁。'
+      ],
+      src: '图片来源：中国载人航天工程网 · 资料：CMSE / 新华社'
+    }
+  };
   const SUBTITLES = {
     solar: '八大行星 · 一颗恒星 · 一次完整的漫游',
     probe: '行星探测器 · 飞掠 / 环绕 / 着陆的先行者',
-    rover: '行星探测车 · 巡视器与月球车的地表足迹'
+    rover: '行星探测车 · 巡视器与月球车的地表足迹',
+    station: '在轨大型载人空间站 · 地球—月球系统'
   };
   const menuBtn = document.getElementById('modeMenuBtn');
   const modeMenu = document.getElementById('modeMenu');
@@ -1137,9 +1318,36 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     menuBtn.classList.remove('open');
     menuBtn.setAttribute('aria-expanded', 'false');
   }
+  const dataline = document.getElementById('dataline');
+  const srcline = document.getElementById('srcline');
+  const SOLAR_FOOTER = { data: dataline.innerHTML, src: srcline.innerHTML };
+  const STATION_FOOTER = {
+    data: '<span>国际空间站 <b>约 400 km</b></span><i></i><span>天宫一号 <b>2011–2018</b></span><i></i><span>地月平均距离 <b>38.4 万 km</b></span><i></i><span>双站对照 · 教学示意</span>',
+    src: '图片来源：<b>NASA</b> · <b>中国载人航天工程网</b>　｜　跟着酷蛙游宇宙　｜　轨道与尺度为教学示意，非真实比例'
+  };
+  const stationScene = document.getElementById('stationScene');
+  function setFooter(m) {
+    const f = m === 'station' ? STATION_FOOTER : SOLAR_FOOTER;
+    dataline.innerHTML = f.data;
+    srcline.innerHTML = f.src;
+  }
   function setMode(m) {
     if (!SUBTITLES[m]) return;
     currentMode = m;
+    const isStation = m === 'station';
+    document.body.classList.toggle('stationMode', isStation);
+    stationScene.classList.toggle('show', isStation);
+    stationScene.setAttribute('aria-hidden', isStation ? 'false' : 'true');
+    document.getElementById('modeSubtitle').textContent = SUBTITLES[m];
+    document.querySelectorAll('#modeMenu button[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    setFooter(m);
+    closeMenu();
+    closeInfo();
+    if (isStation) {
+      // 桌面默认展开国际空间站简介；手机先展示完整双站场景，点击后再展开底部信息卡
+      if (window.innerWidth > 760) openInfo(STATION_DATA.iss);
+      return;
+    }
     const src = m === 'probe' ? PROBE_DATA : (m === 'rover' ? ROVER_DATA : SOLAR_DATA);
     DATA = src.map(x => {
       const copy = Object.assign({}, x);
@@ -1150,9 +1358,6 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     });
     Object.keys(byKey).forEach(k => delete byKey[k]);
     DATA.forEach(b => { byKey[b.key] = b; b.angle = b.angle || 0; b.hover = false; });
-    document.getElementById('modeSubtitle').textContent = SUBTITLES[m];
-    document.querySelectorAll('#modeMenu button[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-    closeInfo();
     build();
   }
   menuBtn.addEventListener('click', e => {
@@ -1172,6 +1377,12 @@ footer{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-co
     if (!modeMenu.contains(e.target) && e.target !== menuBtn) closeMenu();
   });
   document.getElementById('infoClose').addEventListener('click', closeInfo);
+  document.querySelectorAll('#stationScene .orbitalStation').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      openInfo(STATION_DATA[btn.dataset.station]);
+    });
+  });
 
   window.__home = {
     spawnMeteor, Bgm, setTips, setZoom, get bodies() { return DATA; },
