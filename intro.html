@@ -1315,6 +1315,10 @@ body.stationMode #mascot{opacity:0;pointer-events:none}
       src: '图片来源：中国载人航天工程网 · 资料：CMSE / 新华社'
     }
   };
+  Object.keys(STATION_DATA).forEach(k => {
+    const im = new Image();
+    im.src = STATION_DATA[k].img;
+  });
   const SUBTITLES = {
     solar: '八大行星 · 一颗恒星 · 一次完整的漫游',
     probe: '行星探测器 · 飞掠 / 环绕 / 着陆的先行者',
