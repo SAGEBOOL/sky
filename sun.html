@@ -570,11 +570,11 @@ const MODS = {
     name: '太阳的一生', sub: 'STELLAR LIFE', tip: '太阳已燃烧约 46 亿年，还能稳定燃烧约 50 亿年；之后会膨胀成红巨星，再留下白矮星',
     timeline: { mode: 'phase', phases: PHASE_E },
     views: {
-      timeline: { n: '时间轴全景', r: 142, phi: 64, theta: 6, target: 'wide' },
+      timeline: { n: '环形全景', r: 96, phi: 64, theta: 6, target: 'wide' },
       cloud: { n: '分子云', r: 40, phi: 70, theta: 0, target: 'cloud' },
       giant: { n: '红巨星', r: 58, phi: 70, theta: 0, target: 'giant' },
       dwarf: { n: '白矮星', r: 30, phi: 72, theta: 0, target: 'dwarf' },
-      top: { n: '俯视', r: 142, phi: 10, theta: 0, target: 'wide' }
+      top: { n: '俯视', r: 112, phi: 10, theta: 0, target: 'wide' }
     },
     params: [
       { t: 'range', k: 'speed', label: '演化速度', min: 0.2, max: 2.5, step: 0.1, fmt: v => v.toFixed(1), unit: '×', tag: '播放' },
@@ -1271,7 +1271,11 @@ function setLabels(items) {
     const el = document.createElement('div');
     el.className = 'lbl';
     el.innerHTML = `<i style="color:${it.color || '#ffd79a'}"></i><b>${it.name}</b>`;
-    el.addEventListener('click', ev => { ev.stopPropagation(); if (it.key) select(it.key); });
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (it.pick !== undefined && state.module === 'e') focusPhase(it.pick);
+      if (it.key) select(it.key);
+    });
     box.appendChild(el);
     const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     ln.setAttribute('visibility', 'hidden');
@@ -1341,9 +1345,15 @@ function onTap(e) {
   const targets = b.picks.filter(o => o.visible);
   const hits = ray.r.intersectObjects(targets, true);
   if (!hits.length) return;
-  let o = hits[0].object;
-  while (o && !o.userData.key) o = o.parent;
-  if (o && o.userData.key) select(o.userData.key);
+  let o = hits[0].object, key = null, phase = null;
+  while (o) {
+    if (!key && o.userData.key) key = o.userData.key;
+    if (phase === null && o.userData.phaseIndex !== undefined) phase = o.userData.phaseIndex;
+    o = o.parent;
+  }
+  /* 太阳的一生：点击环形阶段先聚焦该阶段并暂停自动推进 */
+  if (phase !== null && state.module === 'e') focusPhase(phase);
+  if (key) select(key);
 }
 
 const VOICE_META = {"milkyway":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"银河系 Milky Way。我们所在的棒旋星系","t":[0.1,4.343]},{"kind":"stat","text":"类型，棒旋星系 SBbc","t":[4.293,7.771]},{"kind":"stat","text":"银盘直径，约 10 万光年","t":[7.771,10.91]},{"kind":"stat","text":"恒星数量，约 1000—4000 亿颗","t":[10.91,14.456]},{"kind":"stat","text":"银盘厚度，约 1000 光年","t":[14.456,17.418]},{"kind":"stat","text":"太阳位置，距银心约 2.6 万光年","t":[17.418,21.698]},{"kind":"body","text":"银河系是一个棒旋星系，中心有短棒和核球，银盘上盘旋着数条旋臂，太阳位于其中的猎户臂。","t":[21.698,31.834]},{"kind":"body","text":"夜空中那条淡淡的银河，就是我们身处其中的银盘在天空中的投影。","t":[31.834,38.763]},{"kind":"body","text":"银河系的总质量远大于可见恒星的质量，外围存在大量暗物质晕。","t":[38.763,45.706]},{"kind":"src","text":"数据来源：NASA / ESA 银河系结构研究","t":[45.706,50.489]}]},"kuiper":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"柯伊伯带 Kuiper Belt。海王星轨道外的冰冻天体环","t":[0.1,5.403]},{"kind":"stat","text":"位置，约 30—50 AU","t":[5.353,8.383]},{"kind":"stat","text":"主要成分，水冰、甲烷冰、氨冰","t":[8.383,12.472]},{"kind":"stat","text":"代表天体，冥王星、阋神星","t":[12.472,16.114]},{"kind":"stat","text":"来源，短周期彗星","t":[16.114,18.709]},{"kind":"body","text":"柯伊伯带是海王星轨道之外由冰质小天体构成的环状区域，冥王星是其中最大的成员之一。","t":[18.709,27.826]},{"kind":"body","text":"这里保存着太阳系形成初期的原始物质，被称为太阳系的“冷冻档案”。","t":[27.826,34.605]},{"kind":"body","text":"短周期彗星多来自柯伊伯带，长周期彗星则可能来自更远的奥尔特云。","t":[34.605,42.173]},{"kind":"src","text":"数据来源：NASA Kuiper Belt Object 研究","t":[42.173,46.413]}]},"blackdwarf":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"黑矮星 Black Dwarf。理论中的冷却终态","t":[0.1,4.397]},{"kind":"stat","text":"状态，不再发光","t":[4.347,6.698]},{"kind":"stat","text":"形成，白矮星冷却","t":[6.698,9.388]},{"kind":"stat","text":"时间尺度，远超宇宙年龄","t":[9.388,12.73]},{"kind":"stat","text":"观测，尚未确认存在","t":[12.73,15.475]},{"kind":"body","text":"白矮星辐射余热会持续冷却，理论上最终变成温度接近环境、几乎不发光的黑矮星。","t":[15.475,24.538]},{"kind":"body","text":"这个冷却过程需要极其漫长的时间，远超过目前约 138 亿年的宇宙年龄。","t":[24.538,32.296]},{"kind":"body","text":"因此天文学上还没有确认的黑矮星，它仍是理论预言的天体。","t":[32.296,38.614]},{"kind":"src","text":"数据来源：恒星演化理论","t":[38.614,41.888]}]},"proton":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"质子 Proton。氢原子核 · 聚变燃料","t":[0.1,4.411]},{"kind":"stat","text":"电荷，+1","t":[4.361,6.345]},{"kind":"stat","text":"质量，约 1.6726×10⁻²⁷ kg","t":[6.345,11.807]},{"kind":"stat","text":"太阳核心主要成分，氢等离子体","t":[11.807,15.597]},{"kind":"body","text":"质子就是氢原子核。太阳核心充满裸质子与电子组成的等离子体。","t":[15.597,22.649]},{"kind":"body","text":"质子带正电，彼此排斥，所以两个质子要靠近到核力起作用的距离非常困难。","t":[22.649,31.046]},{"kind":"body","text":"太阳的聚变速率之所以温和，正是因为大多数质子都撞不到一起。","t":[31.046,38.002]},{"kind":"src","text":"数据来源：粒子物理基础","t":[38.002,41.249]}]},"whitedwarf":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"白矮星 White Dwarf。恒星留下的致密核心","t":[0.1,4.465]},{"kind":"stat","text":"大小，接近地球","t":[4.415,6.847]},{"kind":"stat","text":"质量，约太阳的一半","t":[6.847,9.388]},{"kind":"stat","text":"密度，一茶匙数吨","t":[9.388,11.915]},{"kind":"stat","text":"支撑，电子简并压","t":[11.915,14.578]},{"kind":"body","text":"行星状星云散去后，剩下的核心就是白矮星。它不再聚变，只靠余热发光。","t":[14.578,22.5]},{"kind":"body","text":"电子简并压阻止它继续塌缩。质量超过钱德拉塞卡极限（约 1.4 倍太阳质量）时会爆发成 Ia 型超新星。","t":[22.5,33.328]},{"kind":"body","text":"白矮星会极其缓慢地冷却变暗，最终理论上成为黑矮星。","t":[33.328,39.361]},{"kind":"src","text":"数据来源：白矮星与简并态物质","t":[39.361,43.328]}]},"cme":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"日冕物质抛射 Coronal Mass Ejection。被抛入太空的等离子体团","t":[0.1,6.3]},{"kind":"stat","text":"质量，数十亿吨","t":[6.25,8.586]},{"kind":"stat","text":"速度，数百至两千 km/s","t":[8.586,12.16]},{"kind":"stat","text":"抵达地球，约 1—3 天","t":[12.16,15.095]},{"kind":"stat","text":"影响，地磁暴 · 极光","t":[15.095,17.975]},{"kind":"body","text":"日冕物质抛射是太阳把一大团带着磁场的等离子体抛向行星际空间的现象。","t":[17.975,25.733]},{"kind":"body","text":"如果这团物质正对地球，会压缩磁层、引发地磁暴，严重时影响卫星、导航和电网。","t":[25.733,34.728]},{"kind":"body","text":"它与耀斑同属太阳活动爆发，但抛射的是物质，而不只是辐射。","t":[34.728,41.249]},{"kind":"src","text":"数据来源：NASA / 空间天气基础","t":[41.249,45.027]}]},"magnetosphere":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"磁层 Magnetosphere。地球的磁场护盾","t":[0.1,4.139]},{"kind":"stat","text":"成因，液态外核发电机","t":[4.089,7.228]},{"kind":"stat","text":"向阳侧，弓形激波","t":[7.228,9.904]},{"kind":"stat","text":"背阳侧，磁尾","t":[9.904,12.16]},{"kind":"stat","text":"作用，阻挡太阳风 · 保护大气","t":[12.16,15.896]},{"kind":"body","text":"地球液态外核的对流产生全球磁场。磁场在太阳风作用下被塑造成泪滴状，这就是磁层。","t":[15.896,25.475]},{"kind":"body","text":"向阳面形成弓形激波，太阳风在这里减速、偏转；背阳面拉出长长的磁尾。","t":[25.475,33.858]},{"kind":"body","text":"磁层让绝大多数太阳风粒子绕道而行，显著减少大气逃逸。","t":[33.858,40.203]},{"kind":"src","text":"数据来源：NASA 磁层物理","t":[40.203,43.451]}]},"sunspot":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"黑子 Sunspot。强磁场造成的低温区","t":[0.1,4.397]},{"kind":"stat","text":"温度，比周围低约 1500 ℃","t":[4.347,8.152]},{"kind":"stat","text":"结构，本影 · 半影","t":[8.152,10.937]},{"kind":"stat","text":"周期，约 11 年","t":[10.937,13.355]},{"kind":"stat","text":"成因，磁场抑制对流","t":[13.355,16.263]},{"kind":"body","text":"黑子是光球层上强磁场聚集的区域。磁场抑制了对流供热，使这里温度偏低，看起来就暗。","t":[16.263,25.516]},{"kind":"body","text":"黑子分较暗的本影和外围的半影，常常成群出现，磁极性成对相反。","t":[25.516,33.016]},{"kind":"body","text":"黑子数量随约 11 年的活动周期起伏，是太阳活动最直观的指标。","t":[33.016,39.782]},{"kind":"src","text":"数据来源：NASA / 太阳黑子观测","t":[39.782,43.559]}]},"sunlight":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"阳光 Sunlight。地球能量的主要来源","t":[0.1,4.248]},{"kind":"stat","text":"日地距离，约 1.496 亿 km","t":[4.198,7.989]},{"kind":"stat","text":"传播时间，约 8 分 20 秒","t":[7.989,11.209]},{"kind":"stat","text":"太阳常数，约 1361 W/m²","t":[11.209,16.046]},{"kind":"stat","text":"大气顶部反射，约 30%","t":[16.046,19.66]},{"kind":"body","text":"阳光穿过 1.5 亿千米真空抵达地球，在大气顶部平均每平方米提供约 1361 瓦的功率。","t":[19.66,29.388]},{"kind":"body","text":"其中约三成被云、冰面和地面反射回太空，其余被吸收，最终以红外线形式散回太空。","t":[29.388,38.845]},{"kind":"body","text":"太阳能驱动光合作用，也驱动风、洋流和整个气候系统。","t":[38.845,45.108]},{"kind":"src","text":"数据来源：NASA / 地球辐射收支","t":[45.108,48.913]}]},"nebula":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"分子云 Molecular Cloud。恒星诞生的摇篮","t":[0.1,4.56]},{"kind":"stat","text":"主要成分，氢分子 · 氦 · 尘埃","t":[4.51,8.125]},{"kind":"stat","text":"温度，约 10—20 K","t":[8.125,10.815]},{"kind":"stat","text":"密度，远高于星际平均","t":[10.815,13.736]},{"kind":"stat","text":"尺度，数十至数百光年","t":[13.736,16.942]},{"kind":"body","text":"分子云是星际介质中寒冷稠密的区域，氢以分子形式存在，尘埃遮蔽了内部星光。","t":[16.942,25.529]},{"kind":"body","text":"当某一区域质量足够大，引力会压过气体压力，开始塌缩。","t":[25.529,31.671]},{"kind":"body","text":"附近超新星爆发的冲击波常被当作触发塌缩的“扳机”。","t":[31.671,37.282]},{"kind":"src","text":"数据来源：恒星形成理论","t":[37.282,40.543]}]},"earth":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"地球 Earth。太阳系第三颗行星","t":[0.1,3.704]},{"kind":"stat","text":"直径，12742 km","t":[3.654,7.364]},{"kind":"stat","text":"日地距离，约 1.496 亿 km","t":[7.364,11.154]},{"kind":"stat","text":"自转周期，23 h 56 m","t":[11.154,14.877]},{"kind":"stat","text":"公转周期，365.25 天","t":[14.877,18.614]},{"kind":"stat","text":"轴倾角，23.4°","t":[18.614,21.589]},{"kind":"body","text":"地球接收到的太阳辐射只占太阳总输出的约二十亿分之一，却足以维持液态水、大气环流和生命。","t":[21.589,31.603]},{"kind":"body","text":"地轴倾斜 23.4°，使太阳高度和昼长随季节变化，形成四季。","t":[31.603,39.13]},{"kind":"body","text":"磁场与大气共同削弱太阳风和紫外线的伤害，为地表生命提供屏蔽。","t":[39.13,46.589]},{"kind":"src","text":"数据来源：NASA Earth Fact Sheet","t":[46.589,50.081]}]},"fusion":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"核聚变 Nuclear Fusion。太阳的能量来源","t":[0.1,4.357]},{"kind":"stat","text":"反应链，质子—质子链","t":[4.307,7.038]},{"kind":"stat","text":"净反应，4 ¹H → ⁴He + 2e⁺ + 2ν","t":[7.038,11.535]},{"kind":"stat","text":"质量亏损，约 0.7%","t":[11.535,14.959]},{"kind":"stat","text":"每秒消耗，约 6 亿吨氢","t":[14.959,17.826]},{"kind":"body","text":"太阳核心把四个质子合成一个氦-4 原子核，产物总质量比反应物略小，亏损的质量按 E=mc² 转成能量。","t":[17.826,30.013]},{"kind":"body","text":"每次净反应释放约 26.7 MeV。乘以太阳庞大的反应数量，就是 3.8×10²⁶ 瓦的持续输出。","t":[30.013,41.059]},{"kind":"body","text":"聚变需要极高温度和压力，太阳靠巨大自重把核心压到 2500 亿个大气压。","t":[41.059,48.736]},{"kind":"src","text":"数据来源：NASA / 核天体物理基础","t":[48.736,52.649]}]},"andromeda":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"仙女座星系 Andromeda Galaxy。离银河系最近的大型星系","t":[0.1,6.109]},{"kind":"stat","text":"距离，约 250 万光年","t":[6.059,9.116]},{"kind":"stat","text":"直径，约 22 万光年","t":[9.116,12.01]},{"kind":"stat","text":"恒星数量，约一万亿颗","t":[12.01,14.945]},{"kind":"stat","text":"运动，正向银河系靠近","t":[14.945,17.907]},{"kind":"body","text":"仙女座星系是距离银河系最近的大型旋涡星系，在黑暗夜空中肉眼可见。","t":[17.907,25.937]},{"kind":"body","text":"我们现在看到的仙女座星系，是它约 250 万年前的样子。","t":[25.937,31.766]},{"kind":"body","text":"它与银河系的合并预计在约 45 亿年后开始，届时两颗恒星直接相撞的概率仍然极低。","t":[31.766,41.127]},{"kind":"src","text":"数据来源：NASA Hubble Space Telescope","t":[41.127,44.999]}]},"redgiant":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"红巨星 Red Giant。太阳的晚年形态","t":[0.1,4.003]},{"kind":"stat","text":"发生时间，约 50 亿年后","t":[3.953,7.024]},{"kind":"stat","text":"半径，可能达到地球轨道附近","t":[7.024,10.448]},{"kind":"stat","text":"表面温度，约 3000 K","t":[10.448,13.233]},{"kind":"stat","text":"颜色，橙红","t":[13.233,15.312]},{"kind":"body","text":"核心氢耗尽后，氦核心收缩升温，外层氢壳聚变使包层膨胀，恒星变成又大又冷的红巨星。","t":[15.312,25.298]},{"kind":"body","text":"太阳变成红巨星时，半径可能吞没水星和金星，地球的命运取决于届时轨道变化，仍不确定。","t":[25.298,35.434]},{"kind":"body","text":"红巨星阶段相对短暂，只有约十亿年量级。","t":[35.434,40.176]},{"kind":"src","text":"数据来源：恒星演化模型","t":[40.176,43.519]}]},"orionarm":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"猎户臂 Orion Arm。太阳所在的银河系旋臂","t":[0.1,4.751]},{"kind":"stat","text":"所属，银河系","t":[4.701,6.97]},{"kind":"stat","text":"位置，人马臂与英仙臂之间","t":[6.97,10.312]},{"kind":"stat","text":"距银心，约 2.6 万光年","t":[10.312,13.573]},{"kind":"stat","text":"太阳位置，旋臂内侧","t":[13.573,16.44]},{"kind":"body","text":"猎户臂是银河系中一条较小的旋臂（也常被称为“猎户支”），太阳位于它的内侧边缘。","t":[16.44,24.986]},{"kind":"body","text":"太阳附近能看到参宿四、参宿七等明亮恒星，它们与太阳同处这条旋臂。","t":[24.986,32.717]},{"kind":"body","text":"旋臂不是固定不变的物质结构，而是恒星与气体在密度波中聚集形成的图案。","t":[32.717,40.489]},{"kind":"src","text":"数据来源：银河系旋臂测绘研究","t":[40.489,44.442]}]},"photosphere":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"光球层 Photosphere。我们看到的太阳表面","t":[0.1,4.384]},{"kind":"stat","text":"厚度，约 500 km","t":[4.334,6.861]},{"kind":"stat","text":"温度，约 5500 ℃","t":[6.861,9.877]},{"kind":"stat","text":"特征，米粒组织 · 黑子 · 临边昏暗","t":[9.877,14.225]},{"kind":"body","text":"光球层是太阳大气最内层，也是肉眼看到的那个明亮圆面。它并不是固体表面，而是气体变得透明的边界。","t":[14.225,24.877]},{"kind":"body","text":"光球层温度约 5500 ℃，发出接近黑体的连续光谱，峰值在可见光的黄绿波段。","t":[24.877,33.559]},{"kind":"body","text":"太阳圆面边缘看起来比中心暗，叫临边昏暗，因为斜看时视线只能到达更冷的外层。","t":[33.559,42.499]},{"kind":"src","text":"数据来源：NASA / 太阳物理学基础","t":[42.499,46.576]}]},"galacticorbit":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"绕银心公转 Galactic Orbit。太阳系在银河系中的运动","t":[0.1,5.973]},{"kind":"stat","text":"轨道半径，约 2.6 万光年","t":[5.923,9.32]},{"kind":"stat","text":"公转速度，约 220 km/s","t":[9.32,13.084]},{"kind":"stat","text":"公转周期，约 2.3 亿年","t":[13.084,16.358]},{"kind":"stat","text":"已完成圈数，约 20 圈","t":[16.358,19.334]},{"kind":"body","text":"太阳带着整个太阳系绕银心公转，速度约每秒 220 千米，绕行一圈需要约 2.3 亿年。","t":[19.334,28.98]},{"kind":"body","text":"太阳诞生至今约 46 亿年，只完成了约二十圈公转。","t":[28.98,34.646]},{"kind":"body","text":"太阳在银河系中的轨道并非完美圆形，并且会随旋臂密度波上下游轻微摆动。","t":[34.646,42.934]},{"kind":"src","text":"数据来源：恒星运动学测量","t":[42.934,46.48]}]},"sun":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"太阳 Sun。G2V 主序星 · 太阳系的能量中心","t":[0.1,5.117]},{"kind":"stat","text":"直径，约 139.2 万 km","t":[5.067,8.831]},{"kind":"stat","text":"质量，1.989×10³⁰ kg","t":[8.831,13.423]},{"kind":"stat","text":"质量占比，太阳系约 99.86%","t":[13.423,18.029]},{"kind":"stat","text":"表面温度，约 5500 ℃","t":[18.029,21.467]},{"kind":"stat","text":"核心温度，约 1500 万 ℃","t":[21.467,25.054]},{"kind":"stat","text":"年龄，约 46 亿年","t":[25.054,27.717]},{"kind":"body","text":"太阳是一颗中等质量的黄矮星，靠核心的氢核聚变发光发热。它集中了太阳系几乎全部质量，引力支配着所有行星的轨道。","t":[27.717,39.796]},{"kind":"body","text":"太阳没有固体表面，我们看到的“表面”是光球层，那里气体密度已降到接近真空。再往外是色球层和日冕。","t":[39.796,50.57]},{"kind":"body","text":"太阳的光度约 3.828×10²⁶ 瓦。地球只接收到其中约二十亿分之一，却足以驱动大气环流、洋流和几乎全部生命活动。","t":[50.57,64.266]},{"kind":"src","text":"数据来源：NASA Sun Fact Sheet","t":[64.266,67.69]}]},"corona":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"日冕 Corona。太阳最外层的大气","t":[0.1,3.949]},{"kind":"stat","text":"温度，约 100 万—300 万 K","t":[3.899,7.309]},{"kind":"stat","text":"延伸，数百万千米","t":[7.309,9.959]},{"kind":"stat","text":"可见时机，日全食","t":[9.959,12.73]},{"kind":"stat","text":"现象，太阳风 · 冕流","t":[12.73,15.597]},{"kind":"body","text":"日冕是太阳最外层大气，温度反而比光球高数百倍，这个“日冕加热问题”至今仍是研究热点。","t":[15.597,24.877]},{"kind":"body","text":"日冕气体稀薄但极热，向外膨胀形成太阳风，充满整个行星际空间。","t":[24.877,32.187]},{"kind":"body","text":"日全食时，月球遮住光球，日冕像银色羽冠一样显现出来。","t":[32.187,38.451]},{"kind":"src","text":"数据来源：NASA / SOHO 观测","t":[38.451,41.752]}]},"prominence":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"日珥 Prominence。悬浮在日面上的等离子体","t":[0.1,4.71]},{"kind":"stat","text":"温度，约 5000—1 万 K","t":[4.66,7.54]},{"kind":"stat","text":"高度，可达数万千米","t":[7.54,10.217]},{"kind":"stat","text":"结构，磁环支撑","t":[10.217,12.676]},{"kind":"stat","text":"观测，日面边缘最清晰","t":[12.676,15.72]},{"kind":"body","text":"日珥是沿磁力线悬浮的较冷等离子体，像一条条发光的拱桥挂在日面上。","t":[15.72,23.233]},{"kind":"body","text":"在日面背景前它呈暗色吸收状，在边缘背景前则明亮可见。","t":[23.233,29.85]},{"kind":"body","text":"稳定的日珥可以维持数周，不稳定的会突然爆发，抛出一部分物质。","t":[29.85,36.508]},{"kind":"src","text":"数据来源：太阳观测资料","t":[36.508,39.755]}]},"heliosphere":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"日球层 Heliosphere。太阳风撑开的巨大气泡","t":[0.1,5.131]},{"kind":"stat","text":"边界，日球层顶","t":[5.081,7.5]},{"kind":"stat","text":"尺度，约 100 AU","t":[7.5,10.0]},{"kind":"stat","text":"形状，迎风面扁、背风面拉长","t":[10.0,13.899]},{"kind":"stat","text":"探测器，旅行者 1、2 号","t":[13.899,17.336]},{"kind":"body","text":"太阳风持续向外吹，把星际介质推开，形成一个包围太阳系的气泡状区域，称为日球层。","t":[17.336,26.521]},{"kind":"body","text":"太阳风与星际介质压力平衡的位置叫日球层顶，通常认为在 100 天文单位附近。","t":[26.521,35.203]},{"kind":"body","text":"旅行者 1 号于 2012 年、旅行者 2 号于 2018 年先后越过日球层顶，进入星际空间。","t":[35.203,44.578]},{"kind":"src","text":"数据来源：NASA Voyager Mission","t":[44.578,47.88]}]},"mainsequence":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"主序星 Main Sequence。稳定燃烧氢的阶段","t":[0.1,4.261]},{"kind":"stat","text":"太阳已度过，约 46 亿年","t":[4.211,7.432]},{"kind":"stat","text":"预计持续，约 100 亿年","t":[7.432,10.353]},{"kind":"stat","text":"能量来源，核心氢聚变","t":[10.353,13.383]},{"kind":"stat","text":"平衡，辐射压与引力","t":[13.383,16.317]},{"kind":"body","text":"主序星是恒星一生中最长、最稳定的阶段：核心氢聚变产生的辐射压与自身引力平衡。","t":[16.317,25.529]},{"kind":"body","text":"太阳正处在主序中期，光度在缓慢增加，每十亿年约增强 10%。","t":[25.529,33.111]},{"kind":"body","text":"约 50 亿年后核心氢耗尽，太阳将离开主序，进入红巨星阶段。","t":[33.111,39.945]},{"kind":"src","text":"数据来源：恒星演化模型","t":[39.945,43.288]}]},"core":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"核心 Core。太阳的聚变炉","t":[0.1,3.107]},{"kind":"stat","text":"半径，约 0.25 太阳半径","t":[3.057,6.467]},{"kind":"stat","text":"温度，约 1500 万 K","t":[6.467,9.347]},{"kind":"stat","text":"压力，约 2500 亿个大气压","t":[9.347,12.785]},{"kind":"stat","text":"密度，约 150 g/cm³","t":[12.785,16.399]},{"kind":"body","text":"核心是太阳唯一持续发生大规模核聚变的区域。这里的氢以等离子体形式存在，原子核裸奔，碰撞极其频繁。","t":[16.399,27.798]},{"kind":"body","text":"聚变释放的能量先以高能光子形式出现，再经过辐射层和对流层缓慢向外传递。","t":[27.798,36.304]},{"kind":"body","text":"核心的辐射压支撑着外层重量，使太阳在数十亿年里保持近乎稳定的体积。","t":[36.304,44.307]},{"kind":"src","text":"数据来源：NASA / 恒星结构标准模型","t":[44.307,48.559]}]},"galacticcenter":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"银心 Galactic Center。银河系的中心区域","t":[0.1,4.533]},{"kind":"stat","text":"方向，人马座方向","t":[4.483,6.997]},{"kind":"stat","text":"中心天体，人马座 A*","t":[6.997,10.258]},{"kind":"stat","text":"黑洞质量，约 430 万倍太阳质量","t":[10.258,14.578]},{"kind":"stat","text":"距离，约 2.6 万光年","t":[14.578,17.54]},{"kind":"body","text":"银心位于人马座方向，是银河系引力势的中心，那里恒星密度极高。","t":[17.54,24.728]},{"kind":"body","text":"银心最深处有一个超大质量黑洞人马座 A*，质量约为太阳的 430 万倍。","t":[24.728,32.703]},{"kind":"body","text":"2022 年事件视界望远镜发布了人马座 A* 的首张影像，直接证实了它的存在。","t":[32.703,40.896]},{"kind":"src","text":"数据来源：事件视界望远镜 EHT","t":[40.896,45.203]}]},"aurora":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"极光 Aurora。高能粒子点亮高层大气","t":[0.1,4.751]},{"kind":"stat","text":"高度，约 100—300 km","t":[4.701,7.812]},{"kind":"stat","text":"颜色，绿 · 红 · 紫","t":[7.812,10.163]},{"kind":"stat","text":"成因，粒子沿磁力线撞击大气","t":[10.163,14.021]},{"kind":"stat","text":"常见地区，高纬极区","t":[14.021,16.834]},{"kind":"body","text":"少数太阳风粒子沿磁力线进入极区，与氧、氮原子碰撞，使其激发后发光。","t":[16.834,24.918]},{"kind":"body","text":"氧原子在约 100 千米高度发绿光，更高处发红光；氮分子贡献蓝紫色。","t":[24.918,32.663]},{"kind":"body","text":"地磁暴期间，极光会向低纬扩展，中纬度地区也可能看到。","t":[32.663,38.899]},{"kind":"src","text":"数据来源：空间物理与极光观测","t":[38.899,42.921]}]},"localgroup":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"本星系群 Local Group。银河系所在的星系集团","t":[0.1,5.226]},{"kind":"stat","text":"主要成员，银河系、仙女座星系","t":[5.176,9.157]},{"kind":"stat","text":"成员数量，约 80 余个","t":[9.157,12.065]},{"kind":"stat","text":"尺度，约 1000 万光年","t":[12.065,14.891]},{"kind":"stat","text":"未来，银河系与仙女座合并","t":[14.891,18.315]},{"kind":"body","text":"本星系群是由银河系、仙女座星系、三角座星系以及数十个矮星系组成的星系集团。","t":[18.315,27.309]},{"kind":"body","text":"仙女座星系正以每秒约 110 千米的速度朝银河系靠近，预计约 45 亿年后两者开始合并。","t":[27.309,37.133]},{"kind":"body","text":"本星系群又属于更庞大的室女座超星系团，而后者只是可观测宇宙中普通的一角。","t":[37.133,45.815]},{"kind":"src","text":"数据来源：本星系群成员普查","t":[45.815,49.66]}]},"radiative":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"辐射层 Radiative Zone。能量以辐射方式外传","t":[0.1,5.009]},{"kind":"stat","text":"范围，约 0.25—0.7 太阳半径","t":[4.959,9.429]},{"kind":"stat","text":"传能方式，光子吸收与再发射","t":[9.429,13.206]},{"kind":"stat","text":"穿越时间，数万年至十几万年","t":[13.206,16.956]},{"kind":"body","text":"辐射层里物质非常稠密，光子走不了多远就会被吸收，再向随机方向重新发射。","t":[16.956,25.665]},{"kind":"body","text":"因此能量从核心走到外层不是直线，而是一场极慢的“随机行走”。","t":[25.665,32.595]},{"kind":"body","text":"这也是为什么太阳核心产生的能量，要等几万年才可能到达表面。","t":[32.595,39.497]},{"kind":"src","text":"数据来源：恒星内部结构理论","t":[39.497,43.152]}]},"planetarynebula":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"行星状星云 Planetary Nebula。恒星外层气体的最后绽放","t":[0.1,6.055]},{"kind":"stat","text":"形成，外层包层被抛离","t":[6.005,9.239]},{"kind":"stat","text":"寿命，约数万年","t":[9.239,11.752]},{"kind":"stat","text":"中心，白矮星前身","t":[11.752,14.307]},{"kind":"stat","text":"颜色，绿 · 蓝 · 红","t":[14.307,16.657]},{"kind":"body","text":"红巨星末期，脉动和星风把外层气体缓慢抛离，露出炽热的核心。","t":[16.657,23.858]},{"kind":"body","text":"核心的紫外线把抛出的气体电离，使其发出明亮的彩色光芒，形成行星状星云。","t":[23.858,32.146]},{"kind":"body","text":"“行星状”只是历史误称，它与行星无关。","t":[32.146,36.48]},{"kind":"src","text":"数据来源：行星状星云观测","t":[36.48,39.999]}]},"solarwind":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"太阳风 Solar Wind。持续吹出的带电粒子流","t":[0.1,4.764]},{"kind":"stat","text":"速度，约 300—800 km/s","t":[4.714,8.423]},{"kind":"stat","text":"成分，质子 · 电子 · 少量重离子","t":[8.423,12.758]},{"kind":"stat","text":"影响范围，整个日球层","t":[12.758,15.774]},{"kind":"stat","text":"地球处，被磁层偏转","t":[15.774,18.614]},{"kind":"body","text":"日冕温度极高，气体获得足够能量挣脱太阳引力，持续向外膨胀形成太阳风。","t":[18.614,27.146]},{"kind":"body","text":"太阳风把太阳磁场带进行星际空间，形成螺旋状的“行星际磁场”。","t":[27.146,34.103]},{"kind":"body","text":"地球磁场把太阳风挡在磁层之外，只有极少数粒子能沿磁力线进入极区。","t":[34.103,41.956]},{"kind":"src","text":"数据来源：NASA / 日球层物理","t":[41.956,45.448]}]},"neutrino":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"中微子 Neutrino。几乎不与物质作用的信使","t":[0.1,4.628]},{"kind":"stat","text":"电荷，0","t":[4.578,6.399]},{"kind":"stat","text":"质量，极小（非零）","t":[6.399,8.967]},{"kind":"stat","text":"穿透力，可穿过整个地球","t":[8.967,12.105]},{"kind":"stat","text":"意义，直接探测太阳核心","t":[12.105,15.407]},{"kind":"body","text":"太阳聚变每生成一个氘核就放出一个中微子。它几乎不与物质反应，可以径直飞出太阳。","t":[15.407,24.32]},{"kind":"body","text":"地球上的中微子探测器每天记录来自太阳的海量中微子，为核聚变模型提供了直接证据。","t":[24.32,33.6]},{"kind":"body","text":"早期太阳中微子实验测到的数量偏少，后来发现是中微子振荡，推动了粒子物理的重大进展。","t":[33.6,42.907]},{"kind":"src","text":"数据来源：太阳中微子实验","t":[42.907,46.467]}]},"protostar":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"原恒星 Protostar。尚未点燃聚变的恒星胚胎","t":[0.1,5.022]},{"kind":"stat","text":"阶段，塌缩中","t":[4.972,7.105]},{"kind":"stat","text":"能量来源，引力势能释放","t":[7.105,10.271]},{"kind":"stat","text":"特征，吸积盘 · 双极喷流","t":[10.271,13.763]},{"kind":"stat","text":"持续时间，约数十万年","t":[13.763,16.847]},{"kind":"body","text":"塌缩中的云团中心形成原恒星，周围物质落向中心，因角动量守恒形成吸积盘。","t":[16.847,25.638]},{"kind":"body","text":"磁场把部分物质沿两极抛出，形成高速喷流，常被观测为赫比格—哈罗天体。","t":[25.638,33.94]},{"kind":"body","text":"中心温度升到约 1000 万 K 时，氢聚变点火，原恒星正式成为主序星。","t":[33.94,41.331]},{"kind":"src","text":"数据来源：恒星形成观测","t":[41.331,44.687]}]},"chromosphere":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"色球层 Chromosphere。位于光球之上的红色大气","t":[0.1,5.145]},{"kind":"stat","text":"厚度，约 2000 km","t":[5.095,7.676]},{"kind":"stat","text":"温度，约 6000—2 万 K","t":[7.676,10.692]},{"kind":"stat","text":"特征，日珥 · 耀斑 · 针状体","t":[10.692,14.334]},{"kind":"body","text":"色球层在光球层之上，平时被光球的强光淹没，只有在日全食时或用特定波段滤光才能看到。","t":[14.334,24.266]},{"kind":"body","text":"它的颜色偏红，主要来自氢的巴耳末系发射线。","t":[24.266,29.048]},{"kind":"body","text":"色球层温度随高度上升，这一反常现象与磁声波、电流耗散等加热机制有关。","t":[29.048,37.228]},{"kind":"src","text":"数据来源：太阳大气观测","t":[37.228,40.489]}]},"oort":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"奥尔特云 Oort Cloud。太阳系最外层的球形彗星库","t":[0.1,5.471]},{"kind":"stat","text":"距离，约 2000—100000 AU","t":[5.421,8.546]},{"kind":"stat","text":"最远，约 1 光年","t":[8.546,10.883]},{"kind":"stat","text":"形状，球壳","t":[10.883,12.989]},{"kind":"stat","text":"来源，长周期彗星","t":[12.989,15.584]},{"kind":"body","text":"奥尔特云是包围太阳系的巨大球壳，由数以万亿计的冰质小天体组成，被认为是长周期彗星的来源。","t":[15.584,25.706]},{"kind":"body","text":"它的外缘已接近太阳与最近恒星距离的一半，是太阳系真正的边界。","t":[25.706,32.703]},{"kind":"body","text":"奥尔特云过于遥远和暗弱，至今没有被直接观测确认，其存在来自彗星轨道的统计推断。","t":[32.703,41.861]},{"kind":"src","text":"数据来源：彗星轨道统计研究","t":[41.861,45.624]}]},"solarsystem":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"太阳系 Solar System。一颗恒星与它的行星家族","t":[0.1,5.43]},{"kind":"stat","text":"中心，太阳","t":[5.38,7.404]},{"kind":"stat","text":"行星，8 颗","t":[7.404,9.483]},{"kind":"stat","text":"行星轨道倾角，接近同一平面","t":[9.483,13.152]},{"kind":"stat","text":"太阳质量占比，约 99.86%","t":[13.152,17.513]},{"kind":"stat","text":"日球层半径，约 100 AU","t":[17.513,20.638]},{"kind":"body","text":"太阳系由太阳、八大行星及其卫星、矮行星、小行星、彗星和散布在行星际的尘埃组成。","t":[20.638,30.312]},{"kind":"body","text":"八大行星几乎在同一平面、沿同一方向绕太阳公转，这说明它们诞生于同一个旋转的原行星盘。","t":[30.312,40.271]},{"kind":"body","text":"把太阳系放到银河系里看，它只是旋臂上一处普通的恒星系统，没有任何特殊的位置优势。","t":[40.271,49.307]},{"kind":"src","text":"数据来源：NASA Solar System Exploration","t":[49.307,53.627]}]},"flare":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"耀斑 Solar Flare。磁场重联的剧烈爆发","t":[0.1,4.261]},{"kind":"stat","text":"持续时间，数分钟至数十分钟","t":[4.211,8.057]},{"kind":"stat","text":"能量，可达 10²⁵ 焦耳量级","t":[8.057,12.228]},{"kind":"stat","text":"辐射，X 射线 · 紫外线 · 高能粒子","t":[12.228,16.793]},{"kind":"body","text":"当扭曲的磁力线重新连接，储存的磁能会在一瞬间释放，这就是耀斑。","t":[16.793,24.116]},{"kind":"body","text":"耀斑亮度可在几分钟内急剧上升，强 X 射线会干扰地球电离层和无线电通信。","t":[24.116,32.826]},{"kind":"body","text":"耀斑常与日冕物质抛射相伴发生，但两者并不总是同时出现。","t":[32.826,39.307]},{"kind":"src","text":"数据来源：NASA / 太阳耀斑研究","t":[39.307,43.084]}]},"convective":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"对流层 Convective Zone。像沸水一样翻滚","t":[0.1,4.302]},{"kind":"stat","text":"范围，约 0.7—1.0 太阳半径","t":[4.252,8.573]},{"kind":"stat","text":"传能方式，等离子体对流","t":[8.573,11.793]},{"kind":"stat","text":"表面表现，米粒组织","t":[11.793,14.619]},{"kind":"body","text":"在更靠外的区域，能量传递主要靠物质本身的对流：热的等离子体上升，冷的下沉。","t":[14.619,23.084]},{"kind":"body","text":"对流形成的元胞在光球层上表现为米粒组织，每个米粒直径约一千千米，寿命只有几分钟到十几分钟。","t":[23.084,33.709]},{"kind":"body","text":"对流层也是太阳磁场的“发电机”所在，磁场在这里被流动的等离子体拉伸和缠绕。","t":[33.709,41.97]},{"kind":"src","text":"数据来源：太阳对流与米粒组织观测","t":[41.97,46.317]}]},"photon":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"光子 Photon。传递电磁辐射的能量包","t":[0.1,4.316]},{"kind":"stat","text":"真空中速度，约 30 万 km/s","t":[4.266,8.07]},{"kind":"stat","text":"核心到表面，数万年至十几万年","t":[8.07,12.065]},{"kind":"stat","text":"太阳到地球，约 8 分 20 秒","t":[12.065,15.339]},{"kind":"body","text":"聚变释放的能量最初以高能伽马光子形式出现，随后在太阳内部被反复吸收、再发射，能量逐渐降低。","t":[15.339,26.032]},{"kind":"body","text":"到达光球层时，光子已经变成可见光和红外线。","t":[26.032,31.317]},{"kind":"body","text":"离开太阳后，它以光速直飞，8 分 20 秒后抵达地球。","t":[31.317,37.051]},{"kind":"src","text":"数据来源：辐射转移理论","t":[37.051,40.312]}]}};
@@ -1650,6 +1660,12 @@ function setPhase(v) {
   phaseState().phase = clamp(v, 0, ph.length - 1);
   syncTimeline();
   updateDynNote();
+}
+/* 点击环形阶段：锁定到该阶段，避免自动播放立刻把焦点转走 */
+function focusPhase(i) {
+  if (state.module !== 'e') return;
+  setPhase(i);
+  if (state.playing) { state.playing = false; updatePlayIcon(); }
 }
 
 /* ---------------- 模块切换 ---------------- */
@@ -3428,32 +3444,54 @@ const LIFE = [
   { k: 'black', n: '黑矮星', d: '理论 · 极遥远未来', x: 40, size: .75 }
 ];
 
+let _lifeV = null;
 function buildE() {
   const g = new THREE.Group();
+  _lifeV = new THREE.Vector3();
   sunLights(g);
 
-  /* 时间轴 */
-  const axisLine = pathLine(
-    [new THREE.Vector3(-50, .12, 0), new THREE.Vector3(52, .12, 0)],
-    0x8fb6d8, .32, true
+  /* 环形舞台：七个演化阶段沿圆周分布，点击后整环旋转聚焦 */
+  const R = 30, N = LIFE.length;
+  const carousel = new THREE.Group();
+  g.add(carousel);
+
+  const orbit = new THREE.Mesh(
+    new THREE.TorusGeometry(R, .035, 6, 128),
+    new THREE.MeshBasicMaterial({ color: 0x8fb6d8, transparent: true, opacity: .3 })
   );
-  g.add(axisLine);
-  for (let x = -48; x <= 50; x += 7) {
+  orbit.rotation.x = Math.PI / 2;
+  orbit.position.y = .12;
+  g.add(orbit);
+  for (let i = 0; i < N; i++) {
+    const a = i * TAU / N;
     const tick = new THREE.Mesh(
       new THREE.CylinderGeometry(.035, .035, .5, 6),
       new THREE.MeshBasicMaterial({ color: 0x7e94b6, transparent: true, opacity: .45 })
     );
-    tick.position.set(x, .26, 0);
+    tick.position.set(Math.sin(a) * R, .26, Math.cos(a) * R);
     g.add(tick);
   }
 
   const stages = [];
   const rings = [];
+  const peds = [];
 
   LIFE.forEach((L, i) => {
+    const a = i * TAU / N;
+    const px = Math.sin(a) * R, pz = Math.cos(a) * R;
     const grp = new THREE.Group();
-    grp.position.set(L.x, 2.6, 0);
-    g.add(grp);
+    grp.position.set(px, 2.6, pz);
+    grp.userData.phaseIndex = i;
+    if (L.k === 'cloud') grp.userData.key = 'nebula';
+    else if (L.k === 'proto') grp.userData.key = 'protostar';
+    else if (L.k === 'nebula') grp.userData.key = 'planetarynebula';
+    /* 透明拾取球：气体/尘埃类阶段也能被可靠点击 */
+    const hit = new THREE.Mesh(
+      new THREE.SphereGeometry(Math.max(L.size * 1.15, 2.4), 12, 8),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    grp.add(hit);
+    carousel.add(grp);
     stages.push(grp);
 
     /* 展台 */
@@ -3462,15 +3500,15 @@ function buildE() {
       new THREE.CylinderGeometry(pr, pr * .94, .34, 30),
       new THREE.MeshStandardMaterial({ color: 0x1c2637, roughness: .9, metalness: .05 })
     );
-    ped.position.set(L.x, .19, 0);
-    g.add(ped);
+    ped.position.set(px, .19, pz);
+    carousel.add(ped);
     const pedRim = new THREE.Mesh(
       new THREE.TorusGeometry(pr, .045, 6, 44),
       new THREE.MeshBasicMaterial({ color: 0xe6c58a, transparent: true, opacity: .35 })
     );
     pedRim.rotation.x = Math.PI / 2;
-    pedRim.position.set(L.x, .37, 0);
-    g.add(pedRim);
+    pedRim.position.set(px, .37, pz);
+    carousel.add(pedRim);
 
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(pr + .28, .06, 6, 52),
@@ -3480,9 +3518,10 @@ function buildE() {
       })
     );
     ring.rotation.x = Math.PI / 2;
-    ring.position.set(L.x, .42, 0);
-    g.add(ring);
+    ring.position.set(px, .42, pz);
+    carousel.add(ring);
     rings.push(ring);
+    peds.push([ped, pedRim]);
 
     if (L.k === 'cloud') {
       for (let j = 0; j < 34; j++) {
@@ -3614,8 +3653,12 @@ function buildE() {
     key: L.k === 'main' ? 'mainsequence' : L.k === 'proto' ? 'protostar' : L.k === 'nebula' ? 'planetarynebula' : L.k === 'giant' ? 'redgiant' : L.k === 'cloud' ? 'nebula' : L.k === 'dwarf' ? 'whitedwarf' : 'blackdwarf',
     name: ['分子云 46 亿年前', '原恒星 45.7 亿年前', '主序星 现在', '红巨星 50 亿年后', '行星状星云 55 亿年后', '白矮星', '黑矮星 理论'][i],
     color: ['#b08ad8', '#ffcf8a', '#ffd79a', '#ff8a5a', '#6dffc0', '#bfe4ff', '#7f8a9a'][i],
-    pos: () => new THREE.Vector3(L.x, 2.6 + L.size + 1.0 + (i % 2) * 3.2, 0),
+    pos: () => {
+      stages[i].getWorldPosition(_lifeV);
+      return new THREE.Vector3(_lifeV.x, _lifeV.y + L.size * stages[i].scale.x + 1.0 + (i % 2) * .9, _lifeV.z);
+    },
     rad: L.size * .5,
+    pick: i,
     hidden: () => !state.e.showScale
   }));
 
@@ -3628,13 +3671,24 @@ function buildE() {
     resetCruise() { camManual = false; lastP = -1; },
     update(dt, t) {
       const p = clamp(state.e.phase, 0, LIFE.length - 1);
-      const act = Math.round(p);
+
+      /* 选中阶段旋转到环的正前方（+Z 面向相机），整环平滑转动 */
+      const targetYaw = -(p * TAU / N);
+      let dYaw = targetYaw - carousel.rotation.y;
+      while (dYaw > Math.PI) dYaw -= TAU;
+      while (dYaw < -Math.PI) dYaw += TAU;
+      carousel.rotation.y += dYaw * Math.min(1, dt * 2.6);
 
       stages.forEach((grp, i) => {
-        const k = clamp01(1 - Math.abs(p - i) * .8);
-        grp.scale.setScalar(1 + .07 * k);
+        let diff = Math.abs(i - Math.round(p));
+        diff = Math.min(diff, N - diff);                 // 环上最短距离
+        const k = clamp01(1 - diff * .62);               // 选中最大，邻位渐小
+        const sc = .44 + .64 * k * k * (3 - 2 * k);
+        grp.scale.setScalar(sc);
+        peds[i][0].scale.setScalar(Math.max(.72, sc * .98));
+        peds[i][1].scale.setScalar(Math.max(.72, sc * .98));
+        rings[i].scale.setScalar(Math.max(.72, sc * .98) * (1 + .04 * Math.sin(t * 2 + i)));
         rings[i].material.opacity = .55 * k;
-        rings[i].scale.setScalar(1 + .04 * Math.sin(t * 2 + i));
         const L = LIFE[i];
         if (L.k === 'cloud') {
           grp.rotation.y = t * .06;
@@ -3669,11 +3723,7 @@ function buildE() {
         const s = Math.round(p);
         if (s !== lastP) {
           lastP = s;
-          const L = LIFE[Math.min(LIFE.length - 1, s)];
-          controls.flyTo({
-            r: 62, phi: 68, theta: 4,
-            target: new THREE.Vector3(L.x, 2.4, 0)
-          }, 1.2);
+          controls.flyTo({ r: 96, phi: 58, theta: 6, target: new THREE.Vector3(0, 1.4, 0) }, 1.2);
         }
       }
     },
@@ -3685,11 +3735,13 @@ function buildE() {
       };
     },
     viewTarget(k) {
-      const f = LIFE.find(x => x.k === k);
-      if (f) return new THREE.Vector3(f.x, 2.4, 0);
-      /* 全景取景略偏右，让末端阶段的标注避开右侧参数面板 */
-      if (k === 'wide') return new THREE.Vector3(4, 2.4, 0);
-      return new THREE.Vector3(0, 2.4, 0);
+      const i = LIFE.findIndex(x => x.k === k);
+      if (i >= 0) {
+        stages[i].getWorldPosition(_lifeV);
+        return new THREE.Vector3(_lifeV.x, 1.4, _lifeV.z);
+      }
+      /* 环形全景取景居中，避免标注被右侧面板遮挡 */
+      return new THREE.Vector3(0, 1.4, 0);
     }
   };
 }
