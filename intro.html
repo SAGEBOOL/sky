@@ -75,11 +75,11 @@ header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-conte
   opacity:0;transform:translateY(-8px) scale(.97);pointer-events:none;
   transition:opacity .24s ease,transform .24s cubic-bezier(.2,.8,.2,1)}
 .modeMenu.show{opacity:1;transform:none;pointer-events:auto}
-.modeMenu button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:8px;
-  background:transparent;color:#b9c9e6;font-size:12px;letter-spacing:.06em;cursor:pointer;transition:.18s}
-.modeMenu button:hover{background:rgba(255,255,255,.07);color:#e6eeff}
+.modeMenu button,.modeMenu a{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:8px;
+  background:transparent;color:#b9c9e6;font-size:12px;letter-spacing:.06em;cursor:pointer;transition:.18s;text-decoration:none}
+.modeMenu button:hover,.modeMenu a:hover{background:rgba(255,255,255,.07);color:#e6eeff}
 .modeMenu button.on{background:rgba(255,207,130,.16);color:#ffdca6}
-.modeMenu button small{display:block;margin-top:3px;font-size:9px;color:#7186a8;letter-spacing:.08em}
+.modeMenu button small,.modeMenu a small{display:block;margin-top:3px;font-size:9px;color:#7186a8;letter-spacing:.08em}
 .actions{display:flex;gap:9px;pointer-events:auto;flex-shrink:0}
 .gbtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:11px;
   background:rgba(255,255,255,.05);border:1px solid rgba(150,180,255,.18);color:#dfe8ff;font-size:12.5px;
@@ -459,7 +459,7 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
     </div>
     <p id="modeSubtitle">八大行星 · 一颗恒星 · 一次完整的漫游</p>
     <nav class="modeMenu" id="modeMenu" aria-label="子项目菜单">
-      <button type="button" data-mode="solar" class="on">太阳系总览<small>八大行星 · 默认视图</small></button>
+      <a href="solar-system.html">太阳系运行<small>八大行星 · 3D 教学模型</small></a>
       <button type="button" data-mode="probe">行星探测器<small>飞掠 · 环绕 · 着陆</small></button>
       <button type="button" data-mode="rover">行星探测车<small>巡视器 · 月球车</small></button>
       <button type="button" data-mode="station">在轨大型载人空间站<small>地球—月球系统 · 双站对照</small></button>
@@ -468,7 +468,7 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
   <div class="actions">
     <button class="gbtn" id="authBtn" title="登录 / 注册">登录 / 注册</button>
     <button class="gbtn pulse" id="bgmBtn" title="开启 / 关闭背景音乐">♪ 开启音乐</button>
-    <a class="gbtn gold" href="solar-system.html">进入 3D 总览 →</a>
+    <a class="gbtn gold" href="index.html">引导页动画 →</a>
   </div>
 </header>
 
