@@ -223,6 +223,13 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
   background:#ffcf82;box-shadow:0 0 8px #ffcf82}
 #infoPanel .src{margin-top:14px;padding-top:10px;border-top:1px solid rgba(150,180,255,.14);
   font-size:9px;color:#7186a8;line-height:1.6}
+#infoPanel .infoLink{display:block;margin-top:14px;padding:10px 12px;border-radius:9px;
+  background:linear-gradient(135deg,rgba(78,168,255,.22),rgba(255,207,130,.18));
+  border:1px solid rgba(255,207,130,.5);color:#ffdca6;font-size:12px;font-weight:600;
+  letter-spacing:.04em;text-align:center;text-decoration:none;transition:.2s}
+#infoPanel .infoLink:hover{background:linear-gradient(135deg,rgba(78,168,255,.38),rgba(255,207,130,.32));
+  color:#fff;border-color:#ffcf82;transform:translateY(-1px)}
+#infoPanel .infoLink[hidden]{display:none}
 #infoClose{position:absolute;right:12px;top:10px;width:26px;height:26px;border:0;background:none;
   color:#8fa2c4;font-size:18px;cursor:pointer;line-height:1}
 #mascot .credit{position:absolute;top:100%;left:0;right:0;margin-top:5px;
@@ -511,6 +518,7 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
   </figure>
   <ul id="infoList"></ul>
   <div class="src" id="infoSrc"></div>
+  <a class="infoLink" id="infoLink" href="#" target="_blank" rel="noopener" hidden></a>
 </div>
 
 <div id="authModal" aria-hidden="true">
@@ -720,6 +728,14 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
     document.getElementById('infoMeta').textContent = info.meta;
     document.getElementById('infoList').innerHTML = info.lines.map(x => '<li>' + x + '</li>').join('');
     document.getElementById('infoSrc').textContent = info.src || '';
+    const infoLink = document.getElementById('infoLink');
+    if (info.link) {
+      infoLink.href = info.link;
+      infoLink.textContent = info.linkText || '进入互动模型 →';
+      infoLink.hidden = false;
+    } else {
+      infoLink.hidden = true;
+    }
     const fig = document.getElementById('infoFigure');
     const img = document.getElementById('infoImg');
     if (info.img) {
@@ -1313,7 +1329,8 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
         '由美国、俄罗斯、欧洲、日本、加拿大等合作运营，长期保持 3–7 名航天员驻留。',
         '太阳能翼总面积约 2500 平方米，是地球轨道上最大的人造结构之一。'
       ],
-      src: '图片来源：NASA · 资料：NASA / ESA / JAXA / CSA'
+      src: '图片来源：NASA · 资料：NASA / ESA / JAXA / CSA',
+      link: 'ISS_V41.html', linkText: '进入互动三维结构模型 →'
     },
     tiangong: {
       img: 'assets/station/tiangong.jpg', imgAlt: '中国天宫空间站在轨构型',
