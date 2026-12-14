@@ -6040,6 +6040,7 @@ function makeAstronaut(){
     color:0xffffff, roughness:.84, metalness:.05});
   var shell = metal(0xe9eef4, {metalness:.22, roughness:.50});
   var joint = metal(0x9aa8b8, {metalness:.60, roughness:.38});
+  var fold  = metal(0xd2dae4, {metalness:.06, roughness:.86});  // V4.3 浅色织物褶皱
   var dark  = metal(0x243247, {metalness:.35, roughness:.58});
   var red   = metal(0xc8483a, {metalness:.20, roughness:.70});
   var blue  = metal(0x2f6fb5, {metalness:.25, roughness:.60});
@@ -6098,9 +6099,16 @@ function makeAstronaut(){
   S(.58,suit,body,0,1.62,0,1,.98,1);
   S(.20,dark,body,-.58,1.60,0,.5,1,1);             // 耳罩
   S(.20,dark,body, .58,1.60,0,.5,1,1);
-  S(.46,gold,body,0,1.62,.34,.94,.76,.42);         // 镀金面罩
-  R(.445,.048,dark,body,0,1.62,.47,true);          // 面罩密封框
-  B(.72,.10,.07,dark,body,0,1.93,.40);             // 遮阳板
+  /* V4.3 · 面罩改为贴合头盔曲面的球冠：正面覆盖面部，侧面是凸出的弧面。
+     旧版是竖在头前的平面圆环 + 压扁椭球（整个嵌在头盔里，只露出深色密封框）。 */
+  (function(){
+    var PH = Math.PI/2;
+    var rim = mesh(new T.SphereGeometry(.620,32,24, PH-.98,1.96, .50,1.34), dark, body);
+    rim.position.set(0,1.62,.06);                   // 深色密封框（沿面罩边缘露一圈）
+    var visor = mesh(new T.SphereGeometry(.600,32,24, PH-.90,1.80, .54,1.26), gold, body);
+    visor.position.set(0,1.62,.10);                 // 镀金面罩：略前移，明显凸出头盔
+  })();
+  B(.68,.07,.06,dark,body,0,2.09,.36);             // 面罩上沿遮阳板（后移，避免穿透金色曲面）
   B(.24,.13,.18,dark,body,0,2.16,.06);             // 顶部摄像头
   S(.045,lamp,body,0,2.16,.16);
   [-1,1].forEach(function(q){
@@ -6134,15 +6142,18 @@ function makeAstronaut(){
     pivot.userData.baseZ = pivot.rotation.z;
     S(r1*1.12,suit,pivot,0,0,0);
     C(r1,r1*.86,l1,suit,pivot,0,-l1/2,0);
-    R(r1*.90,.045,joint,pivot,0,-l1*.35,0);
-    R(r1*.88,.045,joint,pivot,0,-l1*.70,0);        // 织物褶皱环
+    R(r1*.90,.032,fold,pivot,0,-l1*.35,0);
+    R(r1*.88,.032,fold,pivot,0,-l1*.70,0);         // 织物褶皱环
     var el = new T.Group(); el.position.y = -l1; pivot.add(el);
-    el.rotation.x = isArm ? .55 : -.34;             // 肘/膝固定微屈
+    el.rotation.x = isArm ? .55 : -.14;             // V4.3 膝屈角收小，不再反折
     el.userData.baseX = el.rotation.x;
-    S(r1*.90,joint,el,0,0,0);
+    /* V4.3 · 膝关节改为与小腿同材质、同量级的白色织物球；
+       旧版是突出的灰色金属球（r1*.90 > 小腿半径），像裸露轴承。 */
+    if(isArm) S(r1*.90,joint,el,0,0,0);
+    else      S(r2*1.08,suit,el,0,0,0);
     C(r2,r2*.84,l2,suit,el,0,-l2/2,0);
-    R(r2*.88,.040,joint,el,0,-l2*.42,0);
-    R(r2*.86,.040,joint,el,0,-l2*.78,0);
+    R(r2*.88,.030,fold,el,0,-l2*.42,0);
+    R(r2*.86,.030,fold,el,0,-l2*.78,0);
     var end = new T.Group(); end.position.y = -l2; el.add(end);
     if(isArm){
       S(.23,dark,end,0,-.10,0,1,.90,.85);          // 手套
@@ -6152,7 +6163,7 @@ function makeAstronaut(){
     } else {
       B(.44,.30,.68,dark,end,0,-.14,.14);          // 靴
       B(.46,.09,.72,joint,end,0,-.30,.14);         // 鞋底
-      R(.26,.040,joint,el,0,-l2+.06,0);            // 踝环
+      R(.255,.020,fold,el,0,-l2+.03,0);            // 踝环（织物，收敛不突出）
     }
     pivot.userData.elbow = el;
     return pivot;
