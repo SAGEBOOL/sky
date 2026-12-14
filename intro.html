@@ -79,6 +79,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-conte
   background:transparent;color:#b9c9e6;font-size:12px;letter-spacing:.06em;cursor:pointer;transition:.18s;text-decoration:none}
 .modeMenu button:hover,.modeMenu a:hover{background:rgba(255,255,255,.07);color:#e6eeff}
 .modeMenu button.on{background:rgba(255,207,130,.16);color:#ffdca6}
+.modeMenu a.on{background:rgba(255,207,130,.16);color:#ffdca6}
 .modeMenu button small,.modeMenu a small{display:block;margin-top:3px;font-size:9px;color:#7186a8;letter-spacing:.08em}
 .actions{display:flex;gap:9px;pointer-events:auto;flex-shrink:0}
 .gbtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:11px;
@@ -466,10 +467,10 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
     </div>
     <p id="modeSubtitle">八大行星 · 一颗恒星 · 一次完整的漫游</p>
     <nav class="modeMenu" id="modeMenu" aria-label="子项目菜单">
-      <a href="solar-system.html">太阳系运行<small>八大行星 · 3D 教学模型</small></a>
-      <button type="button" data-mode="probe">行星探测器<small>飞掠 · 环绕 · 着陆</small></button>
-      <button type="button" data-mode="rover">行星探测车<small>巡视器 · 月球车</small></button>
-      <button type="button" data-mode="station">在轨大型载人空间站<small>地球—月球系统 · 双站对照</small></button>
+      <a href="solar-system.html" class="on">太阳系运行<small>八大行星 · 3D 教学模型</small></a>
+      <a href="probe.html">行星探测器<small>飞掠 · 环绕 · 着陆</small></a>
+      <a href="rover.html">行星探测车<small>巡视器 · 月球车</small></a>
+      <a href="station.html">在轨大型载人空间站<small>地球—月球系统 · 双站对照</small></a>
     </nav>
   </div>
   <div class="actions">
