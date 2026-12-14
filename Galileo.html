@@ -1,0 +1,1477 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>伽利略号 · NASA 3D 互动模型</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='24' fill='%23b9a3e8'/><ellipse cx='32' cy='32' rx='10' ry='24' fill='none' stroke='%23ffd79a' stroke-width='3'/><circle cx='32' cy='32' r='4' fill='%23ffe1a8'/></svg>">
+<meta name="description" content="NASA 官方 Galileo 探测器 3D 模型互动页：结构部件、木星任务时间线与关键发现。">
+<meta name="keywords" content="伽利略号,Galileo,NASA,木星,3D模型,互动教学">
+<meta name="author" content="+AI STUDIO">
+<meta name="theme-color" content="#05080f">
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.js"}}
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#05080f}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;color:#dfe7f4;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(900px 620px at 68% 24%,rgba(46,38,82,.42),transparent 66%),radial-gradient(760px 560px at 22% 78%,rgba(28,48,78,.30),transparent 68%),linear-gradient(180deg,#05080f,#070b14)}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer}
+canvas{display:block}
+#stage{position:fixed;inset:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+#leaders{position:fixed;inset:0;pointer-events:none;z-index:7;width:100%;height:100%}
+#leaders line{stroke:rgba(170,190,235,.35);stroke-width:1}
+.lbl{position:absolute;display:flex;align-items:center;gap:6px;padding:4px 9px 4px 7px;border-radius:9px;
+  background:rgba(8,12,22,.82);border:1px solid rgba(160,180,230,.18);backdrop-filter:blur(8px);
+  font-size:11.5px;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;
+  color:#dbe4f2;transition:opacity .22s,border-color .22s,background .22s,color .22s}
+.lbl i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 8px currentColor}
+.lbl small{font-size:9px;color:#7388a8;letter-spacing:.08em}
+.lbl:hover{color:#fff;border-color:rgba(255,215,154,.48);background:rgba(20,26,40,.94)}
+.lbl.sel{color:#ffe3b4;border-color:rgba(255,215,154,.62);background:rgba(32,24,12,.9)}
+body.labels-off #labels,body.labels-off #leaders{opacity:0;pointer-events:none}
+
+#ui{position:fixed;inset:0;z-index:20;pointer-events:none}
+.topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:16px;padding:14px 18px;pointer-events:none}
+.brand{position:relative;pointer-events:auto;min-width:250px}
+.brand h1{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:600;letter-spacing:.05em;flex-wrap:wrap}
+.brand h1 b{color:#eef3fc}
+.brand h1 span{color:#ffd79a;font-size:10.5px;letter-spacing:.17em;font-weight:400}
+.brand p{font-size:9.5px;letter-spacing:.16em;color:#66799a;margin-top:4px}
+.galileo-tag{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 8px;border-radius:7px;
+  font-size:10px;letter-spacing:.08em;color:#c8b8ff;background:rgba(132,108,220,.16);
+  border:1px solid rgba(168,146,255,.36);transition:.16s}
+.galileo-tag:hover{color:#efe8ff;background:rgba(132,108,220,.28);border-color:rgba(168,146,255,.65)}
+.galileo-tag::after{content:'▾';font-size:9px;opacity:.75}
+.galileo-pop{position:absolute;left:0;top:60px;width:310px;padding:13px 14px 12px;border-radius:13px;
+  background:rgba(13,17,29,.96);border:1px solid rgba(168,146,255,.32);box-shadow:0 20px 60px rgba(0,0,0,.6);
+  backdrop-filter:blur(16px);pointer-events:auto;z-index:60;display:none}
+.galileo-pop.show{display:block}
+.galileo-pop h3{font-size:15px;color:#efe9ff;font-weight:600;letter-spacing:.06em}
+.galileo-pop h3 small{display:block;font-size:9px;color:#8d80b8;letter-spacing:.16em;margin-top:3px;font-weight:400}
+.galileo-pop dl{display:grid;grid-template-columns:62px 1fr;gap:5px 8px;margin:11px 0;font-size:10.5px;line-height:1.5}
+.galileo-pop dt{color:#7789a8}
+.galileo-pop dd{color:#d7c6ff}
+.galileo-pop p{font-size:10.5px;line-height:1.7;color:#9fb0cc;margin-bottom:9px}
+.galileo-pop .pop-links{display:flex;gap:6px;flex-wrap:wrap}
+.galileo-pop a{font-size:10px;text-decoration:none;color:#b9a3e8;border:1px solid rgba(168,146,255,.28);
+  border-radius:7px;padding:4px 7px;background:rgba(132,108,220,.10)}
+.galileo-pop a:hover{background:rgba(132,108,220,.22);color:#fff}
+
+.modes{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:3px;padding:4px;
+  background:rgba(10,16,28,.81);border:1px solid rgba(150,180,230,.15);border-radius:12px;backdrop-filter:blur(14px);pointer-events:auto}
+.modes button{height:30px;padding:0 14px;border-radius:9px;font-size:12px;color:#9fb0cd;transition:.16s}
+.modes button:hover{color:#e7eefb;background:rgba(255,255,255,.06)}
+.modes button.on{background:rgba(255,215,154,.16);color:#ffd79a}
+.mode-tip{position:absolute;left:50%;top:58px;transform:translateX(-50%);font-size:11.5px;color:#7e91b0;
+  letter-spacing:.03em;pointer-events:none;text-align:center;max-width:min(720px,calc(100vw - 420px))}
+.top-actions{margin-left:auto;display:flex;gap:6px;pointer-events:auto}
+.btn{height:30px;padding:0 11px;border-radius:8px;font-size:11.5px;color:#c6d3e7;background:rgba(255,255,255,.05);
+  border:1px solid rgba(150,180,230,.13);transition:.16s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.11);color:#fff}
+.btn.on{color:#ffd79a;border-color:rgba(255,215,154,.4);background:rgba(255,215,154,.13)}
+.btn.icon{width:30px;padding:0;display:flex;align-items:center;justify-content:center;font-size:14px}
+
+.panel,.parts{position:absolute;top:96px;background:rgba(10,15,26,.85);border:1px solid rgba(150,180,230,.14);
+  border-radius:16px;backdrop-filter:blur(18px);box-shadow:0 18px 50px rgba(0,0,0,.5);pointer-events:auto;overflow:hidden}
+.panel{right:18px;width:310px;display:flex;flex-direction:column;max-height:calc(100vh - 210px)}
+.parts{left:18px;width:230px;display:flex;flex-direction:column;max-height:calc(100vh - 210px)}
+.panel-head,.parts-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 14px;
+  border-bottom:1px solid rgba(150,180,230,.10);flex:none}
+.panel-head h2,.parts-head h2{font-size:12.5px;font-weight:600;color:#e4ecfa;letter-spacing:.04em}
+.panel-head h2 small,.parts-head h2 small{display:block;font-size:9px;color:#66799a;letter-spacing:.14em;margin-top:2px;font-weight:400}
+.panel-body,.parts-list{padding:12px 14px 14px;overflow-y:auto;overscroll-behavior:contain}
+.panel-body::-webkit-scrollbar,.parts-list::-webkit-scrollbar{width:5px}
+.panel-body::-webkit-scrollbar-thumb,.parts-list::-webkit-scrollbar-thumb{background:rgba(150,180,230,.22);border-radius:3px}
+.parts-item{width:100%;display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;font-size:11.5px;
+  color:#aebdd5;text-align:left;transition:.16s;margin-bottom:4px;border:1px solid transparent}
+.parts-item:hover{background:rgba(255,255,255,.06);color:#e8effb}
+.parts-item.on{background:rgba(255,215,154,.12);border-color:rgba(255,215,154,.32);color:#ffe0ae}
+.parts-item .num{width:20px;height:20px;border-radius:6px;background:rgba(150,180,230,.10);display:flex;align-items:center;
+  justify-content:center;font-size:9px;color:#8398b8;flex:none}
+.parts-item.on .num{background:rgba(255,215,154,.18);color:#ffd79a}
+.parts-item .txt{flex:1;min-width:0}
+.parts-item .txt b{display:block;font-weight:500;font-size:11.5px}
+.parts-item .txt small{display:block;font-size:9px;color:#6d81a3;margin-top:2px;letter-spacing:.04em}
+
+.badge{display:inline-flex;font-size:9.5px;padding:2px 7px;border-radius:5px;background:rgba(255,215,154,.13);
+  color:#ffcf82;letter-spacing:.06em}
+.badge.warn{background:rgba(168,146,255,.16);color:#cfbcff}
+.info-lead{font-size:11.8px;line-height:1.78;color:#a9bad4}
+.info-lead strong{color:#eef3fc;font-weight:600}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:11px 0}
+.stat{background:rgba(255,255,255,.04);border:1px solid rgba(150,180,230,.09);border-radius:8px;padding:7px 9px}
+.stat span{display:block;font-size:9px;color:#7186a6;letter-spacing:.05em}
+.stat b{display:block;font-size:12px;color:#ffd79a;font-weight:500;margin-top:2px}
+.sec-title{font-size:10px;color:#6f83a4;letter-spacing:.14em;margin:14px 0 7px}
+.sec-title:first-child{margin-top:0}
+.fact-list{display:grid;gap:6px}
+.fact{display:flex;gap:8px;font-size:11px;line-height:1.65;color:#a9bad4}
+.fact b{color:#ffd79a;font-weight:500;flex:none;min-width:62px}
+.src{font-size:9.5px;color:#647797;line-height:1.7;margin-top:12px;padding-top:9px;border-top:1px solid rgba(150,180,230,.09)}
+.src a{color:#8fbaff;text-decoration:none;border-bottom:1px solid rgba(143,186,255,.25)}
+.src a:hover{color:#bcd5ff}
+
+.dock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(860px,calc(100vw - 36px));
+  background:rgba(10,15,26,.86);border:1px solid rgba(150,180,230,.14);border-radius:16px;backdrop-filter:blur(18px);
+  padding:10px 12px 12px;box-shadow:0 18px 50px rgba(0,0,0,.5);pointer-events:auto}
+.dock-top{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.dock-top h3{font-size:11.5px;color:#dbe5f5;font-weight:500;letter-spacing:.05em}
+.dock-top .spacer{flex:1}
+.dock-top small{font-size:9.5px;color:#687b9b}
+.timeline{display:flex;align-items:center;gap:5px;overflow-x:auto;padding-bottom:2px}
+.timeline::-webkit-scrollbar{height:4px}
+.timeline::-webkit-scrollbar-thumb{background:rgba(150,180,230,.22);border-radius:2px}
+.mile{flex:1;min-width:82px;height:44px;border-radius:9px;background:rgba(255,255,255,.035);border:1px solid rgba(150,180,230,.10);
+  color:#93a6c3;transition:.18s;padding:5px 8px;text-align:left}
+.mile:hover{background:rgba(255,255,255,.08);color:#dfe8f7}
+.mile.on{background:rgba(255,215,154,.13);border-color:rgba(255,215,154,.4);color:#ffe0ae}
+.mile b{display:block;font-size:11px;font-weight:600}
+.mile span{display:block;font-size:9px;color:#7186a6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mile.on span{color:#cfae78}
+.subctrl{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.subctrl[hidden]{display:none}
+[hidden]{display:none!important}
+.sublabel{font-size:10px;color:#7186a6;white-space:nowrap}
+.subctrl input[type=range]{flex:1;min-width:110px;accent-color:#ffd79a}
+.planet-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.planet-tabs button{height:28px;padding:0 9px;border-radius:7px;font-size:10.5px;color:#93a6c3;background:rgba(255,255,255,.04);border:1px solid rgba(150,180,230,.12)}
+.planet-tabs button:hover{color:#e7eefb;background:rgba(255,255,255,.09)}
+.planet-tabs button.on{color:#ffd79a;border-color:rgba(255,215,154,.4);background:rgba(255,215,154,.14)}
+.hint{position:absolute;left:18px;bottom:18px;font-size:10px;color:#5f7290;line-height:1.7;pointer-events:none}
+.hint b{color:#8ea3c4;font-weight:500}
+.credit{position:absolute;right:18px;bottom:18px;font-size:9.5px;color:#5b6e8e;text-align:right;line-height:1.6;pointer-events:auto}
+.credit a{color:#7c96bd;text-decoration:none}
+.credit a:hover{color:#a8c4ea}
+
+#loader{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  background:rgba(5,8,15,.97);transition:opacity .5s,visibility .5s}
+#loader.done{opacity:0;visibility:hidden}
+.spinner{width:36px;height:36px;border:2px solid rgba(150,180,230,.18);border-top-color:#b9a3e8;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader p{font-size:11px;color:#7d90b0;letter-spacing:.16em}
+.load-track{width:190px;height:2px;background:rgba(150,180,230,.14);border-radius:2px;overflow:hidden}
+.load-bar{height:100%;width:24%;background:#b9a3e8;border-radius:2px;animation:load 1.25s ease-in-out infinite}
+@keyframes load{0%{transform:translateX(-110%)}100%{transform:translateX(430%)}}
+#toast{position:fixed;left:50%;bottom:112px;transform:translate(-50%,10px);z-index:120;background:rgba(14,20,34,.95);
+  border:1px solid rgba(185,163,232,.3);color:#e2d7ff;padding:9px 15px;border-radius:10px;font-size:11.5px;
+  opacity:0;pointer-events:none;transition:.3s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#fatal{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;background:rgba(5,8,15,.96);padding:24px}
+#fatal.show{display:flex}
+#fatal div{max-width:520px;text-align:center;font-size:12.5px;line-height:1.9;color:#b8c6dd}
+#fatal b{display:block;font-size:15px;color:#ffd79a;margin-bottom:10px}
+
+@media(max-width:1080px){.parts{display:none}.modes{max-width:calc(100vw - 240px)}.mode-tip{max-width:calc(100vw - 360px)}}
+@media(max-width:760px){
+  .topbar{padding:10px 12px;flex-wrap:wrap}
+  .brand{min-width:0}.brand h1{font-size:15px}.brand p{display:none}
+  .top-actions{position:absolute;right:12px;top:10px}.top-actions .btn:not(.icon){display:none}
+  .modes{left:12px;right:12px;top:52px;transform:none;max-width:none;justify-content:center;overflow-x:auto}
+  .mode-tip{top:96px;max-width:calc(100vw - 28px);font-size:10.5px}
+  .galileo-pop{top:48px;width:min(310px,calc(100vw - 24px))}
+  .panel{top:auto;bottom:112px;left:12px;right:12px;width:auto;max-height:38vh;display:none}
+  .panel.show-mobile{display:flex}
+  .dock{left:12px;right:12px;width:auto;bottom:10px;padding:9px 10px 10px;transform:none}
+  .hint,.credit{display:none}
+  .mile{flex:0 0 76px;min-width:76px}
+  .lbl{font-size:10.5px;padding:3px 7px}
+}
+
+/* 语音朗读 */
+.voice-tools{display:inline-flex;align-items:center;gap:5px;margin-left:auto}
+.voice-toggle{padding:3px 9px;border:1px solid rgba(255,215,154,.35);border-radius:10px;background:rgba(255,215,154,.10);color:#ffd79a;font-size:10.5px;line-height:1.3;cursor:pointer;white-space:nowrap;transition:background .18s}
+.voice-toggle:hover{background:rgba(255,215,154,.22)}
+.voice-toggle.playing{background:rgba(255,215,154,.28);color:#fff2cf}
+.voice-rate{width:56px;height:14px;accent-color:#ffd79a;cursor:pointer}
+.voice-btn{margin-left:6px;padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(255,255,255,.06);color:#ffd98a;font-size:10px;line-height:1.3;cursor:pointer;vertical-align:middle}
+.voice-btn:hover{background:rgba(255,217,138,.18)}
+.voice-btn.playing{background:rgba(255,215,154,.28);color:#fff2cf}
+.voice-hl{background:rgba(255,215,154,.10);border-radius:5px;box-shadow:inset 2px 0 0 rgba(255,215,154,.7)}
+@media(max-width:760px){.voice-toggle{font-size:10px;padding:3px 6px}.voice-rate{width:42px}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="labels"></div>
+
+<div id="ui">
+  <header class="topbar">
+    <div class="brand">
+      <h1><b>伽利略号</b><span>GALILEO</span><button class="galileo-tag" id="galileoTag" aria-expanded="false">Galileo</button></h1>
+      <p>NASA 3D RESOURCES · JUPITER ORBITER</p>
+      <div class="galileo-pop" id="galileoPop" role="dialog" aria-label="Galileo 模型资料">
+        <h3>Galileo<small>NASA 3D RESOURCES</small></h3>
+        <dl>
+          <dt>模型</dt><dd>Galileo.glb</dd>
+          <dt>发布</dt><dd>2025-03-27</dd>
+          <dt>大小</dt><dd>242.71 KB</dd>
+          <dt>来源</dt><dd>NASA/JPL/Solar System Simulator</dd>
+        </dl>
+        <p>NASA 官方 3D 资源库提供的伽利略号探测器模型；本页直接载入该 GLB，并补充任务结构与时间线说明。</p>
+        <div class="pop-links">
+          <a href="https://science.nasa.gov/3d-resources/galileo/" target="_blank" rel="noopener">官方模型页面</a>
+          <a href="https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Galileo" target="_blank" rel="noopener">GitHub 仓库</a>
+        </div>
+      </div>
+    </div>
+    <nav class="modes" id="modes">
+      <button class="on" data-mode="structure">结构解剖</button>
+      <button data-mode="mission">任务航程</button>
+      <button data-mode="cruise">飞行巡航</button>
+      <button data-mode="tour">太阳系巡游</button>
+    </nav>
+    <div class="top-actions">
+      <button class="btn icon" id="btnRotate" title="自动旋转" aria-label="自动旋转">↻</button>
+      <button class="btn icon on" id="btnLabels" title="显示或隐藏标注" aria-label="显示或隐藏标注">◎</button>
+      <button class="btn icon on" id="btnBeacon" title="航标灯：教学示意，非真实装置" aria-label="航标灯开关">◉</button>
+      <button class="btn icon" id="btnReset" title="重置视角" aria-label="重置视角">⌂</button>
+    </div>
+  </header>
+  <div class="mode-tip" id="modeTip">拖拽旋转 · 滚轮缩放 · 点击发光标记查看部件</div>
+
+  <aside class="parts" id="partsPanel">
+    <div class="parts-head"><h2>部件索引<small>COMPONENT INDEX</small></h2><span id="partCount">7</span></div>
+    <div class="parts-list" id="partsList"></div>
+  </aside>
+
+  <aside class="panel" id="panel">
+    <div class="panel-head"><h2 id="panelTitle">任务概览<small>MISSION OVERVIEW</small></h2><span class="badge" id="panelTag">档案</span><span class="voice-tools"><button class="voice-toggle" id="voiceReadCard" title="朗读当前知识卡">♪ 朗读本卡</button><input class="voice-rate" id="voiceRate" type="range" min="0.7" max="1.3" step="0.1" value="1" title="朗读语速"></span></div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+
+  <div class="dock">
+    <div class="dock-top"><h3>任务时间轴</h3><small id="mileNote">点击节点查看关键事件</small></div>
+    <div class="timeline" id="timeline"></div>
+    <div class="subctrl" id="cruiseCtrl" hidden>
+      <button class="btn on" id="cruisePlay">❚❚ 暂停</button>
+      <span class="sublabel">巡航速度</span>
+      <input type="range" id="cruiseSpeed" min="10" max="120" value="45" aria-label="巡航速度">
+      <button class="btn" id="cruiseFollow">跟随探测器</button>
+      <button class="btn" id="cruiseSystem">全景</button>
+    </div>
+    <div class="subctrl" id="tourCtrl" hidden>
+      <div class="planet-tabs" id="tourTabs"></div>
+      <button class="btn on" id="tourPlay">❚❚ 暂停</button>
+      <span class="sublabel">速度</span>
+      <input type="range" id="tourSpeed" min="10" max="120" value="45" aria-label="巡游速度">
+      <button class="btn" id="tourSystem">全景</button>
+    </div>
+  </div>
+
+  <div class="hint"><b>左键拖拽</b> 旋转　<b>滚轮</b> 缩放　<b>右键拖拽</b> 平移<br>标注为教学辅助，尺寸非严格比例</div>
+  <div class="credit">模型：<a href="https://science.nasa.gov/3d-resources/galileo/" target="_blank" rel="noopener">NASA · Galileo</a><br>资料：NASA/JPL-Caltech</div>
+</div>
+
+<div id="loader"><div class="spinner"></div><p>正在载入 NASA 官方 Galileo 模型</p><div class="load-track"><div class="load-bar"></div></div></div>
+<div id="toast"></div>
+<div id="fatal"><div><b>模型载入失败</b><span>请通过本地 HTTP 服务器打开本页，并确认 assets/models/galileo/Galileo.glb 与 vendor/draco 目录完整。</span></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { DRACOLoader } from './vendor/DRACOLoader.js';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const easeInOut = t => t < .5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+
+const SRC = {
+  model:'https://science.nasa.gov/3d-resources/galileo/',
+  mission:'https://science.nasa.gov/mission/galileo/',
+  github:'https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Galileo'
+};
+
+const PARTS = [
+  {id:'hga',num:'01',name:'高增益天线',en:'HIGH-GAIN ANTENNA',pos:[0.389,-3.629,2.798],offset:[-42,26],view:'dish',
+   lead:'直径 <strong>4.8 米</strong>的伞状高增益天线原计划在 1991 年展开，但因 18 根肋条中约 3 根卡住而未能完全张开。任务主要依靠低增益天线与地面深空网改造继续完成。',
+   facts:[['口径','4.8 m'],['故障','约 3 根肋条卡住'],['应对','1993–1996 年升级飞行/地面软件']],
+   stats:[['口径','4.8 m'],['状态','未完全展开']],src:[['任务资料',SRC.mission]]},
+  {id:'lga',num:'02',name:'低增益天线',en:'LOW-GAIN ANTENNA',pos:[1.821,-3.758,-3.537],offset:[24,-24],view:'bus',
+   lead:'在高增益天线无法正常展开后，低增益天线承担了关键的通信任务。数据率远低于高增益天线，但仍让伽利略号完成了木星轨道任务。',
+   facts:[['作用','上行指令与下行遥测'],['背景','高增益天线未完全展开'],['代价','通信速率大幅降低']],
+   stats:[['角色','主通信链路'],['速率','较低']],src:[['任务资料',SRC.mission]]},
+  {id:'bus',num:'03',name:'轨道器本体',en:'ORBITER BUS',pos:[1.149,-4.159,-1.14],offset:[28,10],view:'bus',
+   lead:'伽利略号轨道器围绕木星运行 <strong>34 圈</strong>，并对木卫二、木卫四、木卫三、木卫一与木卫五进行了 35 次近距离飞掠。',
+   facts:[['高度','5.3 m（不含伸杆）'],['质量','2223 kg'],['仪器','118 kg'],['推进剂','925 kg']],
+   stats:[['木星轨道','34 圈'],['卫星飞掠','35 次']],src:[['任务速览',SRC.mission]]},
+  {id:'mag',num:'04',name:'磁强计伸杆',en:'MAGNETOMETER BOOM',pos:[0.03,6.971,0.582],offset:[24,-24],view:'boom',
+   lead:'长约 <strong>11 米</strong>的磁强计伸杆把传感器远离本体，用于测量木星磁层的整体结构与动态。伽利略号是首个长期在巨行星磁层内工作的探测器。',
+   facts:[['长度','约 11 m'],['科学目标','木星磁层结构'],['成果','首次长期识别巨行星磁层整体结构']],
+   stats:[['伸杆','约 11 m'],['状态','已随任务结束']],src:[['任务速览',SRC.mission]]},
+  {id:'rtg',num:'05',name:'同位素电源',en:'RTG · POWER SYSTEM',pos:[5.279,-6.286,-0.945],offset:[22,22],view:'rtg',
+   lead:'两台放射性同位素热电发电机提供发射时约 <strong>570 W</strong> 电力，使伽利略号能够在远离太阳的木星系统中长期工作。',
+   facts:[['数量','2 台 RTG'],['发射功率','约 570 W'],['类型','放射性同位素热电发电机']],
+   stats:[['RTG','2 台'],['功率','570 W']],src:[['任务速览',SRC.mission]]},
+  {id:'scan',num:'06',name:'科学仪器平台',en:'SCIENCE INSTRUMENTS',pos:[2.733,-4.049,0.235],offset:[26,16],view:'bus',
+   lead:'相机、近红外测绘光谱仪、紫外光谱仪、磁强计、粒子与等离子体探测器和尘埃探测器等共同构成伽利略号科学载荷。',
+   facts:[['成像','固态成像相机'],['光谱','近红外 / 紫外'],['粒子','高能粒子、等离子体、尘埃']],
+   stats:[['仪器质量','118 kg'],['主要目标','木星系统']],src:[['任务速览',SRC.mission]]},
+  {id:'probe',num:'07',name:'大气探测器',en:'ATMOSPHERIC PROBE',pos:[-5.199,-6.24,-0.67],offset:[-26,22],view:'probe',
+   lead:'伽利略号携带的大气探测器于 1995 年进入木星大气，以约 <strong>47.6 km/s</strong> 的速度下降，首次直接测量了外行星大气。',
+   facts:[['释放','1995 年 7 月'],['进入速度','47.6 km/s'],['意义','首次直接探测外行星大气']],
+   stats:[['首次','外行星大气进入'],['速度','47.6 km/s']],src:[['任务资料',SRC.mission]]}
+];
+
+const MILESTONES = [
+  {year:'1989',name:'发射',date:'1989-10-18',title:'亚特兰蒂斯号送入太空',text:'伽利略号随航天飞机 Atlantis（STS-34）从肯尼迪航天中心发射，开始前往木星。',src:SRC.mission},
+  {year:'1990',name:'金星',date:'1990-02-10',title:'第一次引力助推',text:'飞掠金星，高度约 16,000 km；随后两次飞掠地球，为前往木星获得速度。',src:SRC.mission},
+  {year:'1991',name:'Gaspra',date:'1991-10-29',title:'首次小行星飞掠',text:'飞掠小行星 951 Gaspra，完成人类首次小行星近距离飞掠与成像。',src:SRC.mission},
+  {year:'1993',name:'Ida',date:'1993-08-28',title:'发现小行星卫星',text:'飞掠小行星 243 Ida，并发现其卫星 Dactyl——人类首次确认的小行星卫星。',src:SRC.mission},
+  {year:'1995',name:'入轨',date:'1995-12-07',title:'进入木星轨道',text:'轨道器进入木星轨道；大气探测器同一天进入木星大气，开始直接测量。',src:SRC.mission},
+  {year:'2003',name:'终章',date:'2003-09-21',title:'受控坠入木星',text:'为保护可能拥有地下海洋的木卫二，伽利略号被有意送入木星大气，任务结束。',src:SRC.mission}
+];
+
+/* 伽利略号真实任务的 VEEGA 路线：地球 → 金星 → 地球 → 小行星 → 木星 */
+const TOUR_STOPS = [
+  {id:'earth',name:'地球发射',date:'1989-10-18',color:0x4a90d9,orbit:3.2,angle:.35,lift:.25,size:.42,t:0,
+   orbitSpeed:.050,spin:.34,skin:'earth',side:1,
+   text:'伽利略号随亚特兰蒂斯号发射，先进入日心轨道，随后借金星与地球引力助推获得前往木星的速度。'},
+  {id:'venus',name:'金星飞掠',date:'1990-02-10',color:0xe3c09a,orbit:2.5,angle:1.45,lift:.7,size:.38,t:.16,
+   orbitSpeed:.075,spin:.08,skin:'venus',side:-1,
+   text:'第一次引力助推，飞掠高度约 16,000 公里；借金星引力改变轨道，返回地球方向。'},
+  {id:'earth2',name:'地球助推',date:'1990-12-08',color:0x6aa6e8,orbit:3.2,angle:2.7,lift:1.05,size:.42,t:.32,
+   orbitSpeed:.050,spin:.34,skin:'earth',side:1,
+   text:'第二次飞掠地球获得关键加速；1992 年再次飞掠地球，完成 VEEGA 引力助推链。'},
+  {id:'gaspra',name:'Gaspra',date:'1991-10-29',color:0xb9a58c,orbit:5.0,angle:3.8,lift:1.5,size:.16,t:.48,
+   orbitSpeed:.030,spin:.22,skin:'rock',side:-1,
+   text:'飞掠小行星 951 Gaspra，完成人类首次小行星近距离飞掠与成像。'},
+  {id:'ida',name:'Ida',date:'1993-08-28',color:0xa89a80,orbit:6.5,angle:4.9,lift:1.9,size:.18,t:.62,
+   orbitSpeed:.025,spin:.24,skin:'rock',side:1,
+   text:'飞掠小行星 243 Ida，并发现其卫星 Dactyl——人类首次确认的小行星卫星。'},
+  {id:'jupiter',name:'木星入轨',date:'1995-12-07',color:0xd8b08c,orbit:9.0,angle:6.0,lift:2.4,size:1.05,t:.82,
+   orbitSpeed:.018,spin:.62,skin:'band',side:-1,
+   text:'轨道器进入木星轨道，大气探测器同日进入木星大气；此后 8 年绕木星 34 圈。'},
+  {id:'final',name:'任务终章',date:'2003-09-21',color:0xffd79a,orbit:11.5,angle:7.0,lift:2.8,size:.22,t:1,
+   orbitSpeed:.012,spin:.12,skin:'glow',side:1,
+   text:'为保护可能拥有地下海洋的木卫二，伽利略号被有意送入木星大气，任务结束。'}
+];
+
+const VIEWS = {
+  mobile:{pos:[10,6,26],target:[0,0,0]},
+  overview:{pos:[8,4,20],target:[0,0,0]},
+  dish:{pos:[-4,1,10],target:[0,-3.6,2.8]},
+  bus:{pos:[6,-1,-7],target:[1,-4,-1]},
+  rtg:{pos:[9,-4,4],target:[4.5,-5.8,-.8]},
+  boom:{pos:[4,7,13],target:[0,5,0]},
+  probe:{pos:[-9,-3,7],target:[-5,-6,-.7]},
+  cruise:{pos:[0,11,26],target:[0,0,0]},
+  tour:{pos:[0,27,36],target:[0,0,0]}
+};
+const overviewView = () => innerWidth <= 760 ? VIEWS.mobile : VIEWS.overview;
+
+const state = {mode:'structure',selected:null,milestone:null,labels:true,rotating:false,ready:false,
+  beaconOn:true,cruisePlaying:true,cruiseSpeed:.45,cruiseFollow:false,cruiseU:0,cruiseHoldUntil:0,
+  tourStop:'earth',tourProgress:0,tourPlaying:true,tourSpeed:.45,tourFocus:'system',tourLocal:null,localU:0};
+let renderer,scene,camera,controls,clock;
+let model,center=new THREE.Vector3(),modelScale=1;
+let hotspotGroup=new THREE.Group(),cruiseGroup=new THREE.Group(),tourGroup=new THREE.Group(),solarBg=new THREE.Group();
+let beacon=null,beaconLight=null,cruiseCraft=null,cruiseCurve=null,cruiseJupiter=null,cruiseMoons=[];
+let tourCraft=null,tourCurve=null,tourPathLine=null,tourPlanetLabels=[],tourStopMarkers=[];
+let flyToken=0,toastTimer=null,pressStart=null;
+
+async function init(){
+  try{ renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true,alpha:true,powerPreference:'high-performance'}); }
+  catch(e){ fatal(); return; }
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.45;
+
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,500);
+  camera.position.set(...overviewView().pos);
+  controls=new OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=5;controls.maxDistance=70;
+  controls.autoRotateSpeed=.55;controls.target.set(...overviewView().target);controls.update();
+  clock=new THREE.Clock();
+  scene.add(new THREE.HemisphereLight(0xc8d8ff,0x22283a,2.4));
+  const key=new THREE.DirectionalLight(0xffffff,3.8);key.position.set(8,12,14);scene.add(key);
+  const fill=new THREE.DirectionalLight(0xb7a3ff,1.2);fill.position.set(-9,3,-8);scene.add(fill);
+  makeStars();scene.add(hotspotGroup);
+  buildUI();bindUI();
+
+  try{
+    const draco=new DRACOLoader();draco.setDecoderPath('./vendor/draco/');
+    const loader=new GLTFLoader();loader.setDRACOLoader(draco);
+    const gltf=await loader.loadAsync('./assets/models/galileo/Galileo.glb');
+    model=gltf.scene;
+    const box=new THREE.Box3().setFromObject(model),size=new THREE.Vector3();box.getSize(size);box.getCenter(center);
+    modelScale=14/Math.max(size.x,size.y,size.z);
+    model.scale.setScalar(modelScale);
+    model.position.copy(center).multiplyScalar(-modelScale);
+    enhanceMaterials();
+    scene.add(model);
+    buildHotspots();buildBeacon();buildCruiseScene();buildTourScene();
+    state.ready=true;renderParts();renderPanel();
+    $('#loader').classList.add('done');animate();
+    window.__galileo={state,scene,camera,renderer,controls,model,PARTS,MILESTONES,SRC,TOUR_STOPS,setMode,focusPart,flyTo,cruiseGroup,cruiseCraft,cruiseCurve,beacon,tourGroup,tourCraft,tourCurve,stopPos,flybyRadius,setTourStop,setTourSystem,getTour:()=>({curve:tourCurve,craft:tourCraft,path:tourPathLine})};
+  }catch(e){console.error(e);fatal();}
+}
+/* ---------------------------------------------------------------
+   表面材质增强
+   依据：NASA Galileo 3D 官方 GLB 含 4 个纯色材质、0 张贴图：
+     rtga_top:gold_fo  金棕隔热毯   bus:black  淡紫总线
+     nozzles:silver    银色喷口     ribs:gold_mesh 半透明琥珀遮阳罩
+   官方 3D 页未提供贴图；NASA《Onboard Systems》说明金色隔热毯来自
+   「银色铝镀层夹在琥珀色 Kapton 薄膜之间」的多层隔热材料（MLI）。
+   本页取消官方示意色相，将 baseColor 归一为白，只保留纹理/粗糙度/凹凸/金属度/环境反射。
+   --------------------------------------------------------------- */
+function seededRand(seed){let s=seed>>>0;return ()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+/* 参考旅行者2号官方贴图的烘焙思路，为无贴图的 Galileo 生成灰度细节图集。
+   贴图不再携带官方示意色相，表面观感完全由材质细节决定。 */
+function makeDetailMap(kind){
+  const rnd=seededRand({foil:1101,panel:2202,nozzle:3303,shade:4404}[kind]);
+  const c=document.createElement('canvas');c.width=c.height=1024;
+  const g=c.getContext('2d');
+  g.fillStyle='#ededed';g.fillRect(0,0,1024,1024);
+  if(kind==='foil'){
+    /* 多层隔热毯：斜向褶皱 + 拼接缝 + 织物噪点 */
+    for(let i=0;i<320;i++){
+      const x=rnd()*1200-100,y=rnd()*1200-100,len=60+rnd()*280;
+      const bright=rnd()>.48;
+      g.strokeStyle=bright?`rgba(255,255,255,${.10+rnd()*.24})`:`rgba(70,70,70,${.06+rnd()*.18})`;
+      g.lineWidth=1+rnd()*7;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+len*.66,y+len);g.stroke();
+    }
+    g.strokeStyle='rgba(96,96,96,.28)';g.lineWidth=4;
+    for(let i=0;i<=1024;i+=256){
+      g.beginPath();g.moveTo(i,0);g.lineTo(i,1024);g.stroke();
+      g.beginPath();g.moveTo(0,i);g.lineTo(1024,i);g.stroke();
+    }
+    for(let i=0;i<18000;i++){
+      const v=rnd()>.5?255:90;
+      g.fillStyle=`rgba(${v},${v},${v},${.02+rnd()*.06})`;
+      g.fillRect(rnd()*1024,rnd()*1024,1+rnd()*3,1+rnd()*3);
+    }
+  }else if(kind==='panel'){
+    /* 总线：面板分块 + 铆钉 + 散热栅格 + 标签块 */
+    g.fillStyle='#e6e6e6';g.fillRect(0,0,1024,1024);
+    g.strokeStyle='rgba(70,70,70,.32)';g.lineWidth=5;
+    for(let i=0;i<=1024;i+=128){
+      g.beginPath();g.moveTo(i,0);g.lineTo(i,1024);g.stroke();
+      g.beginPath();g.moveTo(0,i);g.lineTo(1024,i);g.stroke();
+    }
+    for(let y=32;y<1024;y+=128)for(let x=32;x<1024;x+=128){
+      g.fillStyle='rgba(90,90,90,.42)';g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill();
+      g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.arc(x-1,y-1,1.5,0,Math.PI*2);g.fill();
+    }
+    for(let k=0;k<8;k++){
+      const x=rnd()*900,y=rnd()*900,w=50+rnd()*120,h=18+rnd()*40;
+      const v=rnd()>.5?45:210;
+      g.fillStyle=`rgba(${v},${v},${v},.28)`;
+      g.fillRect(x,y,w,h);
+      g.strokeStyle='rgba(60,60,60,.24)';g.lineWidth=2;g.strokeRect(x,y,w,h);
+    }
+    for(let k=0;k<6;k++){
+      const x=rnd()*880,y=rnd()*960;
+      g.strokeStyle='rgba(80,80,80,.26)';g.lineWidth=3;
+      for(let j=0;j<8;j++){g.beginPath();g.moveTo(x,y+j*7);g.lineTo(x+110,y+j*7);g.stroke();}
+    }
+  }else if(kind==='nozzle'){
+    /* 喷口：同心拉丝 + 氧化/热变色斑 */
+    const gr=g.createRadialGradient(512,512,30,512,512,520);
+    gr.addColorStop(0,'#f4f4f4');gr.addColorStop(.6,'#dcdcdc');gr.addColorStop(1,'#c9c9c9');
+    g.fillStyle=gr;g.fillRect(0,0,1024,1024);
+    for(let i=0;i<420;i++){
+      g.strokeStyle=`rgba(${rnd()>.5?255:80},${rnd()>.5?255:80},${rnd()>.5?255:80},${.03+rnd()*.10})`;
+      g.lineWidth=.6+rnd()*2;
+      g.beginPath();g.arc(512,512,20+rnd()*500,rnd()*6.283,rnd()*6.283+.5+rnd()*2);g.stroke();
+    }
+    for(let i=0;i<28;i++){
+      const x=rnd()*1024,y=rnd()*1024,r=20+rnd()*90;
+      const patch=g.createRadialGradient(x,y,2,x,y,r);
+      const v=rnd()>.5?120:220;
+      patch.addColorStop(0,`rgba(${v},${v},${v},${.05+rnd()*.12})`);
+      patch.addColorStop(1,'rgba(200,200,200,0)');
+      g.fillStyle=patch;g.fillRect(x-r,y-r,r*2,r*2);
+    }
+  }else{
+    /* 遮阳罩：半透明琥珀薄膜的细褶 */
+    for(let i=0;i<180;i++){
+      const x=rnd()*1200-100,y=rnd()*1200-100,len=50+rnd()*240;
+      g.strokeStyle=rnd()>.5?`rgba(255,255,255,${.06+rnd()*.14})`:`rgba(100,100,100,${.04+rnd()*.10})`;
+      g.lineWidth=1+rnd()*4;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+len*.5,y+len);g.stroke();
+    }
+  }
+  const t=new THREE.CanvasTexture(c);
+  if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+function makeFoilMaps(seed,repeat){
+  const rnd=seededRand(seed);
+  const c=document.createElement('canvas');c.width=c.height=512;
+  const g=c.getContext('2d');
+  g.fillStyle='#8c8c8c';g.fillRect(0,0,512,512);
+  /* MLI 隔热毯的斜向褶皱 */
+  for(let i=0;i<130;i++){
+    const x=rnd()*620-80,y=rnd()*620-80,len=45+rnd()*190;
+    const bright=rnd()>.46;
+    g.strokeStyle=bright?`rgba(255,255,255,${.05+rnd()*.17})`:`rgba(18,18,18,${.05+rnd()*.15})`;
+    g.lineWidth=1+rnd()*5;
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+len*.62,y+len);g.stroke();
+  }
+  /* 隔热毯拼接缝线 */
+  g.strokeStyle='rgba(48,48,48,.20)';g.lineWidth=3;
+  for(let i=0;i<=512;i+=128){
+    g.beginPath();g.moveTo(i,0);g.lineTo(i,512);g.stroke();
+    g.beginPath();g.moveTo(0,i);g.lineTo(512,i);g.stroke();
+  }
+  /* 薄膜细噪点 */
+  for(let i=0;i<6000;i++){
+    const v=rnd()>.5?255:0;
+    g.fillStyle=`rgba(${v},${v},${v},${.02+rnd()*.055})`;
+    g.fillRect(rnd()*512,rnd()*512,1+rnd()*2,1+rnd()*2);
+  }
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);
+  return t;
+}
+
+/* ---------------------------------------------------------------
+   部件级材质：NASA 官方 GLB 的 58 个 mesh 节点名为 IndexedFxx，无语义分组，
+   因此按归一化空间包围盒中心把 mesh 聚类到 7 个部件热点，再为每个部件生成
+   独立的灰度质感贴图（延续"取消颜色、只要材质"的要求）。
+   --------------------------------------------------------------- */
+const PART_SEEDS={hga:5101,lga:5202,bus:5303,mag:5404,rtg:5505,scan:5606,probe:5707};
+function makePartTexture(partId){
+  const rnd=seededRand(PART_SEEDS[partId]||6100);
+  const c=document.createElement('canvas');c.width=c.height=1024;
+  const g=c.getContext('2d');
+  /* 资料依据：NASA/JPL "Galileo Unfurl Its 16 Foot Antenna"、NTRS 19940028813
+     (HGA 18 根石墨环氧伞骨)、NTRS 19850025200 (MAG 可卷绕桁架+可弹出包覆套)、
+     NASA PDS 5TOUR (探测器碳酚醛防热罩)、PIA23616 / s34-71-00r / S89-42091 实拍。
+     全部形态按灰度转译，延续"取消颜色只要材质"。 */
+  g.fillStyle='#e9e9e9';g.fillRect(0,0,1024,1024);
+  const gray=v=>`rgba(${v},${v},${v},`;
+  if(partId==='hga'){
+    /* 高增益天线：镀金钼丝编织网（经纬正交细网）+ 18 根石墨环氧放射伞骨 + 中心馈源 */
+    g.fillStyle='#dcdcdc';g.fillRect(0,0,1024,1024);
+    /* 编织网：两组正交细丝，交错处明暗交替模拟经纬起伏 */
+    const step=9;
+    for(let i=0;i<1024;i+=step){
+      g.strokeStyle=gray(72)+'.30)';g.lineWidth=2.4;g.beginPath();g.moveTo(i,0);g.lineTo(i,1024);g.stroke();
+      g.strokeStyle=gray(242)+'.22)';g.lineWidth=1;g.beginPath();g.moveTo(i+2,0);g.lineTo(i+2,1024);g.stroke();
+      g.strokeStyle=gray(66)+'.30)';g.lineWidth=2.4;g.beginPath();g.moveTo(0,i);g.lineTo(1024,i);g.stroke();
+      g.strokeStyle=gray(240)+'.22)';g.lineWidth=1;g.beginPath();g.moveTo(0,i+2);g.lineTo(1024,i+2);g.stroke();
+    }
+    /* 18 根伞骨：深灰加粗放射线 */
+    for(let i=0;i<18;i++){
+      const a=i/18*Math.PI*2;
+      g.strokeStyle=gray(48)+'.55)';g.lineWidth=6;g.beginPath();g.moveTo(512,512);g.lineTo(512+Math.cos(a)*540,512+Math.sin(a)*540);g.stroke();
+      g.strokeStyle=gray(210)+'.18)';g.lineWidth=2;g.beginPath();g.moveTo(512,512);g.lineTo(512+Math.cos(a)*540,512+Math.sin(a)*540);g.stroke();
+    }
+    /* 中心馈源盘 */
+    g.fillStyle=gray(70)+'.45)';g.beginPath();g.arc(512,512,58,0,Math.PI*2);g.fill();
+    g.strokeStyle=gray(230)+'.35)';g.lineWidth=3;g.beginPath();g.arc(512,512,58,0,Math.PI*2);g.stroke();
+  }else if(partId==='lga'){
+    /* 低增益天线：喇叭/波导口金属旋压纹 + 外层 MLI 包覆褶皱 */
+    g.fillStyle='#dedede';g.fillRect(0,0,1024,1024);
+    for(let i=0;i<70;i++){
+      g.strokeStyle=rnd()>.5?gray(235)+(.08+rnd()*.14)+')':gray(80)+(.06+rnd()*.12)+')';
+      g.lineWidth=1+rnd()*4;
+      g.beginPath();g.arc(512,512,20+i*15,rnd()*6.28,rnd()*6.28+1.4+rnd()*1.5);g.stroke();
+    }
+    /* 口沿加强环 */
+    for(const r of [120,360,500]){g.strokeStyle=gray(65)+'.30)';g.lineWidth=5;g.beginPath();g.arc(512,512,r,0,Math.PI*2);g.stroke();}
+    /* MLI 包覆片：斜向褶皱 */
+    for(let i=0;i<90;i++){
+      const x=rnd()*1200-100,y=rnd()*1200-100,len=40+rnd()*160;
+      g.strokeStyle=rnd()>.5?gray(255)+(.06+rnd()*.12)+')':gray(70)+(.04+rnd()*.10)+')';
+      g.lineWidth=1+rnd()*5;g.beginPath();g.moveTo(x,y);g.lineTo(x+len*.6,y+len);g.stroke();
+    }
+  }else if(partId==='bus'){
+    /* 轨道器本体：金色 Kapton MLI 褶皱织物（NASA 实拍最显著特征）+ 搭接片 + 接地带 + 面板接缝 */
+    for(let i=0;i<420;i++){
+      const x=rnd()*1200-100,y=rnd()*1200-100,len=50+rnd()*260;
+      g.strokeStyle=rnd()>.5?gray(255)+(.10+rnd()*.22)+')':gray(48)+(.06+rnd()*.16)+')';
+      g.lineWidth=1+rnd()*7;g.beginPath();g.moveTo(x,y);g.lineTo(x+len*.58,y+len);g.stroke();
+    }
+    /* MLI 搭接片：不规则矩形块 + 亮边 */
+    for(let k=0;k<26;k++){
+      const x=rnd()*960,y=rnd()*960,w=60+rnd()*180,h=40+rnd()*130;
+      g.fillStyle=gray(rnd()>.5?215:105)+(.10+rnd()*.14)+')';g.fillRect(x,y,w,h);
+      g.strokeStyle=gray(60)+'.30)';g.lineWidth=3;g.strokeRect(x,y,w,h);
+      g.strokeStyle=gray(250)+'.30)';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.stroke();
+    }
+    /* 面板接缝 + 铆钉 */
+    g.strokeStyle=gray(72)+'.28)';g.lineWidth=4;
+    for(let i=0;i<=1024;i+=205){g.beginPath();g.moveTo(i,0);g.lineTo(i,1024);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(1024,i);g.stroke();}
+    for(let y=50;y<1024;y+=205)for(let x=50;x<1024;x+=205){
+      g.fillStyle=gray(80)+'.42)';g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill();
+      g.fillStyle=gray(255)+'.5)';g.beginPath();g.arc(x-1,y-1,1.4,0,Math.PI*2);g.fill();
+    }
+    /* 接地箔带 */
+    for(let k=0;k<7;k++){
+      const x=rnd()*900;g.strokeStyle=gray(225)+'.35)';g.lineWidth=8;
+      g.beginPath();g.moveTo(x,0);g.lineTo(x+rnd()*60-30,1024);g.stroke();
+    }
+  }else if(partId==='mag'){
+    /* 磁强计伸杆：可弹出包覆套（PIA23616 实拍为黑色分段褶皱套）+ 内部 S-玻璃桁架暗示 */
+    g.fillStyle='#bdbdbd';g.fillRect(0,0,1024,1024);
+    /* 包覆套横向褶皱环，沿杆长度方向密集分布 */
+    for(let y=0;y<1024;y+=46){
+      g.strokeStyle=gray(52)+'.42)';g.lineWidth=9;g.beginPath();g.moveTo(0,y);g.lineTo(1024,y+rnd()*10-5);g.stroke();
+      g.strokeStyle=gray(235)+'.22)';g.lineWidth=3;g.beginPath();g.moveTo(0,y+11);g.lineTo(1024,y+11);g.stroke();
+    }
+    /* 绑扎带：每隔一段一道竖向束带 */
+    for(let x=90;x<1024;x+=170){
+      g.strokeStyle=gray(40)+'.50)';g.lineWidth=14;g.beginPath();g.moveTo(x,0);g.lineTo(x,1024);g.stroke();
+      g.strokeStyle=gray(220)+'.25)';g.lineWidth=3;g.beginPath();g.moveTo(x+7,0);g.lineTo(x+7,1024);g.stroke();
+    }
+    /* 包覆膜细微纵向织纹 */
+    for(let i=0;i<160;i++){
+      const x=rnd()*1024;g.strokeStyle=gray(rnd()>.5?245:80)+(.03+rnd()*.08)+')';g.lineWidth=1;
+      g.beginPath();g.moveTo(x,0);g.lineTo(x+rnd()*12-6,1024);g.stroke();
+    }
+  }else if(partId==='rtg'){
+    /* 同位素电源 GPHS-RTG：深灰石墨外壳 + 密集散热鳍片 + 端面法兰（整机最暗最哑） */
+    g.fillStyle='#9a9a9a';g.fillRect(0,0,1024,1024);
+    for(let x=0;x<1024;x+=15){
+      g.strokeStyle=gray(x%30?228:42)+(.20+rnd()*.12)+')';g.lineWidth=8;
+      g.beginPath();g.moveTo(x,0);g.lineTo(x,1024);g.stroke();
+      g.strokeStyle=gray(30)+'.22)';g.lineWidth=2;g.beginPath();g.moveTo(x+9,0);g.lineTo(x+9,1024);g.stroke();
+    }
+    /* 端面法兰环 */
+    g.strokeStyle=gray(38)+'.45)';g.lineWidth=18;g.strokeRect(9,9,1006,1006);
+    g.strokeStyle=gray(205)+'.22)';g.lineWidth=4;g.strokeRect(20,20,984,984);
+    /* 石墨粗糙斑驳 */
+    for(let i=0;i<16000;i++){const v=rnd()>.5?190:40;g.fillStyle=gray(v)+(.04+rnd()*.12)+')';g.fillRect(rnd()*1024,rnd()*1024,2+rnd()*3,2+rnd()*3);}
+  }else if(partId==='scan'){
+    /* 科学仪器平台：遮光相机筒（黑色氧化面）+ MLI 毯 + 钽屏蔽盒 + 散热孔 */
+    g.fillStyle='#d2d2d2';g.fillRect(0,0,1024,1024);
+    g.strokeStyle=gray(60)+'.36)';g.lineWidth=5;
+    for(let i=0;i<=1024;i+=100){g.beginPath();g.moveTo(i,0);g.lineTo(i,1024);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(1024,i);g.stroke();}
+    /* 相机遮光筒：深色同心环 + 内圈镜片反光 */
+    for(const [cx,cy,R] of [[250,250,150],[760,290,120],[520,760,170]]){
+      for(let r=R;r>18;r-=16){
+        g.strokeStyle=gray(r%32?40:220)+(.30+rnd()*.14)+')';g.lineWidth=7;
+        g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.stroke();
+      }
+      g.fillStyle=gray(30)+'.55)';g.beginPath();g.arc(cx,cy,20,0,Math.PI*2);g.fill();
+      g.strokeStyle=gray(235)+'.40)';g.lineWidth=3;g.beginPath();g.arc(cx,cy,20,0,Math.PI*2);g.stroke();
+    }
+    /* 隔热毯褶皱区 */
+    for(let i=0;i<120;i++){
+      const x=rnd()*1024,y=rnd()*1024,len=30+rnd()*120;
+      g.strokeStyle=rnd()>.5?gray(255)+(.06+rnd()*.12)+')':gray(70)+(.04+rnd()*.10)+')';
+      g.lineWidth=1+rnd()*4;g.beginPath();g.moveTo(x,y);g.lineTo(x+len*.6,y+len);g.stroke();
+    }
+    for(let y=20;y<1024;y+=26)for(let x=20;x<1024;x+=52){
+      g.fillStyle=gray(70)+'.22)';g.beginPath();g.arc(x,y,1.6,0,Math.PI*2);g.fill();
+    }
+  }else if(partId==='probe'){
+    /* 大气探测器：碳酚醛烧蚀防热罩（炭黑粗糙烧蚀纹）+ 后罩 MLI 拼接（NASA PDS 5TOUR） */
+    const gr=g.createRadialGradient(512,512,20,512,512,540);
+    gr.addColorStop(0,'#c8c8c8');gr.addColorStop(.5,'#9e9e9e');gr.addColorStop(1,'#6e6e6e');
+    g.fillStyle=gr;g.fillRect(0,0,1024,1024);
+    /* 驻点向外放射的烧蚀沟槽 */
+    for(let i=0;i<220;i++){
+      const a=rnd()*Math.PI*2,r0=40+rnd()*300,len=80+rnd()*420;
+      g.strokeStyle=rnd()>.5?gray(35)+(.08+rnd()*.16)+')':gray(200)+(.04+rnd()*.10)+')';
+      g.lineWidth=1+rnd()*5;
+      g.beginPath();g.moveTo(512+Math.cos(a)*r0,512+Math.sin(a)*r0);
+      g.lineTo(512+Math.cos(a)*(r0+len),512+Math.sin(a)*(r0+len));g.stroke();
+    }
+    /* 碳酚醛粗颗粒（整体偏暗） */
+    for(let i=0;i<22000;i++){const v=rnd()>.62?205:35;g.fillStyle=gray(v)+(.05+rnd()*.16)+')';g.fillRect(rnd()*1024,rnd()*1024,2+rnd()*5,2+rnd()*5);}
+    /* 防热罩与后罩拼接缝 */
+    g.strokeStyle=gray(25)+'.50)';g.lineWidth=14;g.beginPath();g.arc(512,512,470,0,Math.PI*2);g.stroke();
+    g.strokeStyle=gray(230)+'.25)';g.lineWidth=4;g.beginPath();g.arc(512,512,470,0,Math.PI*2);g.stroke();
+  }
+  const t=new THREE.CanvasTexture(c);
+  if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  return t;
+}
+
+/* 按归一化空间位置，把 mesh 归入最近的部件热点；
+   长伸杆类（细长且 y 高）优先归入 mag，避免被中心点归属误判。 */
+function classifyPart(wc,sz){
+  if(sz[1]>3.2 && sz[0]<1.1 && sz[2]<1.1 && wc[1]>1) return 'mag';
+  let best='bus',bd=Infinity;
+  for(const p of PARTS){
+    const d=Math.hypot(wc[0]-p.pos[0],wc[1]-p.pos[1],wc[2]-p.pos[2]);
+    if(d<bd){bd=d;best=p.id;}
+  }
+  return best;
+}
+
+function enhanceMaterials(){
+  /* 深空环境：太阳暖白主光 + 微弱行星反光，给金属薄膜提供可信反射 */
+  const e=document.createElement('canvas');e.width=1024;e.height=512;
+  const g=e.getContext('2d');
+  const sky=g.createLinearGradient(0,0,0,512);
+  sky.addColorStop(0,'#4a5f88');sky.addColorStop(.45,'#18233a');sky.addColorStop(.55,'#080d18');sky.addColorStop(1,'#11141d');
+  g.fillStyle=sky;g.fillRect(0,0,1024,512);
+  let gr=g.createRadialGradient(232,142,3,232,142,116);
+  gr.addColorStop(0,'rgba(255,251,238,1)');gr.addColorStop(.22,'rgba(255,238,197,.88)');gr.addColorStop(1,'rgba(255,210,140,0)');
+  g.fillStyle=gr;g.fillRect(0,0,1024,512);
+  gr=g.createRadialGradient(760,310,2,760,310,86);
+  gr.addColorStop(0,'rgba(150,190,255,.55)');gr.addColorStop(1,'rgba(120,160,240,0)');
+  g.fillStyle=gr;g.fillRect(0,0,1024,512);
+  const envTex=new THREE.CanvasTexture(e);envTex.mapping=THREE.EquirectangularReflectionMapping;
+  if(THREE.SRGBColorSpace)envTex.colorSpace=THREE.SRGBColorSpace;
+  const pmrem=new THREE.PMREMGenerator(renderer),rt=pmrem.fromEquirectangular(envTex);
+  scene.environment=rt.texture;
+
+  const foil=makeFoilMaps(20250327,2), fine=makeFoilMaps(19891018,4);
+  /* 7 个部件各有独立的灰度质感图；同部件内再按原材料类微调物理参数 */
+  const partTex={};
+  PARTS.forEach(p=>partTex[p.id]=makePartTexture(p.id));
+
+  /* 依据原材料名判断质感族：金箔 / 半透明遮阳罩 / 金属喷口 / 黑色面板 */
+  function physOf(name){
+    const n=(name||'').toLowerCase();
+    if(n.includes('ribs')) return {metalness:.20,roughness:.58,envMapIntensity:.78,alpha:.48};
+    if(n.includes('silver')||n.includes('nozzle')) return {metalness:.62,roughness:.34,envMapIntensity:.96,alpha:1};
+    if(n.includes('gold')||n.includes('fo')) return {metalness:.36,roughness:.46,envMapIntensity:.90,alpha:1};
+    return {metalness:.20,roughness:.64,envMapIntensity:.72,alpha:1}; /* black / bus */
+  }
+  /* 部件级目标物理参数（依据 NASA/JPL、NTRS、PDS 权威资料）：
+     m/r/e 为目标金属度/粗糙度/环境反射，mix 为向目标靠拢的权重（保留同部件内原材料族差异），
+     bump 为凹凸强度。让各部件贴合真实表面——RTG 石墨最哑、probe 碳酚醛极粗糙等。 */
+  const partTweak={
+    hga:  {m:.55,r:.44,e:.88,mix:.70,b:1.15},  /* 镀金钼丝编织网：半金属、网面微哑 */
+    lga:  {m:.48,r:.40,e:.90,mix:.55,b:0.85},  /* 喇叭口金属 + MLI 包覆 */
+    bus:  {m:.42,r:.52,e:.85,mix:.55,b:1.30},  /* 镀铝 Kapton MLI：半金属褶皱毯 */
+    mag:  {m:.12,r:.68,e:.55,mix:.80,b:1.20},  /* S-玻璃桁架 + 褶皱包覆套：低金属 */
+    rtg:  {m:.28,r:.82,e:.55,mix:.85,b:1.05},  /* GPHS-RTG 石墨壳：最暗最哑 */
+    scan: {m:.35,r:.55,e:.75,mix:.55,b:1.00},  /* 黑色遮光筒 + MLI + 钽屏蔽 */
+    probe:{m:.06,r:.90,e:.40,mix:.85,b:1.45}   /* 碳酚醛烧蚀罩：非金属、极粗糙 */
+  };
+
+  const cache=new Map();          /* (部件|材质名) → 独立材质实例 */
+  const stats={};                 /* 供验证：每个部件覆盖的 mesh 数 */
+  const map=new Map();            /* mesh.uuid → 部件 id */
+  model.updateMatrixWorld(true);
+  model.traverse(o=>{
+    if(!o.isMesh||!o.material)return;
+    const wasArray=Array.isArray(o.material);
+    const mats=wasArray?o.material:[o.material];
+    /* 计算世界包围盒中心与尺寸（复用几何本地包围盒 + matrixWorld 8 角点） */
+    const g=o.geometry;
+    if(!g.boundingBox)g.computeBoundingBox();
+    const bb=g.boundingBox,e=o.matrixWorld.elements;
+    let cx=0,cy=0,cz=0,mnx=1e9,mny=1e9,mnz=1e9,mxx=-1e9,mxy=-1e9,mxz=-1e9,n=0;
+    for(const x of [bb.min.x,bb.max.x])for(const y of [bb.min.y,bb.max.y])for(const z of [bb.min.z,bb.max.z]){
+      const wx=e[0]*x+e[4]*y+e[8]*z+e[12],wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14];
+      cx+=wx;cy+=wy;cz+=wz;n++;
+      mnx=Math.min(mnx,wx);mxx=Math.max(mxx,wx);mny=Math.min(mny,wy);mxy=Math.max(mxy,wy);mnz=Math.min(mnz,wz);mxz=Math.max(mxz,wz);
+    }
+    const wc=[cx/n,cy/n,cz/n],sz=[mxx-mnx,mxy-mny,mxz-mnz];
+    const pid=classifyPart(wc,sz);
+    map.set(o.uuid,pid);
+    stats[pid]=(stats[pid]||0)+1;
+
+    const enhanced=mats.map(src=>{
+      const key=pid+'|'+(src.name||src.uuid);
+      let m=cache.get(key);
+      if(m)return m;
+      m=src.clone();
+      const phys=physOf(src.name),tw=partTweak[pid]||partTweak.bus;
+      m.name='part:'+pid+'|'+(src.name||'mat');
+      m.color.setRGB(1,1,1);                 /* 取消官方示意色相，只要材质 */
+      const mix=tw.mix;
+      m.metalness=Math.min(.95,Math.max(.04,phys.metalness*(1-mix)+tw.m*mix));
+      m.roughness=Math.min(.94,Math.max(.14,phys.roughness*(1-mix)+tw.r*mix));
+      m.envMapIntensity=phys.envMapIntensity*(1-mix)+tw.e*mix;
+      m.transparent=phys.alpha<1;
+      m.opacity=phys.alpha;
+      m.map=partTex[pid];
+      m.roughnessMap=fine;
+      m.bumpMap=(phys.alpha<1)?foil:partTex[pid];
+      m.bumpScale=.012*tw.b;
+      m.needsUpdate=true;
+      cache.set(key,m);
+      return m;
+    });
+    o.material=wasArray?enhanced:enhanced[0];
+  });
+  window.__galileoMaterials={stats,matCount:cache.size,meshMap:map,partTex};
+}
+
+/* 航标灯：教学示意动画，NASA 资料中无此实体装置 */
+function buildBeacon(){
+  const g=new THREE.Group();
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.12,16,16),new THREE.MeshBasicMaterial({color:0xff6b5a,transparent:true,opacity:1}));
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(.28,16,16),new THREE.MeshBasicMaterial({color:0xff6b5a,transparent:true,opacity:.28,depthWrite:false,side:THREE.BackSide}));
+  beaconLight=new THREE.PointLight(0xff7a66,0,7,2);
+  g.add(core,halo,beaconLight);
+  g.position.set(.03,5.0,.58);
+  g.userData={core,halo};
+  beacon=g;scene.add(g);
+}
+function updateBeacon(t){
+  if(!beacon)return;
+  const v=state.beaconOn?(.32+.68*(.5+.5*Math.sin(t*2.7))):0;
+  beacon.userData.core.material.opacity=v;
+  beacon.userData.halo.material.opacity=v*.3;
+  if(beaconLight)beaconLight.intensity=v*2.4;
+  beacon.scale.setScalar(.82+v*.36);
+}
+
+function fatal(){ $('#fatal').classList.add('show');$('#loader').classList.add('done'); }
+
+/* ---------------- 太阳系巡游 ---------------- */
+function stopAngle(s){ return s.angle + (s.spun||0); }
+function stopPos(s){
+  const a=stopAngle(s);
+  return new THREE.Vector3(Math.cos(a)*s.orbit,s.lift,Math.sin(a)*s.orbit);
+}
+const TOUR_CRAFT_SCALE = .022;
+function flybyRadius(s){ return s.size*2.35 + .38; }
+function craftClone(scale){
+  const g=new THREE.Group();g.add(model.clone(true));g.scale.setScalar(scale);return g;
+}
+function makePlanetTexture(s){
+  const c=document.createElement('canvas');c.width=256;c.height=128;
+  const g=c.getContext('2d');
+  g.fillStyle='#'+s.color.toString(16).padStart(6,'0');g.fillRect(0,0,256,128);
+  if(s.skin==='band'||s.skin==='venus'){
+    for(let i=0;i<28;i++){
+      g.globalAlpha=.08+Math.random()*.20;
+      g.fillStyle=i%3===0?'#ffffff':(s.skin==='venus'?'#8a6b3f':'#3b2418');
+      g.fillRect(0,i*4.7+Math.random()*2,256,2+Math.random()*4);
+    }
+    if(s.skin==='band'){g.globalAlpha=.78;g.fillStyle='#b45b3e';g.beginPath();g.ellipse(168,74,22,9,0,0,Math.PI*2);g.fill();}
+  }else if(s.skin==='earth'){
+    for(let i=0;i<15;i++){
+      g.globalAlpha=.50+Math.random()*.35;g.fillStyle=i%2?'#4d8f5a':'#7ba963';
+      g.beginPath();g.ellipse(18+Math.random()*220,20+Math.random()*88,8+Math.random()*22,5+Math.random()*12,Math.random()*3,0,Math.PI*2);g.fill();
+    }
+    g.globalAlpha=.32;g.fillStyle='#ffffff';
+    for(let i=0;i<5;i++){g.beginPath();g.ellipse(Math.random()*256,Math.random()*128,26,7,0,0,Math.PI*2);g.fill();}
+  }else if(s.skin==='rock'){
+    for(let i=0;i<30;i++){
+      g.globalAlpha=.10+Math.random()*.22;g.fillStyle=i%2?'#4a4038':'#e0d8c8';
+      g.beginPath();g.arc(Math.random()*256,Math.random()*128,2+Math.random()*9,0,Math.PI*2);g.fill();
+    }
+  }else{
+    g.globalAlpha=.18;g.fillStyle='#ffffff';
+    for(let i=0;i<8;i++){g.beginPath();g.ellipse(Math.random()*256,Math.random()*128,20,10,0,0,Math.PI*2);g.fill();}
+  }
+  g.globalAlpha=1;
+  const tex=new THREE.CanvasTexture(c);
+  if(THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;
+  return tex;
+}
+/* 拼锥近似：行星飞掠段用三次贝塞尔拟合双曲线分支。
+   入射/出射渐近线连续，近心点切线沿夹角平分线，曲率平滑变化，不会形成折角。 */
+function cubicBezier(a,b,c,d,t){
+  const u=1-t,u2=u*u,t2=t*t;
+  return new THREE.Vector3(
+    u2*u*a.x+3*u2*t*b.x+3*u*t2*c.x+t2*t*d.x,
+    u2*u*a.y+3*u2*t*b.y+3*u*t2*c.y+t2*t*d.y,
+    u2*u*a.z+3*u2*t*b.z+3*u*t2*c.z+t2*t*d.z
+  );
+}
+function flybyArcPoints(p,din,dout,side,R,L,count){
+  /* 以行星为焦点的精确双曲线：r=e(r-d)，近心点在 side 方向 R 处，
+     两条渐近线分别与 din / dout 平行，曲率在近心点最大、远处趋近直线。 */
+  const bis=din.clone().add(dout);
+  if(bis.lengthSq()<1e-8)bis.copy(din);
+  bis.normalize();
+  const h=Math.max(.08,Math.min(1.42,Math.acos(Math.max(-1,Math.min(1,din.dot(bis))))));
+  const e=1/Math.sin(h),d=R*(1-Math.sin(h));
+  const Vmax=Math.min(R*3,Math.max(R*1.08,L*Math.sin(h)*1.7));
+  const pts=[];
+  for(let k=0;k<=count;k++){
+    const t=-1+2*k/count,v=R+(Vmax-R)*t*t;
+    const val=Math.max(0,e*e*(v-d)*(v-d)-v*v);
+    const uu=Math.sqrt(val)*(t<0?-1:1);
+    pts.push(p.clone().addScaledVector(bis,uu).addScaledVector(side,v));
+  }
+  return pts;
+}
+function tourPathPoints(){
+  const stops=TOUR_STOPS,pts=[],arcs=[];
+  stops.forEach((s,i)=>{
+    const p=stopPos(s);
+    const prev=i>0?stopPos(stops[i-1]):null;
+    const next=i<stops.length-1?stopPos(stops[i+1]):null;
+    const din=prev?p.clone().sub(prev).normalize():new THREE.Vector3(1,0,0);
+    const dout=next?next.clone().sub(p).normalize():din.clone();
+    const side=new THREE.Vector3(-(din.z+dout.z),0,din.x+dout.x);
+    if(side.lengthSq()<1e-8)side.set(-din.z,0,din.x);
+    side.normalize().multiplyScalar(s.side||1);
+    const R=flybyRadius(s);
+    const dPrev=prev?p.distanceTo(prev):Infinity,dNext=next?p.distanceTo(next):Infinity;
+    const L=Math.min(R*4.2,dPrev*.36,dNext*.36);
+    const vAxis=side.clone().multiplyScalar(din.dot(side)>=0?-1:1);
+    const arc=flybyArcPoints(p,din,dout,vAxis,R,L,12);
+    arcs.push({pts:arc,din,dout});
+  });
+  arcs.forEach((a,i)=>{
+    const arc=a.pts;
+    for(let k=0;k<arc.length;k++)pts.push(arc[k]);
+    if(i>=arcs.length-1)return;
+    const b=arcs[i+1],p0=arc[arc.length-1],p3=b.pts[0],dist=p0.distanceTo(p3);
+    const c1=p0.clone().addScaledVector(a.dout,dist*.4);
+    const c2=p3.clone().addScaledVector(b.din,-dist*.4);
+    for(let k=1;k<12;k++)pts.push(cubicBezier(p0,c1,c2,p3,k/12));
+  });
+  return pts;
+}
+function localPathPoints(s){
+  const R=flybyRadius(s),u=new THREE.Vector3(1,0,0),v=new THREE.Vector3(0,.32,1).normalize(),h=1.05;
+  const din=u.clone().multiplyScalar(Math.cos(h)).addScaledVector(v,-Math.sin(h));
+  const dout=u.clone().multiplyScalar(Math.cos(h)).addScaledVector(v,Math.sin(h));
+  return flybyArcPoints(new THREE.Vector3(),din,dout,v,R,R*2.8,48);
+}
+function addSolarOrbit(radius,opacity=.16){
+  const pts=[];
+  for(let i=0;i<=160;i++){
+    const a=i/160*Math.PI*2;
+    pts.push(new THREE.Vector3(Math.cos(a)*radius,0,Math.sin(a)*radius));
+  }
+  solarBg.add(new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color:0x8fa8d4,transparent:true,opacity,depthWrite:false})
+  ));
+}
+function buildTourScene(){
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(1.05,48,32),new THREE.MeshBasicMaterial({color:0xffd27a}));
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(1.35,48,32),
+    new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.13,side:THREE.BackSide,depthWrite:false}));
+  solarBg.add(sun,glow);
+  tourGroup.add(solarBg,new THREE.PointLight(0xffd8a0,42,50,2));
+  [2.5,3.2,5.0,6.5,9.0,11.5].forEach((r,i)=>addSolarOrbit(r,i===5?.30:.16));
+  [{r:1.8,size:.13,color:0x9aa3b5,angle:2.2},{r:4.0,size:.16,color:0xc96c5a,angle:5.6},
+   {r:7.8,size:.14,color:0x7b7f8c,angle:1.1}].forEach(c=>{
+    const m=new THREE.Mesh(new THREE.SphereGeometry(c.size,24,16),new THREE.MeshStandardMaterial({color:c.color,roughness:1}));
+    m.position.set(Math.cos(c.angle)*c.r,0,Math.sin(c.angle)*c.r);solarBg.add(m);
+  });
+  TOUR_STOPS.forEach((s,i)=>{
+    s.t=i/(TOUR_STOPS.length-1);s.spun=0;
+    const p=stopPos(s);
+    const holder=new THREE.Group();holder.position.copy(p);tourGroup.add(holder);
+    const planet=new THREE.Mesh(new THREE.SphereGeometry(s.size,40,28),
+      s.skin==='glow'?new THREE.MeshBasicMaterial({color:s.color})
+        :new THREE.MeshStandardMaterial({map:makePlanetTexture(s),roughness:.95,metalness:0}));
+    holder.add(planet);s.mesh=planet;s.holder=holder;
+    const mark=new THREE.Mesh(new THREE.SphereGeometry(.085,12,12),new THREE.MeshBasicMaterial({color:0xffd79a}));
+    mark.position.copy(p);tourGroup.add(mark);tourStopMarkers.push(mark);s.mark=mark;
+    const lab=document.createElement('button');
+    lab.className='lbl tour-lbl';lab.dataset.stop=s.id;
+    lab.innerHTML=`<i></i>${s.name}<small>${s.date.slice(0,4)}</small>`;
+    lab.style.opacity='0';$('#labels').appendChild(lab);tourPlanetLabels.push(lab);
+    const lg=new THREE.Group();lg.position.copy(p);
+    const lc=new THREE.CatmullRomCurve3(localPathPoints(s),false,'centripetal');
+    const ll=new THREE.Line(new THREE.BufferGeometry().setFromPoints(lc.getPoints(120)),
+      new THREE.LineBasicMaterial({color:0xffd79a,transparent:true,opacity:.8,depthWrite:false}));
+    lg.add(ll);
+    const lcft=craftClone(TOUR_CRAFT_SCALE);lg.add(lcft);
+    lg.visible=false;tourGroup.add(lg);
+    s.localGroup=lg;s.localCurve=lc;s.localCraft=lcft;
+  });
+  tourCurve=new THREE.CatmullRomCurve3(tourPathPoints(),false,'centripetal');
+  tourPathLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(tourCurve.getPoints(300)),
+    new THREE.LineBasicMaterial({color:0xffd79a,transparent:true,opacity:.55,depthWrite:false}));
+  tourGroup.add(tourPathLine);
+  tourCraft=craftClone(TOUR_CRAFT_SCALE);tourGroup.add(tourCraft);
+  const lab=document.createElement('div');
+  lab.className='lbl';lab.innerHTML='<i></i>太阳系巡游 · 拼锥近似：飞掠为双曲线弧';
+  lab.style.opacity='0';lab.style.left='50%';lab.style.top=innerWidth<=760?'142px':'96px';lab.style.transform='translateX(-50%)';
+  $('#labels').appendChild(lab);tourGroup.userData.label=lab;
+  tourGroup.visible=false;scene.add(tourGroup);
+}
+function setTourStop(id){
+  const s=TOUR_STOPS.find(x=>x.id===id);if(!s)return;
+  ++flyToken;
+  state.tourStop=id;state.tourProgress=s.t;state.tourFocus='stop';state.tourLocal=id;state.localU=0;
+  $$('#tourTabs button').forEach(b=>b.classList.toggle('on',b.dataset.stop===id));
+  solarBg.visible=false;
+  TOUR_STOPS.forEach(x=>{
+    if(x.localGroup)x.localGroup.visible=(x.id===id);
+    if(x.holder)x.holder.visible=(x.id===id);
+    if(x.mark)x.mark.visible=(x.id===id);
+  });
+  if(tourCraft)tourCraft.visible=false;
+  if(tourPathLine)tourPathLine.visible=false;
+  const p=stopPos(s);
+  controls.target.copy(p);
+  const dist=Math.max(4.4,s.size*5.2+2.6);
+  camera.position.copy(p).add(new THREE.Vector3(dist*.36,dist*.54,dist*.76));
+  camera.lookAt(p);controls.update();
+  if(state.mode==='tour')renderPanel();
+}
+function setTourSystem(){
+  ++flyToken;
+  state.tourFocus='system';state.tourStop='earth';state.tourProgress=0;state.tourLocal=null;
+  $$('#tourTabs button').forEach((b,i)=>b.classList.toggle('on',i===0));
+  solarBg.visible=true;
+  TOUR_STOPS.forEach(x=>{
+    if(x.localGroup)x.localGroup.visible=false;
+    if(x.holder)x.holder.visible=true;
+    if(x.mark)x.mark.visible=true;
+  });
+  if(tourCraft)tourCraft.visible=true;
+  if(tourPathLine){tourPathLine.visible=true;tourPathLine.material.opacity=.55;}
+  camera.position.set(...VIEWS.tour.pos);controls.target.set(...VIEWS.tour.target);camera.lookAt(controls.target);controls.update();
+  if(state.mode==='tour')renderPanel();
+}
+function updateTourSystem(dt){
+  TOUR_STOPS.forEach(s=>{
+    s.spun=(s.spun||0)+dt*(s.orbitSpeed||0);
+    const p=stopPos(s);
+    if(s.holder)s.holder.position.copy(p);
+    if(s.mesh)s.mesh.rotation.y+=dt*(s.spin||0);
+    if(s.mark)s.mark.position.copy(p);
+    if(s.localGroup)s.localGroup.position.copy(p);
+  });
+  if(!tourCurve||!tourPathLine)return;
+  tourCurve.points=tourPathPoints();
+  const pts=tourCurve.getPoints(300),arr=tourPathLine.geometry.attributes.position.array;
+  for(let i=0;i<pts.length;i++){arr[i*3]=pts[i].x;arr[i*3+1]=pts[i].y;arr[i*3+2]=pts[i].z;}
+  tourPathLine.geometry.attributes.position.needsUpdate=true;
+  tourPathLine.geometry.computeBoundingSphere();
+}
+function updateTourCraft(dt){
+  if(!tourCurve||!tourCraft)return;
+  if(state.tourPlaying&&state.tourFocus==='system'&&state.tourProgress<1)
+    state.tourProgress=Math.min(1,state.tourProgress+state.tourSpeed*.055*dt);
+  const u=state.tourProgress;
+  tourCraft.position.copy(tourCurve.getPoint(u));
+  tourCraft.lookAt(tourCurve.getPoint(Math.min(1,u+.012)));
+  if(state.tourFocus==='system'){
+    let current=TOUR_STOPS[0];
+    TOUR_STOPS.forEach(s=>{if(u>=s.t-.02)current=s;});
+    if(current.id!==state.tourStop){
+      state.tourStop=current.id;
+      $$('#tourTabs button').forEach(b=>b.classList.toggle('on',b.dataset.stop===current.id));
+      if(state.mode==='tour')renderPanel();
+    }
+  }
+  const s=TOUR_STOPS.find(x=>x.id===state.tourLocal);
+  if(s&&s.localCurve&&s.localCraft){
+    if(state.tourPlaying)state.localU=(state.localU+dt*.085)%1;
+    s.localCraft.position.copy(s.localCurve.getPoint(state.localU));
+    s.localCraft.lookAt(s.localCurve.getPoint(Math.min(1,state.localU+.015)));
+  }
+}
+
+/* 飞行巡航：程序化木星 + 伽利略卫星 + 椭圆轨道 */
+function jupiterTexture(){
+  const c=document.createElement('canvas');c.width=512;c.height=256;
+  const g=c.getContext('2d');
+  g.fillStyle='#d8b08c';g.fillRect(0,0,512,256);
+  for(let i=0;i<36;i++){
+    g.globalAlpha=.07+Math.random()*.18;
+    g.fillStyle=i%3===0?'#fff1d6':'#7a4a32';
+    g.fillRect(0,i*7.2+Math.random()*2,512,2+Math.random()*5);
+  }
+  g.globalAlpha=.8;g.fillStyle='#b45b3e';
+  g.beginPath();g.ellipse(330,150,42,19,-.08,0,Math.PI*2);g.fill();
+  g.globalAlpha=1;
+  const t=new THREE.CanvasTexture(c);
+  if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+function cruisePoint(u){
+  const a=u*Math.PI*2;
+  return new THREE.Vector3(Math.cos(a)*10.6,Math.sin(a)*2.1,Math.sin(a)*7.9);
+}
+function buildCruiseScene(){
+  cruiseJupiter=new THREE.Mesh(
+    new THREE.SphereGeometry(4.2,48,32),
+    new THREE.MeshStandardMaterial({map:jupiterTexture(),roughness:1})
+  );
+  cruiseGroup.add(cruiseJupiter);
+  const ring=new THREE.Mesh(
+    new THREE.RingGeometry(5.6,7.4,128),
+    new THREE.MeshBasicMaterial({color:0xd9c79a,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false})
+  );
+  ring.rotation.x=-Math.PI/2.3;cruiseGroup.add(ring);
+  [{r:6.2,c:0xd8c9a8,s:.30},{r:7.5,c:0xb6d6e8,s:.38},{r:8.9,c:0x9a8f7e,s:.36},{r:10.1,c:0xd6b77c,s:.34}]
+    .forEach((m,i)=>{
+      const mesh=new THREE.Mesh(new THREE.SphereGeometry(m.s,20,14),new THREE.MeshStandardMaterial({color:m.c,roughness:1}));
+      cruiseGroup.add(mesh);cruiseMoons.push({mesh,r:m.r,phase:i*1.7,speed:.12+i*.02});
+    });
+  const pts=[];
+  for(let i=0;i<=200;i++)pts.push(cruisePoint(i/200));
+  cruiseCurve=new THREE.CatmullRomCurve3(pts,true,'catmullrom',.3);
+  cruiseGroup.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(cruiseCurve.getPoints(240)),
+    new THREE.LineBasicMaterial({color:0xffd79a,transparent:true,opacity:.62,depthWrite:false})
+  ));
+  cruiseCraft=new THREE.Group();
+  const innerCraft=model.clone(true);
+  cruiseCraft.add(innerCraft);cruiseCraft.scale.setScalar(.085);
+  cruiseGroup.add(cruiseCraft);
+  cruiseGroup.visible=false;scene.add(cruiseGroup);
+  const lab=document.createElement('div');
+  lab.className='lbl';lab.innerHTML='<i></i>木星巡航 · 轨道与尺寸为教学示意';
+  lab.style.opacity='0';lab.style.left='50%';lab.style.top=innerWidth<=760?'126px':'96px';lab.style.transform='translateX(-50%)';
+  $('#labels').appendChild(lab);cruiseGroup.userData.label=lab;
+}
+function updateCruise(dt,t){
+  if(!cruiseGroup.visible)return;
+  cruiseJupiter.rotation.y+=dt*.06;
+  cruiseMoons.forEach(m=>{
+    const a=m.phase+t*m.speed;
+    m.mesh.position.set(Math.cos(a)*m.r,Math.sin(a)*m.r*.12,Math.sin(a)*m.r);
+  });
+  if(state.cruisePlaying)state.cruiseU=(state.cruiseU+dt*state.cruiseSpeed*.018)%1;
+  cruiseCraft.position.copy(cruiseCurve.getPoint(state.cruiseU));
+  cruiseCraft.lookAt(cruiseCurve.getPoint((state.cruiseU+.012)%1));
+  if(state.cruiseFollow&&performance.now()>state.cruiseHoldUntil){
+    const p=cruiseCraft.position;
+    const outward=p.clone().normalize();
+    camera.position.lerp(p.clone().addScaledVector(outward,4.8).add(new THREE.Vector3(0,1.0,0)),.035);
+    controls.target.lerp(p.clone().multiplyScalar(.96),.07);controls.update();
+  }
+}
+
+function makeStars(){
+  const n=2000,pos=new Float32Array(n*3),col=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const r=70+Math.random()*90,th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
+    pos[i*3]=r*Math.sin(ph)*Math.cos(th);pos[i*3+1]=r*Math.cos(ph);pos[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+    const t=Math.random();col[i*3]=.55+t*.35;col[i*3+1]=.62+t*.30;col[i*3+2]=.78+t*.22;
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:.22,vertexColors:true,transparent:true,opacity:.82,depthWrite:false})));
+}
+function makeMarker(){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(.075,16,16),new THREE.MeshBasicMaterial({color:0xffd79a})));
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.16,.2,32),new THREE.MeshBasicMaterial({color:0xffd79a,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));
+  g.add(ring);g.userData.ring=ring;return g;
+}
+function buildHotspots(){
+  PARTS.forEach(h=>{
+    h.pos=new THREE.Vector3(...h.pos);
+    const marker=makeMarker();marker.position.copy(h.pos);hotspotGroup.add(marker);h.marker=marker;
+    const label=document.createElement('button');label.className='lbl';label.dataset.id=h.id;
+    label.innerHTML=`<i></i>${h.name}<small>${h.num}</small>`;
+    label.addEventListener('click',()=>focusPart(h.id));$('#labels').appendChild(label);h.label=label;
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');$('#leaders').appendChild(line);h.line=line;
+  });
+}
+
+function buildUI(){
+  $('#partCount').textContent=PARTS.length;
+  $('#partsList').innerHTML=PARTS.map(h=>`<button class="parts-item" data-id="${h.id}"><span class="num">${h.num}</span><span class="txt"><b>${h.name}</b><small>${h.en}</small></span></button>`).join('');
+  $('#timeline').innerHTML=MILESTONES.map((m,i)=>`<button class="mile" data-i="${i}"><b>${m.year}</b><span>${m.name}</span></button>`).join('');
+  $('#tourTabs').innerHTML=TOUR_STOPS.map(s=>`<button data-stop="${s.id}">${s.name}</button>`).join('');
+}
+function bindUI(){
+  $('#galileoTag').addEventListener('click',e=>{
+    e.stopPropagation();const pop=$('#galileoPop'),open=pop.classList.toggle('show');
+    $('#galileoTag').setAttribute('aria-expanded',String(open));
+  });
+  document.addEventListener('click',e=>{ if(!e.target.closest('#galileoPop')&&!e.target.closest('#galileoTag')){ $('#galileoPop').classList.remove('show');$('#galileoTag').setAttribute('aria-expanded','false'); } });
+  $('#modes').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(b)setMode(b.dataset.mode);});
+  $('#partsList').addEventListener('click',e=>{const b=e.target.closest('.parts-item');if(b)focusPart(b.dataset.id);});
+  $('#timeline').addEventListener('click',e=>{const b=e.target.closest('.mile');if(b)setMilestone(+b.dataset.i);});
+  $('#btnRotate').addEventListener('click',()=>{state.rotating=!state.rotating;controls.autoRotate=state.rotating;$('#btnRotate').classList.toggle('on',state.rotating);toast(state.rotating?'已开启自动旋转':'已关闭自动旋转');});
+  $('#btnLabels').addEventListener('click',()=>{state.labels=!state.labels;document.body.classList.toggle('labels-off',!state.labels);$('#btnLabels').classList.toggle('on',state.labels);if(cruiseGroup.userData.label)cruiseGroup.userData.label.style.opacity=state.mode==='cruise'&&state.labels?'1':'0';if(tourGroup.userData.label)tourGroup.userData.label.style.opacity=state.mode==='tour'&&state.labels?'1':'0';});
+  $('#btnReset').addEventListener('click',()=>{state.selected=null;state.milestone=null;flyTo('overview');renderParts();renderPanel();toast('视角已重置');});
+  $('#btnBeacon').addEventListener('click',()=>{
+    state.beaconOn=!state.beaconOn;
+    $('#btnBeacon').classList.toggle('on',state.beaconOn);
+    toast(state.beaconOn?'航标灯已开启（教学示意）':'航标灯已关闭');
+  });
+  $('#cruisePlay').addEventListener('click',()=>{
+    state.cruisePlaying=!state.cruisePlaying;
+    $('#cruisePlay').textContent=state.cruisePlaying?'❚❚ 暂停':'▶ 继续';
+    $('#cruisePlay').classList.toggle('on',state.cruisePlaying);
+    toast(state.cruisePlaying?'巡航继续':'巡航暂停');
+  });
+  $('#cruiseSpeed').addEventListener('input',e=>{state.cruiseSpeed=+e.target.value/100;});
+  $('#cruiseFollow').addEventListener('click',()=>{
+    state.cruiseFollow=!state.cruiseFollow;
+    $('#cruiseFollow').classList.toggle('on',state.cruiseFollow);
+    toast(state.cruiseFollow?'已切换为跟随探测器':'已退出跟随视角');
+  });
+  $('#cruiseSystem').addEventListener('click',()=>{
+    state.cruiseFollow=false;$('#cruiseFollow').classList.remove('on');
+    ++flyToken;
+    camera.position.set(...VIEWS.cruise.pos);controls.target.set(0,innerWidth<=760?-3.2:0,0);camera.lookAt(controls.target);controls.update();
+    toast('已回到木星全景');
+  });
+  $('#tourTabs').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-stop]');
+    if(b){setTourStop(b.dataset.stop);toast(`已定位：${TOUR_STOPS.find(s=>s.id===b.dataset.stop).name}`);}
+  });
+  $('#tourSystem').addEventListener('click',()=>{setTourSystem();toast('已回到太阳系全景');});
+  $('#tourPlay').addEventListener('click',()=>{
+    state.tourPlaying=!state.tourPlaying;
+    $('#tourPlay').textContent=state.tourPlaying?'❚❚ 暂停':'▶ 继续';
+    $('#tourPlay').classList.toggle('on',state.tourPlaying);
+    toast(state.tourPlaying?'巡游继续':'巡游暂停');
+  });
+  $('#tourSpeed').addEventListener('input',e=>{state.tourSpeed=+e.target.value/100;});
+  $('#labels').addEventListener('click',e=>{
+    const t=e.target.closest('.tour-lbl');
+    if(t){setTourStop(t.dataset.stop);toast(`已定位：${TOUR_STOPS.find(s=>s.id===t.dataset.stop).name}`);}
+  });
+  renderer.domElement.addEventListener('wheel',()=>{state.cruiseHoldUntil=performance.now()+2800;},{passive:true});
+  renderer.domElement.addEventListener('pointerdown',e=>{pressStart={x:e.clientX,y:e.clientY};state.cruiseHoldUntil=performance.now()+2800;});
+  renderer.domElement.addEventListener('pointerup',e=>{
+    if(!pressStart)return;const moved=Math.hypot(e.clientX-pressStart.x,e.clientY-pressStart.y);pressStart=null;
+    if(moved<5&&state.ready){
+      if(state.mode==='tour')pickTourPlanet(e.clientX,e.clientY);
+      else pickMarker(e.clientX,e.clientY);
+    }
+  });
+  addEventListener('resize',onResize);
+}
+function renderParts(){
+  $$('#partsList .parts-item').forEach(b=>b.classList.toggle('on',b.dataset.id===state.selected));
+  PARTS.forEach(h=>h.label&&h.label.classList.toggle('sel',h.id===state.selected));
+}
+function renderPanel(){
+  const title=$('#panelTitle'),tag=$('#panelTag'),body=$('#panelBody');
+  if(state.mode==='tour'){
+    if(state.tourFocus==='system'){
+      title.innerHTML='太阳系巡游<small>GRAND TOUR SIMULATION</small>';
+      tag.className='badge';tag.textContent='全景';
+      body.innerHTML=`
+        <div class="info-lead"><strong>从地球出发，借引力助推飞向外行星</strong><br>伽利略号经金星与两次地球助推、小行星飞掠，最终于 1995 年进入木星轨道。</div>
+        <div class="stat-grid"><div class="stat"><span>发射</span><b>1989.10.18</b></div><div class="stat"><span>助推</span><b>金星 + 地球×2</b></div><div class="stat"><span>小行星</span><b>2 颗</b></div><div class="stat"><span>木星入轨</span><b>1995.12.07</b></div></div>
+        <div class="sec-title">巡游节点</div>
+        <div class="fact-list">${TOUR_STOPS.map(s=>`<div class="fact"><b>${s.date.slice(0,4)}</b><span>${s.name}</span></div>`).join('')}</div>
+        <div class="src">资料：<a href="${SRC.mission}" target="_blank" rel="noopener">NASA · Galileo Mission</a><br>轨道、尺寸与速度为教学示意，非真实比例。</div>`;
+    }else{
+      const s=TOUR_STOPS.find(x=>x.id===state.tourStop)||TOUR_STOPS[0];
+      title.innerHTML=`太阳系巡游 · ${s.name}<small>LOCAL FLYBY VIEW</small>`;
+      tag.className='badge warn';tag.textContent=s.date;
+      body.innerHTML=`
+        <div class="info-lead"><strong>${s.name} · 局部飞掠</strong><br>${s.text}</div>
+        <div class="stat-grid"><div class="stat"><span>节点</span><b>${s.name}</b></div><div class="stat"><span>日期</span><b>${s.date}</b></div></div>
+        <div class="fact-list"><div class="fact"><b>视图</b><span>已放大该天体，探测器正沿飞掠轨迹循环飞行；拖拽可绕星观察，点「全景」返回太阳系。</span></div><div class="fact"><b>比例</b><span>轨道、尺寸与速度为教学示意，非真实比例。</span></div></div>
+        <div class="src">资料：<a href="${SRC.mission}" target="_blank" rel="noopener">NASA · Galileo Mission</a></div>`;
+    }
+    syncMobilePanel();return;
+  }
+  if(state.mode==='cruise'){
+    title.innerHTML='木星巡航<small>JUPITER CRUISE</small>';
+    tag.className='badge warn';tag.textContent='教学示意';
+    body.innerHTML=`
+      <div class="info-lead"><strong>环绕木星的 34 圈</strong><br>伽利略号在 1995–2003 年绕木星运行 34 圈，完成 35 次伽利略卫星近距离飞掠。这里用简化轨道演示巡航过程。</div>
+      <div class="stat-grid"><div class="stat"><span>入轨</span><b>1995.12.07</b></div><div class="stat"><span>木星轨道</span><b>34 圈</b></div><div class="stat"><span>卫星飞掠</span><b>35 次</b></div><div class="stat"><span>任务结束</span><b>2003.09.21</b></div></div>
+      <div class="sec-title">巡航观测</div>
+      <div class="fact-list"><div class="fact"><b>木卫二</b><span>地下咸水海洋的证据。</span></div><div class="fact"><b>木卫一</b><span>观测到多样化的火山活动。</span></div><div class="fact"><b>磁层</b><span>首次长期在巨行星磁层内工作。</span></div><div class="fact"><b>比例</b><span>轨道、尺寸与速度为教学示意，非真实比例。</span></div></div>
+      <div class="src">资料：<a href="${SRC.mission}" target="_blank" rel="noopener">NASA · Galileo Mission</a></div>`;
+    syncMobilePanel();return;
+  }
+  if(state.mode==='mission'&&state.milestone!==null){
+    const m=MILESTONES[state.milestone];
+    title.innerHTML=`任务节点 · ${m.year}<small>MISSION MILESTONE</small>`;
+    tag.className='badge';tag.textContent=m.date;
+    body.innerHTML=`<div class="info-lead"><strong>${m.title}</strong><br>${m.text}</div><div class="fact-list" style="margin-top:12px"><div class="fact"><b>日期</b><span>${m.date}</span></div><div class="fact"><b>阶段</b><span>${state.milestone<5?'科学探索':'任务终结'}</span></div></div><div class="src">资料：<a href="${m.src}" target="_blank" rel="noopener">NASA · Galileo</a></div>`;
+    syncMobilePanel();return;
+  }
+  if(state.selected){
+    const h=PARTS.find(x=>x.id===state.selected);
+    title.innerHTML=`${h.name}<small>${h.en}</small>`;
+    tag.className='badge warn';tag.textContent='探测器部件';
+    body.innerHTML=`<div class="info-lead">${h.lead}</div><div class="stat-grid">${h.stats.map(([k,v])=>`<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('')}</div><div class="sec-title">关键事实</div><div class="fact-list">${h.facts.map(([k,v])=>`<div class="fact"><b>${k}</b><span>${v}</span></div>`).join('')}</div><div class="src">来源：${h.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' · ')}</div>`;
+    syncMobilePanel();return;
+  }
+  title.innerHTML='任务概览<small>MISSION OVERVIEW</small>';tag.className='badge';tag.textContent='档案';
+  body.innerHTML=`<div class="info-lead"><strong>伽利略号</strong>是 NASA 首个环绕外行星的探测器，也是首个向外行星大气释放进入探测器的任务。它在木星系统工作近 8 年，改写了我们对木星和伽利略卫星的认识。</div>
+    <div class="stat-grid"><div class="stat"><span>发射</span><b>1989.10.18</b></div><div class="stat"><span>入轨</span><b>1995.12.07</b></div><div class="stat"><span>木星轨道</span><b>34 圈</b></div><div class="stat"><span>任务结束</span><b>2003.09.21</b></div></div>
+    <div class="sec-title">关键发现</div><div class="fact-list"><div class="fact"><b>木卫二</b><span>发现地下咸水海洋的证据。</span></div><div class="fact"><b>木卫一</b><span>观测到多样化的火山活动。</span></div><div class="fact"><b>小行星</b><span>首次飞掠 Gaspra 与 Ida，并发现 Ida 的卫星 Dactyl。</span></div></div>
+    <div class="sec-title">逐部件表面材质（依据权威资料复原质感）</div>
+    <div class="fact-list">
+      <div class="fact"><b>高增益天线</b><span>镀金钼丝编织网 + 18 根石墨环氧伞骨；贴图为经纬网纱与放射肋条，非实心盘。</span></div>
+      <div class="fact"><b>轨道器本体</b><span>铍电子舱 / 铝结构；大面积镀铝 Kapton 多层隔热毯（MLI），呈不规则褶皱织物。</span></div>
+      <div class="fact"><b>磁强计伸杆</b><span>S-玻璃环氧可卷绕桁架，外套可弹出包覆套；贴图为分段褶皱套与束带。</span></div>
+      <div class="fact"><b>同位素电源 RTG</b><span>GPHS-RTG，石墨外壳 + 散热鳍片 + 铱包壳；整机最暗最哑的部件。</span></div>
+      <div class="fact"><b>大气探测器</b><span>碳酚醛烧蚀防热罩 + 酚醛尼龙后罩；粗糙炭黑烧蚀面与拼接缝。</span></div>
+    </div>
+    <div class="fact-list"><div class="fact"><b>说明</b><span>NASA 官方 GLB 无贴图（4 个纯色材质）。本页依据 NASA/JPL、NTRS 技术报告与任务实拍资料，为 7 个部件各生成独立灰度质感贴图；已取消示意色相，baseColor 归一为白，只保留材质细节。质感为教学复原，非外观照片复原。</span></div></div>
+    <div class="src">模型：<a href="${SRC.model}" target="_blank" rel="noopener">NASA · Galileo 3D</a><br>任务：<a href="${SRC.mission}" target="_blank" rel="noopener">NASA · Galileo Mission</a><br>天线：<a href="https://www.jpl.nasa.gov/news/galileo-unfurl-its-16-foot-antenna/" target="_blank" rel="noopener">JPL · 16-Foot Antenna</a><br>伸杆：<a href="https://ntrs.nasa.gov/citations/19850025200" target="_blank" rel="noopener">NTRS 19850025200</a><br>探测器：<a href="https://pds-atmospheres.nmsu.edu/jsdap/tourguide/5TOUR.pdf" target="_blank" rel="noopener">NASA PDS · Probe Tour</a><br>实拍：<a href="https://science.nasa.gov/photojournal/galileo-in-high-bay-1" target="_blank" rel="noopener">NASA · PIA23616</a></div>`;
+  syncMobilePanel();
+}
+function syncMobilePanel(){ $('#panel').classList.toggle('show-mobile',state.selected!==null||state.milestone!==null||state.mode==='cruise'||state.mode==='tour'); }
+
+function setMode(mode){
+  if(!['structure','mission','cruise','tour'].includes(mode))return;
+  ++flyToken;
+  state.mode=mode;state.milestone=mode==='mission'?0:null;
+  if(mode!=='mission')state.selected=null;
+  $$('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  const tips={
+    structure:'拖拽旋转 · 滚轮缩放 · 点击发光标记查看部件',
+    mission:'1989 → 2003 木星任务；点击时间轴查看关键节点',
+    cruise:'探测器沿木星轨道飞行 · 全景可旋转缩放 · 可切换跟随视角',
+    tour:'拖拽旋转 · 滚轮缩放 · 点星球看局部飞掠 · 全景回到太阳系'
+  };
+  $('#modeTip').textContent=tips[mode];
+  const hideCraft=mode==='cruise'||mode==='tour';
+  model.visible=!hideCraft;
+  if(beacon)beacon.visible=!hideCraft;
+  hotspotGroup.visible=mode==='structure';
+  cruiseGroup.visible=mode==='cruise';
+  tourGroup.visible=mode==='tour';
+  $('#timeline').hidden=hideCraft;
+  $('#cruiseCtrl').hidden=mode!=='cruise';
+  $('#tourCtrl').hidden=mode!=='tour';
+  $('#partsPanel').hidden=hideCraft;
+  if(cruiseGroup.userData.label)cruiseGroup.userData.label.style.opacity=mode==='cruise'&&state.labels?'1':'0';
+  if(tourGroup.userData.label)tourGroup.userData.label.style.opacity=mode==='tour'&&state.labels?'1':'0';
+  if(mode==='cruise'){
+    state.cruiseFollow=false;$('#cruiseFollow').classList.remove('on');
+    camera.position.set(...VIEWS.cruise.pos);controls.target.set(0,innerWidth<=760?-3.2:0,0);camera.lookAt(controls.target);controls.update();
+  }else if(mode==='tour'){
+    state.tourPlaying=true;state.tourProgress=0;
+    $('#tourPlay').textContent='❚❚ 暂停';$('#tourPlay').classList.add('on');
+    setTourSystem();
+  }else flyTo('overview');
+  renderParts();renderPanel();
+  $$('#timeline .mile').forEach((b,i)=>b.classList.toggle('on',mode==='mission'&&i===0));
+}
+function setMilestone(i){
+  state.milestone=clamp(i,0,MILESTONES.length-1);state.selected=null;
+  if(state.mode!=='mission')setMode('mission');
+  $$('#timeline .mile').forEach((b,j)=>b.classList.toggle('on',j===state.milestone));
+  renderPanel();toast(`${MILESTONES[state.milestone].year} · ${MILESTONES[state.milestone].name}`);
+}
+function focusPart(id){
+  const h=PARTS.find(x=>x.id===id);if(!h)return;
+  state.selected=id;state.milestone=null;
+  if(state.mode!=='structure')setMode('structure');
+  flyTo(h.view);renderParts();renderPanel();
+}
+function flyTo(viewKey){
+  const v=VIEWS[viewKey]||overviewView(),token=++flyToken,start=performance.now(),dur=900;
+  const fromP=camera.position.clone(),fromT=controls.target.clone(),toP=new THREE.Vector3(...v.pos),toT=new THREE.Vector3(...v.target);
+  (function step(now){if(token!==flyToken)return;const t=clamp((now-start)/dur,0,1),e=easeInOut(t);camera.position.lerpVectors(fromP,toP,e);controls.target.lerpVectors(fromT,toT,e);controls.update();if(t<1)requestAnimationFrame(step);})(start);
+}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1800);}
+function pickMarker(x,y){
+  const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1),camera);
+  const hits=rc.intersectObjects(hotspotGroup.children,true);
+  if(hits.length){let o=hits[0].object;while(o&&!o.userData.id)o=o.parent;if(o&&o.userData.id)focusPart(o.userData.id);}
+}
+function pickTourPlanet(x,y){
+  const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1),camera);
+  const meshes=TOUR_STOPS.filter(s=>s.holder&&s.holder.visible).map(s=>s.mesh);
+  const hits=rc.intersectObjects(meshes,false);
+  if(hits.length){
+    const s=TOUR_STOPS.find(q=>q.mesh===hits[0].object);
+    if(s){setTourStop(s.id);toast(`已定位：${s.name}`);}
+  }
+}
+function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));if(cruiseGroup.userData.label)cruiseGroup.userData.label.style.top=innerWidth<=760?'126px':'96px';if(tourGroup.userData.label)tourGroup.userData.label.style.top=innerWidth<=760?'142px':'96px';syncMobilePanel();}
+
+function updateLabels(){
+  const W=innerWidth,H=innerHeight;
+  PARTS.forEach(h=>{
+    if(!h.pos||!h.label)return;
+    const v=h.pos.clone().project(camera),visible=v.z<1&&state.labels&&state.mode!=='cruise'&&state.mode!=='tour';
+    const x=(v.x*.5+.5)*W,y=(-v.y*.5+.5)*H;
+    let lx=x+h.offset[0],ly=y+h.offset[1];
+    if(W<=760){lx=clamp(lx,86,W-86);ly=clamp(ly,132,H-150);}
+    h.label.style.opacity=visible?'1':'0';h.label.style.pointerEvents=visible?'auto':'none';h.label.style.left=`${lx}px`;h.label.style.top=`${ly}px`;
+    h.line.setAttribute('x1',x);h.line.setAttribute('y1',y);h.line.setAttribute('x2',lx);h.line.setAttribute('y2',ly);h.line.style.opacity=visible?'1':'0';
+    h.marker.visible=visible;h.marker.scale.setScalar(clamp(camera.position.distanceTo(h.pos)*.012,.55,1.6));
+    h.marker.userData.ring.quaternion.copy(camera.quaternion);
+    h.marker.userData.ring.scale.setScalar(1+Math.sin(clock.elapsedTime*2.4)*.07);
+  });
+  tourPlanetLabels.forEach((lab,i)=>{
+    const s=TOUR_STOPS[i];if(!s||!lab)return;
+    const v=stopPos(s).project(camera);
+    const visible=state.mode==='tour'&&state.labels&&v.z<1&&(state.tourFocus!=='stop'||s.id===state.tourStop);
+    const mx=(v.x*.5+.5)*W,my=(-v.y*.5+.5)*H-16;
+    const lx=W<=760?clamp(mx,70,W-70):mx;
+    const ly=W<=760?clamp(my,128,H-150):my;
+    lab.style.opacity=visible?'1':'0';lab.style.pointerEvents='none';
+    lab.style.left=`${lx}px`;lab.style.top=`${ly}px`;
+    lab.classList.toggle('sel',s.id===state.tourStop);
+  });
+}
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  controls.update();updateBeacon(t);updateCruise(dt,t);
+  if(tourGroup.visible){updateTourSystem(dt);updateTourCraft(dt);}
+  updateLabels();renderer.render(scene,camera);
+}
+init();
+const VOICE_META = {"overview":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"任务概览。伽利略号是 NASA 首个环绕外行星的探测器，也是首个向外行星大气释放进入探测器的任务。它在木星系统工作近八年，改写了我们对木星和伽利略卫星的认识。","t":[0.104,17.446]},{"kind":"stat","text":"发射，1989.10.18。","t":[18.071,21.033]},{"kind":"stat","text":"入轨，1995.12.07。","t":[21.658,24.579]},{"kind":"stat","text":"木星轨道，34 圈。","t":[25.204,27.391]},{"kind":"stat","text":"任务结束，2003.09.21。","t":[28.003,31.467]},{"kind":"fact","text":"木卫二，发现地下咸水海洋的证据。。","t":[32.092,35.408]},{"kind":"fact","text":"木卫一，观测到多样化的火山活动。。","t":[36.019,39.171]},{"kind":"fact","text":"小行星，首次飞掠 Gaspra 与 Ida，并发现 Ida 的卫星 Dactyl。。","t":[39.796,45.856]},{"kind":"fact","text":"官方模型，NASA 官方 GLB 含 4 个纯色材质、无贴图；本页已取消官方示意色相，baseColor 归一为白，只保留材质细节。。","t":[46.481,58.995]},{"kind":"fact","text":"贴图思路，参考旅行者2号官方模型的烘焙贴图图集，为 Galileo 程序化生成隔热毯褶皱、面板铆钉、喷口拉丝与遮阳罩薄膜细节。。","t":[59.62,73.247]},{"kind":"fact","text":"隔热毯，NASA 说明金色隔热毯来自银色铝镀层夹在琥珀色 Kapton 薄膜之间的多层隔热材料；细节据此生成。。","t":[73.872,84.864]},{"kind":"src","text":"资料来源：NASA Science。","t":[85.489,87.69]}]},"hga":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"高增益天线。直径 4.8 米的伞状高增益天线原计划在 1991 年展开，但因 18 根肋条中约 3 根卡住而未能完全张开。任务主要依靠低增益天线与地面深空网改造继续完成。","t":[0.104,18.193]},{"kind":"stat","text":"口径，4.8 m。","t":[18.818,20.611]},{"kind":"stat","text":"状态，未完全展开。","t":[21.223,23.274]},{"kind":"fact","text":"口径，4.8 m。","t":[23.899,25.693]},{"kind":"fact","text":"故障，约 3 根肋条卡住。","t":[26.304,28.668]},{"kind":"fact","text":"应对，1993–1996 年升级飞行/地面软件。","t":[29.293,34.47]},{"kind":"src","text":"资料来源：任务资料。","t":[35.095,37.242]}]},"lga":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"低增益天线。在高增益天线无法正常展开后，低增益天线承担了关键的通信任务。数据率远低于高增益天线，但仍让伽利略号完成了木星轨道任务。","t":[0.104,15.272]},{"kind":"stat","text":"角色，主通信链路。","t":[15.897,17.853]},{"kind":"stat","text":"速率，较低。","t":[18.478,19.905]},{"kind":"fact","text":"作用，上行指令与下行遥测。","t":[20.503,23.614]},{"kind":"fact","text":"背景，高增益天线未完全展开。","t":[24.239,27.391]},{"kind":"fact","text":"代价，通信速率大幅降低。","t":[28.016,30.679]},{"kind":"src","text":"资料来源：任务资料。","t":[31.304,33.451]}]},"bus":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"轨道器本体。伽利略号轨道器围绕木星运行 34 圈，并对木卫二、木卫四、木卫三、木卫一与木卫五进行了 35 次近距离飞掠。","t":[0.104,13.573]},{"kind":"stat","text":"木星轨道，34 圈。","t":[14.198,16.386]},{"kind":"stat","text":"卫星飞掠，35 次。","t":[16.997,19.198]},{"kind":"fact","text":"高度，5.3 m（不含伸杆）。","t":[19.81,22.595]},{"kind":"fact","text":"质量，2223 kg。","t":[23.22,25.951]},{"kind":"fact","text":"仪器，118 kg。","t":[26.576,28.859]},{"kind":"fact","text":"推进剂，925 kg。","t":[29.484,31.957]},{"kind":"src","text":"资料来源：任务速览。","t":[32.582,34.701]}]},"mag":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"磁强计伸杆。长约 11 米的磁强计伸杆把传感器远离本体，用于测量木星磁层的整体结构与动态。伽利略号是首个长期在巨行星磁层内工作的探测器。","t":[0.104,15.815]},{"kind":"stat","text":"伸杆，约 11 m。","t":[16.44,18.179]},{"kind":"stat","text":"状态，已随任务结束。","t":[18.791,20.829]},{"kind":"fact","text":"长度，约 11 m。","t":[21.44,23.179]},{"kind":"fact","text":"科学目标，木星磁层结构。","t":[23.791,26.427]},{"kind":"fact","text":"成果，首次长期识别巨行星磁层整体结构。","t":[27.052,31.454]},{"kind":"src","text":"资料来源：任务速览。","t":[32.079,34.198]}]},"rtg":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"同位素电源。两台放射性同位素热电发电机提供发射时约 570 W 电力，使伽利略号能够在远离太阳的木星系统中长期工作。","t":[0.104,13.125]},{"kind":"stat","text":"RTG，2 台。","t":[13.75,15.367]},{"kind":"stat","text":"功率，570 W。","t":[15.965,17.785]},{"kind":"fact","text":"数量，2 台 RTG。","t":[18.397,20.557]},{"kind":"fact","text":"发射功率，约 570 W。","t":[21.168,23.587]},{"kind":"fact","text":"类型，放射性同位素热电发电机。","t":[24.198,27.609]},{"kind":"src","text":"资料来源：任务速览。","t":[28.22,30.34]}]},"scan":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"科学仪器平台。相机、近红外测绘光谱仪、紫外光谱仪、磁强计、粒子与等离子体探测器和尘埃探测器等共同构成伽利略号科学载荷。","t":[0.104,14.457]},{"kind":"stat","text":"仪器质量，118 kg。","t":[15.082,17.745]},{"kind":"stat","text":"主要目标，木星系统。","t":[18.37,20.38]},{"kind":"fact","text":"成像，固态成像相机。","t":[21.005,23.315]},{"kind":"fact","text":"光谱，近红外 / 紫外。","t":[23.94,25.897]},{"kind":"fact","text":"粒子，高能粒子、等离子体、尘埃。","t":[26.522,30.34]},{"kind":"src","text":"资料来源：任务速览。","t":[30.951,33.071]}]},"probe":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"大气探测器。伽利略号携带的大气探测器于 1995 年进入木星大气，以约 47.6 km/s 的速度下降，首次直接测量了外行星大气。","t":[0.104,13.872]},{"kind":"stat","text":"首次，外行星大气进入。","t":[14.497,17.052]},{"kind":"stat","text":"速度，47.6 km/s。","t":[17.677,20.462]},{"kind":"fact","text":"释放，1995 年 7 月。","t":[21.087,23.41]},{"kind":"fact","text":"进入速度，47.6 km/s。","t":[24.035,27.092]},{"kind":"fact","text":"意义，首次直接探测外行星大气。","t":[27.717,31.155]},{"kind":"src","text":"资料来源：任务资料。","t":[31.78,33.927]}]},"m0":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"1989年，发射。亚特兰蒂斯号送入太空。伽利略号随航天飞机 Atlantis（STS-34）从肯尼迪航天中心发射，开始前往木星。","t":[0.104,14.13]},{"kind":"stat","text":"日期，1989-10-18。","t":[14.755,17.799]},{"kind":"stat","text":"阶段，科学探索。","t":[18.424,20.285]},{"kind":"src","text":"资料来源：NASA Science。","t":[20.91,23.111]}]},"m1":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"1990年，金星。第一次引力助推。飞掠金星，高度约 16,000 km；随后两次飞掠地球，为前往木星获得速度。","t":[0.104,12.527]},{"kind":"stat","text":"日期，1990-02-10。","t":[13.152,16.019]},{"kind":"stat","text":"阶段，科学探索。","t":[16.644,18.505]},{"kind":"src","text":"资料来源：NASA Science。","t":[19.13,21.331]}]},"m2":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"1991年，Gaspra。首次小行星飞掠。飞掠小行星 951 Gaspra，完成人类首次小行星近距离飞掠与成像。","t":[0.104,11.943]},{"kind":"stat","text":"日期，1991-10-29。","t":[12.568,15.774]},{"kind":"stat","text":"阶段，科学探索。","t":[16.399,18.261]},{"kind":"src","text":"资料来源：NASA Science。","t":[18.886,21.087]}]},"m3":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"1993年，Ida。发现小行星卫星。飞掠小行星 243 Ida，并发现其卫星 Dactyl——人类首次确认的小行星卫星。","t":[0.104,12.84]},{"kind":"stat","text":"日期，1993-08-28。","t":[13.465,16.603]},{"kind":"stat","text":"阶段，科学探索。","t":[17.228,19.09]},{"kind":"src","text":"资料来源：NASA Science。","t":[19.715,21.916]}]},"m4":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"1995年，入轨。进入木星轨道。轨道器进入木星轨道；大气探测器同一天进入木星大气，开始直接测量。","t":[0.104,11.739]},{"kind":"stat","text":"日期，1995-12-07。","t":[12.364,15.367]},{"kind":"stat","text":"阶段，科学探索。","t":[15.992,17.853]},{"kind":"src","text":"资料来源：NASA Science。","t":[18.478,20.679]}]},"m5":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"2003年，终章。受控坠入木星。为保护可能拥有地下海洋的木卫二，伽利略号被有意送入木星大气，任务结束。","t":[0.104,12.133]},{"kind":"stat","text":"日期，2003-09-21。","t":[12.745,15.856]},{"kind":"stat","text":"阶段，任务终结。","t":[16.481,18.193]},{"kind":"src","text":"资料来源：NASA Science。","t":[18.818,21.019]}]},"cruise":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"木星巡航。环绕木星的三十四圈。伽利略号在一九九五到二零零三年绕木星运行三十四圈，完成三十五次伽利略卫星近距离飞掠。这里用简化轨道演示巡航过程。","t":[0.104,17.609]},{"kind":"stat","text":"入轨，1995.12.07。","t":[18.234,21.155]},{"kind":"stat","text":"木星轨道，34 圈。","t":[21.78,23.967]},{"kind":"stat","text":"卫星飞掠，35 次。","t":[24.579,26.78]},{"kind":"stat","text":"任务结束，2003.09.21。","t":[27.391,30.856]},{"kind":"fact","text":"木卫二，地下咸水海洋的证据。。","t":[31.481,34.361]},{"kind":"fact","text":"木卫一，观测到多样化的火山活动。。","t":[34.973,38.125]},{"kind":"fact","text":"磁层，首次长期在巨行星磁层内工作。。","t":[38.75,42.867]},{"kind":"fact","text":"比例，轨道、尺寸与速度为教学示意，非真实比例。。","t":[43.492,48.872]},{"kind":"src","text":"资料来源：NASA Galileo Mission。","t":[49.497,52.296]}]},"tourSystem":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"太阳系巡游。从地球出发，借引力助推飞向外行星。伽利略号经金星与两次地球助推、小行星飞掠，最终于一九九五年进入木星轨道。","t":[0.104,14.701]},{"kind":"stat","text":"发射，1989.10.18。","t":[15.326,18.288]},{"kind":"stat","text":"助推，金星 + 地球×2。","t":[18.913,21.386]},{"kind":"stat","text":"小行星，2 颗。","t":[21.997,23.668]},{"kind":"stat","text":"木星入轨，1995.12.07。","t":[24.28,27.554]},{"kind":"fact","text":"1989年，地球发射。","t":[28.179,30.571]},{"kind":"fact","text":"1990年，金星飞掠。","t":[31.196,33.546]},{"kind":"fact","text":"1990年，地球助推。","t":[34.171,36.467]},{"kind":"fact","text":"1991年，Gaspra。","t":[37.079,39.062]},{"kind":"fact","text":"1993年，Ida。","t":[39.674,41.59]},{"kind":"fact","text":"1995年，木星入轨。","t":[42.201,44.443]},{"kind":"fact","text":"2003年，任务终章。","t":[45.068,47.337]},{"kind":"fact","text":"说明，行星尺寸、距离与速度为教学示意，非真实比例。。","t":[47.948,53.709]},{"kind":"src","text":"资料来源：NASA Science。","t":[54.334,56.535]}]},"tour_earth":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"地球发射，1989-10-18。局部飞掠。伽利略号随亚特兰蒂斯号发射，先进入日心轨道，随后借金星与地球引力助推获得前往木星的速度。","t":[0.104,15.53]},{"kind":"stat","text":"节点，地球发射。","t":[16.155,17.976]},{"kind":"stat","text":"日期，1989-10-18。","t":[18.601,21.644]},{"kind":"fact","text":"视图，已放大该天体，探测器正沿飞掠轨迹循环飞行；拖拽可绕其观察，点全景返回太阳系。。","t":[22.269,32.201]},{"kind":"fact","text":"路径，沿双曲线飞掠弧与巡航段组成的示意路线前进。。","t":[32.826,38.274]},{"kind":"fact","text":"说明，轨道、公转与飞掠高度均为教学示意，非真实比例。。","t":[38.899,45.054]},{"kind":"src","text":"资料来源：NASA Science。","t":[45.679,47.88]}]},"tour_venus":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"金星飞掠，1990-02-10。局部飞掠。第一次引力助推，飞掠高度约 16,000 公里；借金星引力改变轨道，返回地球方向。","t":[0.104,13.927]},{"kind":"stat","text":"节点，金星飞掠。","t":[14.552,16.386]},{"kind":"stat","text":"日期，1990-02-10。","t":[17.011,19.878]},{"kind":"fact","text":"视图，已放大该天体，探测器正沿飞掠轨迹循环飞行；拖拽可绕其观察，点全景返回太阳系。。","t":[20.503,30.435]},{"kind":"fact","text":"路径，沿双曲线飞掠弧与巡航段组成的示意路线前进。。","t":[31.06,36.508]},{"kind":"fact","text":"说明，轨道、公转与飞掠高度均为教学示意，非真实比例。。","t":[37.133,43.288]},{"kind":"src","text":"资料来源：NASA Science。","t":[43.913,46.114]}]},"tour_earth2":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"地球助推，1990-12-08。局部飞掠。第二次飞掠地球获得关键加速；1992 年再次飞掠地球，完成 VEEGA 引力助推链。","t":[0.104,14.361]},{"kind":"stat","text":"节点，地球助推。","t":[14.986,16.78]},{"kind":"stat","text":"日期，1990-12-08。","t":[17.391,20.38]},{"kind":"fact","text":"视图，已放大该天体，探测器正沿飞掠轨迹循环飞行；拖拽可绕其观察，点全景返回太阳系。。","t":[21.005,30.937]},{"kind":"fact","text":"路径，沿双曲线飞掠弧与巡航段组成的示意路线前进。。","t":[31.562,37.011]},{"kind":"fact","text":"说明，轨道、公转与飞掠高度均为教学示意，非真实比例。。","t":[37.636,43.791]},{"kind":"src","text":"资料来源：NASA Science。","t":[44.416,46.617]}]},"tour_gaspra":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"Gaspra，1991-10-29。局部飞掠。飞掠小行星 951 Gaspra，完成人类首次小行星近距离飞掠与成像。","t":[0.104,12.459]},{"kind":"stat","text":"节点，Gaspra。","t":[13.084,14.552]},{"kind":"stat","text":"日期，1991-10-29。","t":[15.163,18.37]},{"kind":"fact","text":"视图，已放大该天体，探测器正沿飞掠轨迹循环飞行；拖拽可绕其观察，点全景返回太阳系。。","t":[18.995,28.927]},{"kind":"fact","text":"路径，沿双曲线飞掠弧与巡航段组成的示意路线前进。。","t":[29.552,35.0]},{"kind":"fact","text":"说明，轨道、公转与飞掠高度均为教学示意，非真实比例。。","t":[35.625,41.78]},{"kind":"src","text":"资料来源：NASA Science。","t":[42.405,44.606]}]},"tour_ida":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"Ida，1993-08-28。局部飞掠。飞掠小行星 243 Ida，并发现其卫星 Dactyl——人类首次确认的小行星卫星。","t":[0.104,13.356]},{"kind":"stat","text":"节点，Ida。","t":[13.981,15.312]},{"kind":"stat","text":"日期，1993-08-28。","t":[15.924,19.062]},{"kind":"fact","text":"视图，已放大该天体，探测器正沿飞掠轨迹循环飞行；拖拽可绕其观察，点全景返回太阳系。。","t":[19.688,29.62]},{"kind":"fact","text":"路径，沿双曲线飞掠弧与巡航段组成的示意路线前进。。","t":[30.245,35.693]},{"kind":"fact","text":"说明，轨道、公转与飞掠高度均为教学示意，非真实比例。。","t":[36.318,42.473]},{"kind":"src","text":"资料来源：NASA Science。","t":[43.098,45.299]}]},"tour_jupiter":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"木星入轨，1995-12-07。局部飞掠。轨道器进入木星轨道，大气探测器同日进入木星大气；此后 8 年绕木星 34 圈。","t":[0.104,14.076]},{"kind":"stat","text":"节点，木星入轨。","t":[14.688,16.454]},{"kind":"stat","text":"日期，1995-12-07。","t":[17.079,20.082]},{"kind":"fact","text":"视图，已放大该天体，探测器正沿飞掠轨迹循环飞行；拖拽可绕其观察，点全景返回太阳系。。","t":[20.707,30.639]},{"kind":"fact","text":"路径，沿双曲线飞掠弧与巡航段组成的示意路线前进。。","t":[31.264,36.712]},{"kind":"fact","text":"说明，轨道、公转与飞掠高度均为教学示意，非真实比例。。","t":[37.337,43.492]},{"kind":"src","text":"资料来源：NASA Science。","t":[44.117,46.318]}]},"tour_final":{"voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","segments":[{"kind":"title","text":"任务终章，2003-09-21。局部飞掠。为保护可能拥有地下海洋的木卫二，伽利略号被有意送入木星大气，任务结束。","t":[0.104,13.261]},{"kind":"stat","text":"节点，任务终章。","t":[13.872,15.571]},{"kind":"stat","text":"日期，2003-09-21。","t":[16.182,19.293]},{"kind":"fact","text":"视图，已放大该天体，探测器正沿飞掠轨迹循环飞行；拖拽可绕其观察，点全景返回太阳系。。","t":[19.918,29.851]},{"kind":"fact","text":"路径，沿双曲线飞掠弧与巡航段组成的示意路线前进。。","t":[30.476,35.924]},{"kind":"fact","text":"说明，轨道、公转与飞掠高度均为教学示意，非真实比例。。","t":[36.549,42.704]},{"kind":"src","text":"资料来源：NASA Science。","t":[43.329,45.53]}]}};
+/* PROBE_VOICE_MODULE */
+const Voice = (() => {
+  const STEM = "Galileo";
+  let audio=null, meta=null, playing=false, active=-1, rate=1, lastKey='';
+  const $v = s => document.querySelector(s);
+  function keyOf(){
+    if(state.mode==='mission' && state.milestone!==null) return 'm'+state.milestone;
+    if((state.mode==='flyby'||state.mode==='tour') && state.tourFocus==='stop') return 'tour_'+state.tourStop;
+    if(state.mode==='flyby'||state.mode==='tour') return 'tourSystem';
+    if(state.mode==='explode') return 'explode';
+    if(state.mode==='cruise') return 'cruise';
+    if(state.selected) return state.selected;
+    return 'overview';
+  }
+  function ensureAudio(){
+    if(!audio){ audio=new Audio(); audio.preload='auto'; audio.addEventListener('ended',()=>stop()); window.__probeVoiceAudio=audio; }
+    return audio;
+  }
+  function nodes(){ return [...document.querySelectorAll('#panelBody .info-lead,#panelBody .stat-grid .stat,#panelBody .fact-list .fact,#panelBody .src')]; }
+  function clearHL(){ nodes().forEach(n=>{n.classList.remove('voice-hl');const b=n.querySelector('.voice-btn');if(b)b.classList.remove('playing');}); const r=$v('#voiceReadCard');if(r)r.classList.remove('playing'); }
+  function stop(){ if(audio)audio.pause(); playing=false; active=-1; clearHL(); }
+  function tick(){
+    if(!playing||!audio||!meta)return;
+    const t=audio.currentTime, segs=meta.segments||[]; let idx=-1;
+    for(let i=0;i<segs.length;i++){const [a,b]=segs[i].t;if(t>=a-.12&&t<b+.12){idx=i;break;}}
+    if(idx!==active){
+      active=idx;clearHL();
+      const ns=nodes(); if(ns[idx]){ns[idx].classList.add('voice-hl');const b=ns[idx].querySelector('.voice-btn');if(b)b.classList.add('playing');}
+      const r=$v('#voiceReadCard');if(r&&idx===-1)r.classList.add('playing');
+    }
+  }
+  function play(key,index,btn){
+    const m=VOICE_META[key]; if(!m||!m.segments||!m.segments.length)return;
+    if(key!==lastKey){lastKey=key;decorate(key);}
+    stop(); meta=m;
+    const a=ensureAudio(), src='./voice/'+STEM+'/'+key+'.mp3';
+    const seg=index>=0?m.segments[index]:null; if(index>=0&&!seg)return;
+    const begin=()=>{
+      a.currentTime=index>=0?Math.max(0,seg.t[0]-.04):0;
+      a.playbackRate=rate; playing=true;
+      if(btn)btn.classList.add('playing');
+      a.play().catch(()=>stop());
+    };
+    if(a.getAttribute('src')!==src){ a.src=src; const once=()=>{a.removeEventListener('loadedmetadata',once);begin();}; a.addEventListener('loadedmetadata',once); a.load(); }
+    else if(a.readyState>=1)begin();
+    else { const once=()=>{a.removeEventListener('loadedmetadata',once);begin();}; a.addEventListener('loadedmetadata',once); }
+  }
+  function playCurrent(btn){ const k=keyOf(); play(k,-1,btn); }
+  function setRate(v){ rate=v; if(audio)audio.playbackRate=v; }
+  function decorate(key){
+    lastKey=key;
+    const ns=nodes(), m=VOICE_META[key];
+    document.querySelectorAll('#panelBody .voice-btn').forEach(b=>b.remove());
+    if(!m||!m.segments)return;
+    ns.forEach((n,i)=>{
+      if(i>=m.segments.length)return;
+      const b=document.createElement('button');b.className='voice-btn';b.textContent='♪';b.title='朗读这一段';
+      b.addEventListener('click',e=>{e.stopPropagation();play(key,i,b);});
+      n.appendChild(b);
+    });
+  }
+  setInterval(tick,100);
+  const rb=$v('#voiceReadCard'); if(rb)rb.addEventListener('click',e=>{e.stopPropagation();playing?stop():playCurrent(rb);});
+  const rr=$v('#voiceRate'); if(rr)rr.addEventListener('input',()=>setRate(parseFloat(rr.value)));
+  const baseRender=renderPanel;
+  renderPanel=function(...args){ baseRender(...args); Voice.decorate(keyOf()); };
+  if(state.ready)Voice.decorate(keyOf());
+  window.__probeVoice={keyOf,play,playCurrent,stop,decorate,setRate,get playing(){return playing;},get rate(){return rate;}};
+  return {keyOf,play,playCurrent,stop,decorate,setRate};
+})();
+</script>
+</body>
+</html>

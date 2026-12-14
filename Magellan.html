@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>麦哲伦号 · 美国航天局交互模型</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='24' fill='%23e7bd86'/><ellipse cx='32' cy='32' rx='11' ry='24' fill='none' stroke='%238b5a32' stroke-width='3'/><circle cx='32' cy='32' r='4' fill='%23fff3d8'/></svg>">
+<meta name="description" content="麦哲伦号金星探测器交互模型：结构部件、爆炸图、雷达测绘与绕金星飞行模拟。">
+<meta name="author" content="+AI STUDIO">
+<meta name="theme-color" content="#0b0a0c">
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.js"}}
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b0a0c}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;color:#f1e6d5;-webkit-font-smoothing:antialiased;
+ background:radial-gradient(880px 620px at 70% 20%,rgba(118,68,36,.30),transparent 66%),radial-gradient(700px 560px at 20% 80%,rgba(70,44,24,.25),transparent 68%),linear-gradient(180deg,#0b0a0c,#100c0a)}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer}
+canvas{display:block}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+#leaders{position:fixed;inset:0;pointer-events:none;z-index:7;width:100%;height:100%}
+#leaders line{stroke:rgba(231,189,134,.30);stroke-width:1}
+.lbl{position:absolute;display:flex;align-items:center;gap:6px;padding:4px 9px 4px 7px;border-radius:9px;
+ background:rgba(20,14,10,.84);border:1px solid rgba(231,189,134,.22);backdrop-filter:blur(8px);
+ font-size:11.5px;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;
+ color:#f1e6d5;transition:opacity .22s,border-color .22s,background .22s,color .22s}
+.lbl i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 8px currentColor}
+.lbl:hover,.lbl.sel{color:#ffe0a8;border-color:rgba(255,214,150,.65);background:rgba(54,33,14,.94)}
+.lbl.note{pointer-events:none;color:#ffd79a;border-color:rgba(255,215,154,.30);font-size:10.5px}
+body.labels-off #labels,body.labels-off #leaders{opacity:0;pointer-events:none}
+
+#ui{position:fixed;inset:0;z-index:20;pointer-events:none}
+.topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:16px;padding:14px 18px;pointer-events:none}
+.brand{position:relative;pointer-events:auto;min-width:250px}
+.brand h1{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:600;letter-spacing:.05em;flex-wrap:wrap}
+.brand h1 b{color:#fff4e2}
+.brand h1 span{color:#c08a52;font-size:10.5px;letter-spacing:.16em;font-weight:400}
+.brand p{font-size:9.5px;letter-spacing:.14em;color:#9c8164;margin-top:4px}
+.brand-tag{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 8px;border-radius:7px;
+ font-size:10px;letter-spacing:.06em;color:#ffd79a;background:rgba(196,124,58,.16);border:1px solid rgba(231,168,96,.38);transition:.16s}
+.brand-tag:hover{color:#fff0d4;background:rgba(196,124,58,.30);border-color:rgba(255,202,136,.7)}
+.brand-tag::after{content:'▾';font-size:9px;opacity:.75}
+.brand-pop{position:absolute;left:0;top:58px;width:326px;padding:13px 14px 12px;border-radius:13px;
+ background:rgba(24,17,12,.97);border:1px solid rgba(231,168,96,.34);box-shadow:0 20px 60px rgba(0,0,0,.6);
+ backdrop-filter:blur(16px);pointer-events:auto;z-index:60;display:none}
+.brand-pop.show{display:block}
+.brand-pop h3{font-size:14px;color:#ffe0ad;margin-bottom:7px}
+.brand-pop p,.brand-pop div{font-size:11px;line-height:1.75;color:#cbb39a}
+.brand-pop a{color:#ffd79a;text-decoration:none;border-bottom:1px dotted rgba(255,215,154,.5)}
+.modes{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;
+ border-radius:12px;background:rgba(20,15,12,.78);border:1px solid rgba(231,189,134,.18);backdrop-filter:blur(12px);pointer-events:auto}
+.modes button{padding:7px 12px;border-radius:8px;font-size:11.5px;color:#b8a48d;white-space:nowrap;transition:.18s}
+.modes button:hover{color:#ffe0ad;background:rgba(196,124,58,.16)}
+.modes button.on{color:#1b1208;background:#e7bd86;font-weight:600;box-shadow:0 2px 14px rgba(231,189,134,.25)}
+.top-actions{display:flex;gap:6px;margin-left:auto;pointer-events:auto}
+.btn{padding:6px 11px;border-radius:8px;font-size:11px;color:#d7c3a8;background:rgba(30,22,16,.82);
+ border:1px solid rgba(231,189,134,.20);transition:.18s;white-space:nowrap}
+.btn:hover{color:#ffe0ad;border-color:rgba(255,215,154,.55);background:rgba(58,39,22,.9)}
+.btn.on{color:#1b1208;background:#e7bd86;border-color:#e7bd86;font-weight:600}
+.mode-tip{position:absolute;top:62px;left:50%;transform:translateX(-50%);font-size:10.5px;color:#9c8164;
+ letter-spacing:.06em;white-space:nowrap;pointer-events:none}
+.parts{position:absolute;top:96px;left:18px;width:206px;max-height:calc(100vh - 240px);display:flex;flex-direction:column;
+ border-radius:13px;background:rgba(20,15,12,.74);border:1px solid rgba(231,189,134,.16);backdrop-filter:blur(10px);pointer-events:auto}
+.parts-head{display:flex;align-items:center;justify-content:space-between;padding:11px 12px 9px;border-bottom:1px solid rgba(231,189,134,.12)}
+.parts-head h2{font-size:12px;font-weight:600;color:#ffe0ad;letter-spacing:.06em}
+.parts-head span{font-size:10px;color:#9c8164}
+.parts-list{overflow:auto;padding:6px}
+.parts-item{display:flex;align-items:center;gap:8px;width:100%;padding:7px 7px;border-radius:8px;text-align:left;transition:.16s}
+.parts-item:hover{background:rgba(196,124,58,.18)}
+.parts-item.on{background:rgba(196,124,58,.28)}
+.parts-item .num{width:19px;height:19px;flex:none;display:grid;place-items:center;border-radius:6px;
+ background:rgba(231,189,134,.12);color:#ffd79a;font-size:10px}
+.parts-item .txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.parts-item b{font-size:11.5px;font-weight:500;color:#ecdfcd}
+.parts-item small{font-size:9.5px;color:#9c8164;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel{position:absolute;top:96px;right:18px;width:308px;max-height:calc(100vh - 240px);display:flex;flex-direction:column;
+ border-radius:13px;background:rgba(20,15,12,.84);border:1px solid rgba(231,189,134,.20);backdrop-filter:blur(12px);pointer-events:auto}
+.panel-head{display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid rgba(231,189,134,.14)}
+.panel-head h2{font-size:12.5px;font-weight:600;color:#ffe0ad;flex:1}
+.badge{padding:2px 7px;border-radius:6px;font-size:9px;color:#c8a477;background:rgba(231,189,134,.12);border:1px solid rgba(231,189,134,.20)}
+.panel-close{display:none;font-size:18px;line-height:1;color:#9c8164}
+.panel-body{padding:12px;overflow:auto;font-size:11px;line-height:1.8;color:#d9c6ad}
+.panel-body h3{font-size:13px;color:#ffe0ad;margin-bottom:6px}
+.panel-body p{margin-bottom:9px}
+.panel-body .fact{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(231,189,134,.13)}
+.panel-body .fact:last-child{border-bottom:0}
+.panel-body .fact b{flex:none;width:60px;color:#ffd79a;font-weight:500}
+.panel-body .fact span{color:#c6b199}
+.panel-body .warn{margin-top:9px;padding:8px 9px;border-radius:8px;background:rgba(196,124,58,.12);
+ border:1px solid rgba(231,168,96,.25);color:#e3c69e;font-size:10.5px}
+.panel-body .src{margin-top:10px;font-size:9.5px;color:#8f7660}
+.panel-body .src a{color:#c8a477;text-decoration:none;border-bottom:1px dotted rgba(200,164,119,.5)}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(720px,calc(100vw - 36px));
+ padding:10px 12px 11px;border-radius:13px;background:rgba(20,15,12,.82);border:1px solid rgba(231,189,134,.18);
+ backdrop-filter:blur(12px);pointer-events:auto}
+.dock-top{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.dock-top h3{font-size:11.5px;color:#ffe0ad;font-weight:600}
+.dock-top small{font-size:9.5px;color:#9c8164}
+.spacer{flex:1}
+.timeline{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px}
+.mile{flex:1 0 96px;min-width:96px;padding:6px 8px;border-radius:8px;text-align:left;
+ background:rgba(231,189,134,.06);border:1px solid rgba(231,189,134,.12);transition:.18s}
+.mile:hover{background:rgba(196,124,58,.18)}
+.mile.on{background:rgba(196,124,58,.30);border-color:rgba(255,215,154,.55)}
+.mile b{display:block;font-size:11px;color:#ffd79a}
+.mile span{display:block;font-size:9.5px;color:#b8a48d;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subctrl{display:flex;align-items:center;gap:9px;margin-top:9px;padding-top:9px;border-top:1px solid rgba(231,189,134,.12)}
+.sublabel{font-size:10px;color:#b8a48d;white-space:nowrap}
+.subval{font-size:10px;color:#ffd79a;min-width:30px;text-align:right}
+.subctrl input[type=range]{flex:1;min-width:80px;accent-color:#e7bd86}
+.planet-tabs{display:flex;gap:4px}
+.planet-tabs button{padding:5px 9px;border-radius:7px;font-size:10px;color:#b8a48d;background:rgba(231,189,134,.07)}
+.planet-tabs button.on{color:#1b1208;background:#e7bd86;font-weight:600}
+.hint{position:absolute;left:18px;bottom:16px;font-size:9.5px;line-height:1.7;color:#8f7660;pointer-events:none}
+.credit{position:absolute;right:18px;bottom:16px;text-align:right;font-size:9.5px;line-height:1.7;color:#8f7660;pointer-events:auto}
+.credit a{color:#c8a477;text-decoration:none;border-bottom:1px dotted rgba(200,164,119,.5)}
+#loader{position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;gap:13px;
+ background:#0b0a0c;transition:opacity .55s}
+#loader.done{opacity:0;pointer-events:none}
+.spinner{width:36px;height:36px;border:2px solid rgba(231,189,134,.18);border-top-color:#e7bd86;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loadText{font-size:11.5px;letter-spacing:.14em;color:#c8a477}
+.load-track{width:150px;height:3px;border-radius:2px;background:rgba(231,189,134,.12);overflow:hidden}
+.load-bar{height:100%;width:24%;background:#e7bd86;border-radius:2px;animation:load 1.25s ease-in-out infinite}
+@keyframes load{0%{margin-left:-24%}100%{margin-left:100%}}
+#toast{position:fixed;left:50%;bottom:132px;transform:translate(-50%,10px);z-index:80;padding:8px 14px;border-radius:9px;
+ background:rgba(40,26,14,.94);border:1px solid rgba(255,215,154,.35);font-size:11px;color:#ffe0ad;
+ opacity:0;pointer-events:none;transition:.25s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#fatal{position:fixed;inset:0;z-index:95;display:none;place-content:center;justify-items:center;background:#0b0a0c}
+#fatal.show{display:grid}
+#fatal div{display:flex;flex-direction:column;gap:9px;align-items:center;text-align:center;font-size:12px;color:#d9c6ad}
+#fatal b{font-size:15px;color:#ffd79a}
+@media(max-width:900px){
+ .modes{left:12px;right:12px;top:52px;transform:none;max-width:none;justify-content:center;overflow-x:auto}
+ .modes button{padding:6px 9px;font-size:10.5px}
+ .mode-tip{top:98px;font-size:10px;max-width:calc(100vw - 28px);text-align:center;white-space:normal}
+ .parts{display:none}
+ .panel{top:auto;bottom:118px;left:12px;right:12px;width:auto;max-height:34vh;display:none}
+ .panel.show-mobile{display:flex}
+ .panel-close{display:block}
+ .dock{left:12px;right:12px;width:auto;bottom:10px;transform:none;padding:9px 10px 10px}
+ .hint,.credit{display:none}
+ .mile{flex:0 0 82px;min-width:82px}
+ .subctrl{flex-wrap:wrap;gap:6px}
+ .subctrl input[type=range]{flex:1 1 100%;order:3}
+ .planet-tabs{flex:1}
+ .lbl{font-size:10px;padding:3px 7px}
+ .brand{min-width:0}
+ .brand h1 span,.brand p{display:none}
+ .top-actions .btn{padding:5px 7px;font-size:10px}
+}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="labels"></div>
+
+<div id="ui">
+  <header class="topbar">
+    <div class="brand">
+      <h1><b>麦哲伦号</b><span>金星探测器</span><button class="brand-tag" id="brandTag" title="查看模型来源与资料说明">资料来源</button></h1>
+      <p>美国航天局官方模型 · 互动结构教学</p>
+      <div class="brand-pop" id="brandPop">
+        <h3>模型与资料说明</h3>
+        <p>三维模型来自美国航天局科学网「三维资源」中的麦哲伦号条目，文件发布于 2025 年 4 月 9 日，大小约 3.01 兆字节；署名：美国航天局／布莱恩·库曼奇克，美国航天局／克里斯蒂安·洛佩兹。</p>
+        <div>任务事实依据美国航天局麦哲伦号任务页；中文内容为教学整理。模型结构标注与拆解为教学示意，非工程图纸。</div>
+        <div style="margin-top:8px"><a href="https://science.nasa.gov/3d-resources/magellan/" target="_blank" rel="noopener">打开官方三维资源页</a></div>
+      </div>
+    </div>
+    <nav class="modes" id="modes">
+      <button class="on" data-mode="structure">结构解剖</button>
+      <button data-mode="explode">爆炸图</button>
+      <button data-mode="mission">任务档案</button>
+      <button data-mode="radar">雷达测绘</button>
+      <button data-mode="flyby">绕金星飞行</button>
+    </nav>
+    <div class="top-actions">
+      <button class="btn" id="btnRotate" title="自动旋转">旋转</button>
+      <button class="btn on" id="btnLabels" title="显示或隐藏标注">标注</button>
+      <button class="btn" id="btnReset" title="重置视角">复位</button>
+      <button class="btn on" id="btnBeacon" title="航标呼吸灯演示开关">航标灯</button>
+    </div>
+  </header>
+  <div class="mode-tip" id="modeTip">拖拽旋转 · 滚轮缩放 · 点击发光标记查看部件</div>
+
+  <aside class="parts">
+    <div class="parts-head"><h2>部件索引</h2><span id="partCount">8</span></div>
+    <div class="parts-list" id="partsList"></div>
+  </aside>
+
+  <aside class="panel" id="panel">
+    <div class="panel-head"><h2 id="panelTitle">任务概览</h2><span id="panelTag" class="badge">档案</span><button class="panel-close" id="panelClose" aria-label="关闭信息面板">×</button></div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+
+  <div class="dock">
+    <div class="dock-top">
+      <h3 id="dockTitle">任务时间轴</h3>
+      <small id="mileNote">点击节点查看关键事件</small>
+      <div class="spacer"></div>
+      <button class="btn" id="btnPlay">播放任务</button>
+    </div>
+    <div class="timeline" id="timeline"></div>
+    <div class="subctrl" id="explodeCtrl" hidden>
+      <span class="sublabel">分离程度</span>
+      <input type="range" id="explodeRange" min="0" max="100" value="0" aria-label="爆炸图分离程度">
+      <span class="subval" id="explodeVal">0%</span>
+      <button class="btn" id="explodeReset">合拢</button>
+    </div>
+    <div class="subctrl" id="flybyCtrl" hidden>
+      <div class="planet-tabs" id="viewTabs">
+        <button class="on" data-view="follow">跟随视角</button>
+        <button data-view="wide">全景视角</button>
+      </div>
+      <button class="btn" id="flybyPlay">暂停</button>
+      <span class="sublabel">速度</span>
+      <input type="range" id="flybySpeed" min="10" max="130" value="48" aria-label="绕行速度">
+    </div>
+    <div class="subctrl" id="radarCtrl" hidden>
+      <button class="btn on" id="pulsePlay">脉冲显示</button>
+      <span class="sublabel">呼吸频率</span>
+      <input type="range" id="pulseSpeed" min="10" max="120" value="55" aria-label="雷达脉冲频率">
+      <span class="subval" id="pulseVal">中</span>
+    </div>
+  </div>
+
+  <div class="hint"><b>左键拖拽</b> 旋转　<b>滚轮</b> 缩放（飞行跟随中亦可用）　<b>右键拖拽</b> 平移<br>标注为教学辅助，尺寸与距离非严格比例</div>
+  <div class="credit">模型来源：<a href="https://science.nasa.gov/3d-resources/magellan/" target="_blank" rel="noopener">美国航天局科学网 · 麦哲伦号</a><br>任务资料：美国航天局／喷气推进实验室</div>
+</div>
+
+<div id="loader"><div class="spinner"></div><p id="loadText">正在载入官方三维模型</p><div class="load-track"><div class="load-bar"></div></div></div>
+<div id="toast"></div>
+<div id="fatal"><div><b>模型载入失败</b><span id="fatalMsg">请通过本地网页服务器打开本文件，而不是直接双击本地路径。</span></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { DRACOLoader } from './vendor/DRACOLoader.js';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+
+const SRC = {
+  model:'https://science.nasa.gov/3d-resources/magellan/',
+  mission:'https://science.nasa.gov/mission/magellan/'
+};
+
+const PARTS = [
+  {id:'dish',num:'一',name:'高增益天线',tag:'抛物面天线',pos:[0,2.05,0],
+   view:{pos:[2.2,6.4,-6.6],target:[0,1.4,0]},
+   text:'直径约 3.7 米的抛物面天线是麦哲伦号最醒目的部件。测绘时它朝向金星地表，把合成孔径雷达的波束聚焦到一条约 25 公里宽的条带上；离开近心点时，同一面天线转向地球，把记录的雷达数据发回深空网络。',
+   facts:[['用途','雷达测绘与对地通信共用'],['口径','约 3.7 米'],['工作','先记录、后回传']]},
+  {id:'feed',num:'二',name:'天线馈源',tag:'雷达波束焦点',pos:[0,0.62,0],
+   view:{pos:[3.2,3.6,-5.2],target:[0,0.6,0]},
+   text:'馈源位于抛物面焦点附近，负责发射雷达脉冲并接收从金星地表反射回来的微弱回波。回波的往返时间给出距离，多普勒频移给出横向位置，两者结合生成雷达图像。',
+   facts:[['原理','测距＋多普勒定位'],['频率','约 2.4 吉赫'],['结果','根据地处理成图像']]},
+  {id:'bus',num:'三',name:'仪器舱',tag:'电子与数据中心',pos:[0,-1.15,0.9],
+   view:{pos:[5.6,-0.8,6.4],target:[0,-1.3,0]},
+   text:'多边形仪器舱内装有雷达电子设备、指令与数据计算机、磁带记录器等。探测器平台大量沿用了旅行者号、伽利略号、尤利西斯号和水手 9 号的备件，显著降低研制成本。',
+   facts:[['平台','三轴稳定'],['外形','多棱柱舱体'],['存储','双磁带记录器']]},
+  {id:'solar',num:'四',name:'太阳电池翼',tag:'能源系统',pos:[2.8,-1.0,0.15],
+   view:{pos:[7.6,1.6,6.8],target:[2.4,-1.0,0]},
+   text:'两片太阳电池翼从舱体两侧展开，向镍镉蓄电池充电。进入金星大气末端时，控制器还把电池翼调整到特定角度，利用大气阻力产生的力矩测量上层大气密度，这一实验俗称「风车实验」。',
+   facts:[['翼展','约 11.6 米'],['供电','约一千瓦量级'],['末端实验','风车实验']]},
+  {id:'motor',num:'五',name:'固体火箭发动机',tag:'金星入轨动力',pos:[0,-2.05,-1.25],
+   view:{pos:[4.2,-4.2,-5.4],target:[0,-1.9,-1.1]},
+   text:'探测器携带一台固体火箭发动机，在进入金星引力范围后点火，把飞掠轨道变成环绕轨道。它是整项任务最关键的一次机动：点火失败就意味着与金星擦肩而过。',
+   facts:[['作用','金星轨道插入'],['点火','一九九〇年八月'],['结果','进入近极椭圆轨道']]},
+  {id:'thruster',num:'六',name:'姿控推进器',tag:'轨道修正与动量卸载',pos:[1.55,-1.95,-1.5],
+   view:{pos:[5.0,-3.2,-4.6],target:[1.3,-1.9,-1.4]},
+   text:'肼燃料推进器负责途中的轨道修正、动量轮卸载以及后期降低近心点的机动。九十年代中期的气动刹车，也是靠精确控制这些小推力发动机配合大气阻力完成的。',
+   facts:[['工质','肼'],['任务','修正与卸载'],['后期','配合气动刹车']]},
+  {id:'sensor',num:'七',name:'姿态敏感器',tag:'星扫描器与太阳敏感器',pos:[0.95,-0.55,0.85],
+   view:{pos:[4.6,1.2,5.2],target:[0.8,-0.5,0.6]},
+   text:'太阳敏感器、星扫描器和惯性基准装置共同提供姿态基准，配合三个反作用轮实现三轴稳定。它们都是「感知」器件，不是发光的航标灯。',
+   facts:[['器件','太阳敏感器／星扫描器'],['执行','反作用轮'],['性质','感知姿态，不发光']]},
+  {id:'alt',num:'八',name:'测高仪天线',tag:'地形测量',pos:[0,0.22,1.35],
+   view:{pos:[2.8,2.6,6.0],target:[0,0.2,1.1]},
+   text:'测高仪使用独立的窄波束天线指向星下点，与合成孔径雷达同时工作，测量金星地表高程。它与雷达图像结合，生成了金星首份全球地形与重力资料。',
+   facts:[['目标','星下点高程'],['协同','与雷达同时采集'],['产出','全球地形图']]}
+];
+
+const MILESTONES = [
+  {year:'一九八九',name:'发射',date:'一九八九年五月四日',title:'首次由航天飞机发射的行星探测器',
+   text:'麦哲伦号由亚特兰蒂斯号航天飞机从肯尼迪航天中心送上太空，次日从货舱释放，随后由惯性上面级点火奔向金星。它是美国近十一年来首个深空行星探测器，也是首个由航天飞机发射的行星探测器。'},
+  {year:'一九九〇',name:'入轨',date:'一九九〇年八月十日',title:'进入金星轨道',
+   text:'经过三次中途轨道修正后抵达金星，进入约二百九十七公里乘八千四百六十三公里的近极椭圆轨道，倾角约八十五点五度。'},
+  {year:'一九九〇',name:'首轮测绘',date:'一九九〇年九月十五日',title:'开始雷达成像',
+   text:'首轮测绘周期长达二百四十三个地球日，也就是金星在探测器轨道下自转一周的时间。到一九九一年五月十五日，已获得约百分之八十三点七地表的清晰图像。'},
+  {year:'一九九二',name:'全球覆盖',date:'一九九二年九月十三日',title:'覆盖率达到百分之九十八',
+   text:'第二轮把覆盖率提高到百分之九十六，第三轮补充立体成像，最终完成约百分之九十八地表测绘，数据量约一千二百吉比特，远超当时此前所有美国行星任务的总和。'},
+  {year:'一九九三',name:'气动刹车',date:'一九九三年夏季',title:'把轨道压圆',
+   text:'控制器让探测器短暂进入金星大气最外层，利用大气阻力降低轨道远心点，把大椭圆轨道圆化，为后续高分辨率重力测量创造条件。'},
+  {year:'一九九四',name:'终章',date:'一九九四年十月十三日',title:'受控坠入并烧毁',
+   text:'在获取大气数据的最后一轮实验中，探测器按指令坠入金星大气。失去联系约十小时后，它在高温高压环境中烧毁，任务结束。'}
+];
+
+const EXPLODE_INFO = [
+  {node:'dish_etc',name:'高增益天线',dir:[0,2.5,0],color:'#ffd79a'},
+  {node:'tex_01',name:'太阳电池面',dir:[4.4,0.8,1.0],color:'#e7bd86'},
+  {node:'shiny_panel',name:'电池翼背板',dir:[-4.4,0.8,-1.0],color:'#c9d4e4'},
+  {node:'aluminum002',name:'仪器舱框架',dir:[0,-2.6,0],color:'#d9c6ad'},
+  {node:'aluminum',name:'推进与储箱组件',dir:[-1.3,-1.2,-2.2],color:'#b9a3e8'},
+  {node:'aluminum001',name:'姿控推进器',dir:[2.2,-2.0,-1.8],color:'#8fbaff'}
+];
+
+const VIEWS = {
+  overview:{pos:[9.6,6.4,13.4],target:[0,0,0]},
+  mobile:{pos:[10.4,7.2,19.0],target:[0,0,0]},
+  explode:{pos:[14.2,9.0,21.0],target:[0,0,0]},
+  radar:{pos:[11.0,11.5,15.0],target:[0,3.1,0]},
+  flybyWide:{pos:[0.4,7.4,15.2],target:[0,0,0]},
+  mission:{pos:[10.2,6.8,14.2],target:[0,0,0]}
+};
+const overviewView = () => innerWidth <= 900 ? VIEWS.mobile : VIEWS.overview;
+
+const state = {
+  mode:'structure',selected:null,milestone:null,labels:true,rotating:false,
+  playing:false,playTimer:null,ready:false,
+  explode:0,flybyPlaying:true,flybyAngle:0.4,flybySpeed:.48,flybyView:'follow',
+  pulseOn:true,pulseRate:.55,beacon:true,userZoomUntil:0
+};
+
+let renderer,scene,camera,controls,clock,model,center=new THREE.Vector3();
+let hotspotGroup=new THREE.Group(),explodeGroup=new THREE.Group(),radarGroup=new THREE.Group(),flybyGroup=new THREE.Group();
+let hotspotLabels=[],explodeLabels=[],explodeItems=[];
+let beam,pulseGlow,pulseRings=[],surfaceDisk,radarNote;
+let venus,venusOrbit,venusCraft,footprint,flybyNote;
+let beaconAnchor,beaconNote,beaconNodes=[];
+let fly=null,toastTimer=null,last=performance.now();
+
+function fatal(msg){ $('#fatalMsg').textContent=msg; $('#fatal').classList.add('show'); $('#loader').classList.add('done'); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1900); }
+
+async function init(){
+  try{
+    renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true,alpha:true,powerPreference:'high-performance'});
+  }catch(e){ fatal('浏览器未能创建三维画布，请检查硬件加速设置。'); return; }
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.18;
+
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.1,600);
+  camera.position.set(...overviewView().pos);
+  controls=new OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;controls.dampingFactor=.075;
+  controls.minDistance=4;controls.maxDistance=80;controls.autoRotateSpeed=.55;
+  controls.enableZoom=true;controls.zoomSpeed=1.35;controls.zoomToCursor=true;
+  controls.target.set(...overviewView().target);controls.update();
+
+  clock=new THREE.Clock();
+  scene.add(new THREE.HemisphereLight(0xffe6c4,0x241a14,2.0));
+  const key=new THREE.DirectionalLight(0xfff2dc,3.1);key.position.set(9,13,11);scene.add(key);
+  const fill=new THREE.DirectionalLight(0xffb877,1.0);fill.position.set(-11,2,-8);scene.add(fill);
+  const warm=new THREE.PointLight(0xffc27a,10,30,2);warm.position.set(2,-3,3);scene.add(warm);
+  makeStars();
+  scene.add(hotspotGroup,explodeGroup,radarGroup,flybyGroup);
+  buildUI();bindUI();
+
+  try{
+    const draco=new DRACOLoader();draco.setDecoderPath('./vendor/draco/');
+    const loader=new GLTFLoader();loader.setDRACOLoader(draco);
+    const gltf=await loader.loadAsync('./assets/models/magellan/Magellan.glb');
+    model=gltf.scene;
+    const box=new THREE.Box3().setFromObject(model);
+    const size=new THREE.Vector3();box.getSize(size);box.getCenter(center);
+    model.position.copy(center).multiplyScalar(-1);
+    model.scale.setScalar(9/Math.max(size.x,size.y,size.z));
+    model.updateMatrixWorld(true);
+    scene.add(model);
+
+    buildHotspots();buildExplode();buildRadar();buildBeacon();buildFlyby();
+    state.ready=true;
+    $('#loader').classList.add('done');
+    renderPanel();animate();
+    window.__magellan={state,scene,camera,renderer,controls,model,PARTS,MILESTONES,EXPLODE_INFO,setMode,setExplode,flyTo};
+  }catch(e){
+    console.error(e);
+    fatal('无法读取模型或解码器，请确认资源目录完整，并通过本地网页服务器打开本页。');
+  }
+}
+
+function makeStars(){
+  const n=1800,pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const r=80+Math.random()*110,th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
+    pos[i*3]=r*Math.sin(ph)*Math.cos(th);pos[i*3+1]=r*Math.cos(ph);pos[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffe6c4,size:.55,sizeAttenuation:true,transparent:true,opacity:.62})));
+}
+
+function buildUI(){
+  $('#partCount').textContent=PARTS.length;
+  $('#partsList').innerHTML=PARTS.map(h=>`<button class="parts-item" data-id="${h.id}"><span class="num">${h.num}</span><span class="txt"><b>${h.name}</b><small>${h.tag}</small></span></button>`).join('');
+  $('#timeline').innerHTML=MILESTONES.map((m,i)=>`<button class="mile" data-i="${i}"><b>${m.year}</b><span>${m.name}</span></button>`).join('');
+}
+
+function bindUI(){
+  $('#modes').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(b)setMode(b.dataset.mode);});
+  $('#partsList').addEventListener('click',e=>{const b=e.target.closest('.parts-item');if(b)selectPart(b.dataset.id);});
+  $('#timeline').addEventListener('click',e=>{const b=e.target.closest('.mile');if(b){setMilestone(+b.dataset.i);stopPlay();}});
+  $('#btnPlay').addEventListener('click',togglePlay);
+  $('#btnRotate').addEventListener('click',()=>{state.rotating=!state.rotating;controls.autoRotate=state.rotating;$('#btnRotate').classList.toggle('on',state.rotating);});
+  $('#btnLabels').addEventListener('click',()=>{state.labels=!state.labels;document.body.classList.toggle('labels-off',!state.labels);$('#btnLabels').classList.toggle('on',state.labels);});
+  $('#btnReset').addEventListener('click',()=>{flyTo(overviewView());toast('视角已复位');});
+  $('#brandTag').addEventListener('click',e=>{e.stopPropagation();$('#brandPop').classList.toggle('show');});
+  document.addEventListener('click',e=>{if(!e.target.closest('.brand'))$('#brandPop').classList.remove('show');});
+  $('#panelClose').addEventListener('click',()=>{$('#panel').classList.remove('show-mobile');});
+  $('#explodeRange').addEventListener('input',e=>setExplode(+e.target.value/100));
+  $('#explodeReset').addEventListener('click',()=>{setExplode(0);toast('结构已合拢');});
+  $('#viewTabs').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-view]');if(!b)return;
+    state.flybyView=b.dataset.view;
+    $$('#viewTabs button').forEach(x=>x.classList.toggle('on',x===b));
+    if(state.flybyView==='wide')flyTo(VIEWS.flybyWide);
+  });
+  $('#flybyPlay').addEventListener('click',()=>{
+    state.flybyPlaying=!state.flybyPlaying;
+    $('#flybyPlay').textContent=state.flybyPlaying?'暂停':'继续';
+  });
+  $('#flybySpeed').addEventListener('input',e=>{state.flybySpeed=(+e.target.value)/100;});
+  $('#pulsePlay').addEventListener('click',()=>{
+    state.pulseOn=!state.pulseOn;$('#pulsePlay').classList.toggle('on',state.pulseOn);
+    $('#pulsePlay').textContent=state.pulseOn?'脉冲显示':'脉冲关闭';
+  });
+  $('#pulseSpeed').addEventListener('input',e=>{state.pulseRate=(+e.target.value)/100;$('#pulseVal').textContent=state.pulseRate<.4?'慢':state.pulseRate<.8?'中':'快';});
+  $('#btnBeacon').addEventListener('click',()=>setBeacon(!state.beacon));
+  renderer.domElement.addEventListener('wheel',()=>{state.userZoomUntil=performance.now()+2800;},{passive:true});
+  addEventListener('resize',()=>{
+    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+  });
+}
+
+/* ---------- 热点 ---------- */
+function buildHotspots(){
+  PARTS.forEach(h=>{
+    const marker=new THREE.Mesh(new THREE.SphereGeometry(.085,14,10),
+      new THREE.MeshBasicMaterial({color:0xffd79a,transparent:true,opacity:.9}));
+    marker.position.set(...h.pos);marker.userData.id=h.id;hotspotGroup.add(marker);
+    h.marker=marker;
+    const lab=document.createElement('button');lab.className='lbl';lab.dataset.id=h.id;
+    lab.innerHTML=`<i></i>${h.name}`;lab.style.opacity='0';
+    $('#labels').appendChild(lab);h.label=lab;hotspotLabels.push(lab);
+    lab.addEventListener('click',e=>{e.stopPropagation();selectPart(h.id);});
+  });
+}
+
+function selectPart(id){
+  const h=PARTS.find(p=>p.id===id);if(!h)return;
+  state.selected=id;state.milestone=null;
+  PARTS.forEach(p=>{p.label.classList.toggle('sel',p.id===id);});
+  $$('.parts-item').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+  $$('#timeline .mile').forEach(b=>b.classList.remove('on'));
+  flyTo(h.view);renderPanel();
+  if(innerWidth<=900)$('#panel').classList.add('show-mobile');
+}
+
+function setMilestone(i){
+  state.milestone=clamp(i,0,MILESTONES.length-1);state.selected=null;
+  PARTS.forEach(p=>p.label.classList.remove('sel'));
+  $$('.parts-item').forEach(b=>b.classList.remove('on'));
+  $$('#timeline .mile').forEach((b,j)=>b.classList.toggle('on',j===state.milestone));
+  renderPanel();
+  if(innerWidth<=900)$('#panel').classList.add('show-mobile');
+}
+
+/* ---------- 爆炸图：直接分离官方模型的原始网格 ---------- */
+function buildExplode(){
+  const children=model.children.filter(o=>o.isMesh);
+  EXPLODE_INFO.forEach(info=>{
+    const key=info.node.replace(/[^a-z0-9]/gi,'').toLowerCase();
+    const obj=children.find(o=>o.name.replace(/[^a-z0-9]/gi,'').toLowerCase()===key);
+    if(!obj)return;
+    const from=obj.position.clone();
+    const to=from.clone().add(new THREE.Vector3(...info.dir));
+    const line=new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([from,to]),
+      new THREE.LineDashedMaterial({color:info.color,dashSize:.22,gapSize:.16,transparent:true,opacity:0})
+    );
+    line.computeLineDistances();model.add(line);
+    const lab=document.createElement('button');lab.className='lbl note';
+    lab.innerHTML=`<i></i>${info.name}`;lab.style.opacity='0';
+    $('#labels').appendChild(lab);
+    explodeLabels.push(lab);
+    explodeItems.push({obj,from,to,line,lab});
+  });
+  explodeGroup.visible=false;
+}
+
+function setExplode(v){
+  const t=clamp(+v,0,1);state.explode=t;
+  explodeItems.forEach((it,i)=>{
+    it.obj.position.lerpVectors(it.from,it.to,t);
+    it.obj.rotation.y=(i%2?.10:-.10)*t;
+    it.line.material.opacity=t*.42;
+  });
+  $('#explodeRange').value=Math.round(t*100);
+  $('#explodeVal').textContent=Math.round(t*100)+'%';
+  if(state.mode==='explode')renderPanel();
+}
+
+/* ---------- 雷达测绘示意 ---------- */
+function venusTexture(){
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=512;
+  const ctx=cv.getContext('2d');
+  const gr=ctx.createLinearGradient(0,0,0,512);
+  gr.addColorStop(0,'#c78948');gr.addColorStop(.5,'#e2b477');gr.addColorStop(1,'#b2763d');
+  ctx.fillStyle=gr;ctx.fillRect(0,0,1024,512);
+  for(let i=0;i<20;i++){
+    const y=Math.random()*512,h=4+Math.random()*20;
+    ctx.fillStyle=`rgba(${Math.random()>.5?'255,235,190':'124,72,36'},${.05+Math.random()*.11})`;
+    ctx.fillRect(0,y,1024,h);
+  }
+  ctx.save();ctx.filter='blur(9px)';
+  for(let i=0;i<150;i++){
+    ctx.fillStyle=`rgba(${Math.random()>.45?'255,231,184':'110,64,32'},${.06+Math.random()*.15})`;
+    ctx.beginPath();ctx.ellipse(Math.random()*1024,Math.random()*512,14+Math.random()*80,6+Math.random()*30,Math.random()*1.4,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+  for(let i=0;i<2600;i++){
+    ctx.fillStyle=`rgba(80,46,20,${Math.random()*.10})`;
+    ctx.fillRect(Math.random()*1024,Math.random()*512,1.4,1.4);
+  }
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+}
+
+function makeNote(text,color='#ffd79a'){
+  const n=document.createElement('div');n.className='lbl note';n.innerHTML=`<i></i>${text}`;
+  n.style.color=color;$('#labels').appendChild(n);return n;
+}
+
+function buildRadar(){
+  surfaceDisk=new THREE.Mesh(new THREE.CircleGeometry(4.6,72),
+    new THREE.MeshStandardMaterial({map:venusTexture(),roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.86}));
+  surfaceDisk.rotation.x=-Math.PI/2;surfaceDisk.position.y=6.15;radarGroup.add(surfaceDisk);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(4.6,.035,8,96),
+    new THREE.MeshBasicMaterial({color:0xffd79a,transparent:true,opacity:.42}));
+  rim.rotation.x=Math.PI/2;rim.position.y=6.15;radarGroup.add(rim);
+
+  beam=new THREE.Mesh(new THREE.ConeGeometry(2.5,3.9,48,1,true),
+    new THREE.MeshBasicMaterial({color:0xffca7a,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}));
+  beam.rotation.x=Math.PI;beam.position.y=4.2;radarGroup.add(beam);
+
+  pulseGlow=new THREE.Mesh(new THREE.SphereGeometry(.20,20,14),
+    new THREE.MeshBasicMaterial({color:0xffe0a8,transparent:true,opacity:.9,depthWrite:false}));
+  pulseGlow.position.set(0,2.25,0);radarGroup.add(pulseGlow);
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(.40,20,14),
+    new THREE.MeshBasicMaterial({color:0xffb661,transparent:true,opacity:.18,depthWrite:false}));
+  halo.position.set(0,2.25,0);radarGroup.add(halo);pulseGlow.userData.halo=halo;
+
+  for(let i=0;i<3;i++){
+    const r=new THREE.Mesh(new THREE.TorusGeometry(1,.028,8,64),
+      new THREE.MeshBasicMaterial({color:0xffe0a8,transparent:true,opacity:.4,depthWrite:false}));
+    r.rotation.x=Math.PI/2;radarGroup.add(r);pulseRings.push(r);
+  }
+  radarNote=makeNote('雷达脉冲为原理示意，并非实体航标灯');
+  radarGroup.visible=false;
+}
+
+/* ---------- 航标呼吸灯（教学示意动画） ---------- */
+function buildBeacon(){
+  const g=new THREE.Group();
+  g.position.set(0,2.85,0);
+  g.userData.beacon='anchor';
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.13,18,14),
+    new THREE.MeshBasicMaterial({color:0xffe0a8,transparent:true,opacity:.8,depthWrite:false}));
+  core.userData.beacon='core';
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),
+    new THREE.MeshBasicMaterial({color:0xff9a44,transparent:true,opacity:.14,depthWrite:false,side:THREE.BackSide}));
+  halo.userData.beacon='halo';
+  const light=new THREE.PointLight(0xffb661,1.0,3.4,2);
+  light.userData.beacon='light';
+  g.add(core,halo,light);
+  model.add(g);
+  beaconAnchor=g;
+  beaconNodes.push(core,halo,light);
+  beaconNote=makeNote('航标呼吸灯 · 教学示意，非真实装置');
+}
+
+function updateBeacon(t){
+  if(!state.beacon)return;
+  const s=.5+.5*Math.sin(t*2.1);
+  beaconNodes.forEach(n=>{
+    const k=n.userData.beacon;
+    if(k==='core'){n.scale.setScalar(.8+s*.55);n.material.opacity=.35+s*.62;}
+    else if(k==='halo'){n.scale.setScalar(.85+s*1.05);n.material.opacity=.05+s*.24;}
+    else if(k==='light')n.intensity=.3+s*1.8;
+  });
+}
+
+function setBeacon(on){
+  state.beacon=!!on;
+  beaconNodes.forEach(n=>{n.visible=state.beacon;});
+  $('#btnBeacon').classList.toggle('on',state.beacon);
+  if(!state.beacon&&beaconNote)beaconNote.style.opacity='0';
+  toast(state.beacon?'航标呼吸灯已开启（示意）':'航标呼吸灯已关闭');
+}
+
+/* ---------- 绕金星飞行 ---------- */
+function orbitPoint(angle){
+  return new THREE.Vector3(Math.cos(angle)*6.1,Math.sin(angle*2)*.55+.25,Math.sin(angle)*4.9);
+}
+function buildFlyby(){
+  venus=new THREE.Mesh(new THREE.SphereGeometry(3,64,32),
+    new THREE.MeshStandardMaterial({map:venusTexture(),roughness:1,metalness:0}));
+  flybyGroup.add(venus);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(3.14,48,24),
+    new THREE.MeshBasicMaterial({color:0xffc17a,transparent:true,opacity:.08,side:THREE.BackSide,depthWrite:false}));
+  flybyGroup.add(glow);
+  const pts=[];for(let i=0;i<=180;i++)pts.push(orbitPoint(i/180*Math.PI*2));
+  venusOrbit=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color:0xffd79a,transparent:true,opacity:.36}));
+  flybyGroup.add(venusOrbit);
+  venusCraft=model.clone(true);venusCraft.scale.setScalar(.20);
+  venusCraft.traverse(o=>{if(o.userData.beacon)beaconNodes.push(o);});
+  flybyGroup.add(venusCraft);
+  footprint=new THREE.Mesh(new THREE.RingGeometry(.30,.42,40),
+    new THREE.MeshBasicMaterial({color:0xffe0a8,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));
+  flybyGroup.add(footprint);
+  flybyNote=makeNote('绕行轨迹与尺寸为教学示意，非真实比例');
+  flybyGroup.visible=false;
+}
+
+function updateFlyby(dt){
+  if(state.flybyPlaying)state.flybyAngle+=dt*state.flybySpeed;
+  const p=orbitPoint(state.flybyAngle);
+  venusCraft.position.copy(p);
+  const toPlanet=p.clone().negate().normalize();
+  venusCraft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),toPlanet);
+  const dir=p.clone().normalize();
+  footprint.position.copy(dir).multiplyScalar(3.03);
+  footprint.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);
+  footprint.material.opacity=.55+.30*(.5+.5*Math.sin(clock.elapsedTime*3));
+  if(state.flybyView==='follow' && !fly && performance.now()>state.userZoomUntil){
+    const out=p.clone().normalize().multiplyScalar(4.3);
+    camera.position.lerp(p.clone().add(out).add(new THREE.Vector3(0,2.2,0)),.09);
+    controls.target.lerp(p.clone().multiplyScalar(.45),.12);
+  }
+}
+
+/* ---------- 相机与渲染 ---------- */
+function flyTo(v,dur=850){
+  fly={from:camera.position.clone(),to:new THREE.Vector3(...v.pos),
+       ft:controls.target.clone(),tt:new THREE.Vector3(...v.target),t0:performance.now(),dur};
+}
+
+function projectLabel(el,v){
+  const p=v.clone().project(camera);
+  const ok=p.z<1&&p.z>-1&&Math.abs(p.x)<1.12&&Math.abs(p.y)<1.12;
+  el.style.opacity=ok?'1':'0';
+  if(ok){
+    el.style.left=((p.x*.5+.5)*innerWidth)+'px';
+    el.style.top=((-p.y*.5+.5)*innerHeight)+'px';
+  }
+}
+
+function updateLabels(){
+  if(!state.labels)return;
+  if(state.mode==='structure'){
+    PARTS.forEach(h=>projectLabel(h.label,new THREE.Vector3(...h.pos)));
+    hotspotGroup.children.forEach((m,i)=>{m.scale.setScalar(1+.16*(.5+.5*Math.sin(clock.elapsedTime*2.4+i)));});
+  }else PARTS.forEach(h=>h.label.style.opacity='0');
+  if(state.mode==='explode'){
+    model.updateMatrixWorld(true);
+    explodeItems.forEach((it,i)=>{const v=new THREE.Vector3();it.obj.getWorldPosition(v);projectLabel(it.lab,v);});
+  }else explodeLabels.forEach(l=>l.style.opacity='0');
+  if(radarNote){if(state.mode==='radar')projectLabel(radarNote,new THREE.Vector3(0,6.4,0));else radarNote.style.opacity='0';}
+  if(flybyNote){if(state.mode==='flyby')projectLabel(flybyNote,new THREE.Vector3(0,3.5,0));else flybyNote.style.opacity='0';}
+  if(beaconNote){
+    if(state.beacon&&state.mode!=='flyby'){
+      model.updateMatrixWorld(true);
+      const v=new THREE.Vector3();beaconAnchor.getWorldPosition(v);v.y+=.42;
+      projectLabel(beaconNote,v);
+    }else beaconNote.style.opacity='0';
+  }
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  const now=performance.now();const dt=Math.min((now-last)/1000,.05);last=now;const t=clock.getElapsedTime();
+  if(fly){
+    const k=clamp((now-fly.t0)/fly.dur,0,1),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    camera.position.lerpVectors(fly.from,fly.to,e);
+    controls.target.lerpVectors(fly.ft,fly.tt,e);
+    if(k>=1)fly=null;
+  }
+  if(state.mode==='radar'&&state.pulseOn){
+    const s=.5+.5*Math.sin(t*state.pulseRate*6);
+    pulseGlow.scale.setScalar(.8+s*.65);pulseGlow.material.opacity=.4+s*.55;
+    pulseGlow.userData.halo.scale.setScalar(.9+s*.8);
+    pulseGlow.userData.halo.material.opacity=.08+s*.20;
+    beam.material.opacity=.05+s*.09;
+    pulseRings.forEach((r,i)=>{
+      const ph=(t*state.pulseRate*.7+i/pulseRings.length)%1;
+      r.position.y=2.35+ph*3.75;r.scale.setScalar(.35+ph*2.4);
+      r.material.opacity=(1-ph)*.42;
+    });
+  }
+  if(state.mode==='flyby')updateFlyby(dt);
+  updateBeacon(t);
+  controls.update();updateLabels();renderer.render(scene,camera);
+}
+
+/* ---------- 面板 ---------- */
+function renderPanel(){
+  if(!state.ready)return;
+  const body=$('#panelBody'),tag=$('#panelTag'),title=$('#panelTitle');
+  if(state.mode==='structure'){
+    if(state.selected){
+      const h=PARTS.find(p=>p.id===state.selected);
+      title.textContent=h.name;tag.textContent='部件';
+      body.innerHTML=`<h3>${h.tag}</h3><p>${h.text}</p>${h.facts.map(f=>`<div class="fact"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}`;
+    }else{
+      title.textContent='任务概览';tag.textContent='档案';
+      body.innerHTML=`<h3>首次测绘整个金星表面的探测器</h3>
+        <p>麦哲伦号是美国航天局最成功的深空任务之一。它于一九八九年五月四日由亚特兰蒂斯号航天飞机发射，一九九〇年八月十日进入金星轨道，用合成孔径雷达完成了对金星表面约百分之九十八的测绘。</p>
+        <div class="fact"><b>质量</b><span>约三千四百四十五公斤</span></div>
+        <div class="fact"><b>入轨</b><span>约二百九十七公里乘八千四百六十三公里，倾角八十五点五度</span></div>
+        <div class="fact"><b>周期</b><span>每个测绘周期二百四十三个地球日</span></div>
+        <div class="fact"><b>结局</b><span>一九九四年十月十三日受控坠入，约十小时后烧毁</span></div>
+        <div class="fact"><b>航标</b><span>没有实体航标灯；姿态依靠星扫描器、太阳敏感器、陀螺仪与反作用轮确定。页面里的呼吸灯是演示动画，可用右上角「航标灯」开关控制</span></div>
+        <div class="warn">点击左侧部件或模型上的发光标记，可查看该部件说明。</div>
+        <div class="src">资料：<a href="${SRC.mission}" target="_blank" rel="noopener">美国航天局麦哲伦号任务页</a></div>`;
+    }
+  }else if(state.mode==='mission'){
+    const m=MILESTONES[state.milestone===null?0:state.milestone];
+    title.textContent='任务档案';tag.textContent=m.year;
+    body.innerHTML=`<h3>${m.title}</h3><p><b>${m.date}</b></p><p>${m.text}</p>
+      <div class="fact"><b>阶段</b><span>${state.milestone===null?1:state.milestone+1} / ${MILESTONES.length}</span></div>
+      <div class="src">资料：<a href="${SRC.mission}" target="_blank" rel="noopener">美国航天局麦哲伦号任务页</a></div>`;
+  }else if(state.mode==='explode'){
+    title.textContent='结构爆炸图';tag.textContent='教学示意';
+    body.innerHTML=`<h3>按原始网格分组分离</h3><p>拖动下方滑杆，把官方模型中的六个原始网格沿不同方向拉开，观察天线、太阳翼、仪器舱与推进组件的空间关系。</p>
+      ${explodeItems.map((it,i)=>`<div class="fact"><b>${i+1}</b><span>${EXPLODE_INFO[i].name}</span></div>`).join('')}
+      <div class="warn">这是教学用分组分离，不是工程拆解图；模型内部并未建模到零部件级。</div>`;
+  }else if(state.mode==='radar'){
+    title.textContent='雷达测绘';tag.textContent='原理示意';
+    body.innerHTML=`<h3>先记录，再回传</h3>
+      <p>探测器飞越金星的近心点一侧时，天线朝向地表，合成孔径雷达、测高仪与辐射计同时采集数据；远离金星后，天线转向地球，把记录的数据发回深空网络。</p>
+      <div class="fact"><b>条带宽度</b><span>约二十五公里</span></div>
+      <div class="fact"><b>单次记录</b><span>约三十七分钟</span></div>
+      <div class="fact"><b>分辨率</b><span>约一百二十至三百米</span></div>
+      <div class="warn">关于“航标呼吸灯”：麦哲伦号没有飞机式航行灯或实体导航灯。画面中从天线焦点附近向外扩散的呼吸光，是对雷达脉冲序列的可视化示意，不是探测器上的真实灯具。</div>`;
+  }else if(state.mode==='flyby'){
+    title.textContent='绕金星飞行';tag.textContent='飞行模拟';
+    body.innerHTML=`<h3>近极椭圆测绘轨道</h3>
+      <p>麦哲伦号在约二百九十七公里乘八千四百六十三公里的椭圆轨道上绕金星运行，轨道倾角约八十五点五度，绕行一周约三点一五小时。每圈只在靠近金星的一段采集雷达数据。</p>
+      <div class="fact"><b>视角</b><span>${state.flybyView==='follow'?'跟随探测器':'观察整条轨道'}</span></div>
+      <div class="fact"><b>地表光圈</b><span>探测器正下方的测绘位置示意</span></div>
+      <div class="fact"><b>后期</b><span>一九九三年通过气动刹车把轨道圆化</span></div>
+      <div class="warn">金星纹理、轨道形状与探测器尺寸均为教学示意，非真实比例。</div>`;
+  }
+}
+
+/* ---------- 模式切换 ---------- */
+function setMode(mode){
+  if(!['structure','explode','mission','radar','flyby'].includes(mode))return;
+  state.mode=mode;state.selected=null;
+  if(mode==='mission')state.milestone=0;else state.milestone=null;
+  $$('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  $$('.parts-item').forEach(b=>b.classList.remove('on'));
+  PARTS.forEach(p=>p.label.classList.remove('sel'));
+  $$('#timeline .mile').forEach((b,i)=>b.classList.toggle('on',mode==='mission'&&i===0));
+
+  if(mode!=='explode'&&state.explode>0)setExplode(0);
+  model.visible=mode!=='flyby';
+  hotspotGroup.visible=mode==='structure';
+  radarGroup.visible=mode==='radar';
+  flybyGroup.visible=mode==='flyby';
+  explodeGroup.visible=mode==='explode';
+  $('#explodeCtrl').hidden=mode!=='explode';
+  $('#flybyCtrl').hidden=mode!=='flyby';
+  $('#radarCtrl').hidden=mode!=='radar';
+  $('#dockTitle').textContent=['explode','flyby','radar'].includes(mode)?'演示控制':'任务时间轴';
+  $('#mileNote').textContent=mode==='mission'?'点击节点查看关键事件':(['explode','flyby','radar'].includes(mode)?'教学示意':'点击标记查看部件');
+  $('#btnPlay').hidden=mode!=='mission';
+  controls.autoRotate=state.rotating&&mode==='structure';
+  controls.minDistance=mode==='flyby'?6:4;
+  controls.maxDistance=mode==='flyby'?80:40;
+
+  const tips={
+    structure:'拖拽旋转 · 滚轮缩放 · 点击发光标记查看部件',
+    explode:'拖动滑杆分离原始网格 · 观察主要系统布局',
+    mission:'点击时间轴节点，浏览任务关键阶段',
+    radar:'呼吸光为雷达脉冲示意 · 麦哲伦号没有实体航标灯',
+    flyby:'探测器沿示意轨道绕金星飞行 · 可切换跟随与全景视角'
+  };
+  $('#modeTip').textContent=tips[mode];
+
+  if(mode==='explode'){setExplode(state.explode);flyTo(VIEWS.explode);}
+  else if(mode==='radar')flyTo(VIEWS.radar);
+  else if(mode==='flyby'){
+    state.userZoomUntil=0;
+    if(state.flybyView==='wide')flyTo(VIEWS.flybyWide);else flyTo({pos:[9,5,10],target:[0,0,0]});
+  }
+  else if(mode==='mission')flyTo(VIEWS.mission);
+  else flyTo(overviewView());
+  renderPanel();
+  if(innerWidth<=900&&mode!=='structure')$('#panel').classList.add('show-mobile');
+  else if(innerWidth<=900)$('#panel').classList.remove('show-mobile');
+}
+
+/* ---------- 时间轴播放 ---------- */
+function togglePlay(){
+  if(state.playing){stopPlay();return;}
+  state.playing=true;$('#btnPlay').textContent='停止播放';
+  if(state.mode!=='mission')setMode('mission');
+  let i=0;setMilestone(i);
+  state.playTimer=setInterval(()=>{
+    i++;if(i>=MILESTONES.length){stopPlay();return;}setMilestone(i);
+  },2300);
+}
+function stopPlay(){
+  state.playing=false;clearInterval(state.playTimer);state.playTimer=null;
+  $('#btnPlay').textContent='播放任务';
+}
+
+init();
+</script>
+</body>
+</html>
