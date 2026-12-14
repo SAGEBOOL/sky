@@ -403,7 +403,7 @@
 <!-- V4.2 顶部导航：桌面横排，手机收进汉堡菜单 -->
 <nav id="topNav" aria-label="页面导航">
   <a class="tn-btn" href="station.html" title="返回在轨大型载人空间站">← 返回</a>
-  <a class="tn-btn tn-css" id="tnExplore" href="#" title="链接待定">探索CSS ↗</a>
+  <a class="tn-btn tn-css" id="tnExplore" href="CSS_V20.html" title="查看天宫空间站互动三维模型">探索CSS ↗</a>
 </nav>
 <header id="mobileBar">
   <div class="mb-title">国际空间站<span>ISS · V4.1</span></div>
@@ -416,7 +416,7 @@
 </header>
 <div id="tnMenu" aria-hidden="true">
   <a href="station.html">← 返回空间站</a>
-  <a class="tn-css" id="tnExploreM" href="#">探索CSS ↗</a>
+  <a class="tn-css" id="tnExploreM" href="CSS_V20.html">探索CSS ↗</a>
 </div>
 <div id="scrim"></div>
 <div id="statusBar"></div>
@@ -8399,21 +8399,9 @@ loading.style.display = 'none';
     if(e.key === 'Escape') closeMenu();
   });
 
-  // “探索CSS”链接待定：暂不跳转，给出提示
-  function pending(e){
-    e.preventDefault(); closeMenu();
-    var t = document.getElementById('toast');
-    if(t){
-      t.textContent = '「探索CSS」页面链接待定，敬请期待';
-      t.className = 'show warn';
-      clearTimeout(t._tm);
-      t._tm = setTimeout(function(){ t.className = ''; }, 2600);
-    }
-  }
-  var expDesktop = document.getElementById('tnExplore');
-  var expMobile  = document.getElementById('tnExploreM');
-  if(expDesktop) expDesktop.addEventListener('click', pending);
-  if(expMobile)  expMobile.addEventListener('click', pending);
+  // “探索CSS”已接上 CSS_V20.html，直接跳转（手机端点后收起菜单）
+  var expMobile = document.getElementById('tnExploreM');
+  if(expMobile) expMobile.addEventListener('click', closeMenu);
 })();
 
 </script>

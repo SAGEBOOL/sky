@@ -1492,11 +1492,6 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
     btn.addEventListener('click', e => {
       e.stopPropagation();
       const key = btn.dataset.station;
-      // 天宫空间站：点击直接跳转互动三维模型；国际空间站保持原交互
-      if (key === 'tiangong') {
-        window.location.href = 'CSS_V20.html';
-        return;
-      }
       pulseStation(btn, key);
     });
   });

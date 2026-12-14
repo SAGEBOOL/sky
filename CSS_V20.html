@@ -377,8 +377,61 @@ body.photo-clean .labels{visibility:hidden!important}
 body.ui-hidden #vCap,body.photo-clean #vCap{opacity:0!important;visibility:hidden!important}
 @media (max-width:900px){#vCap{max-width:calc(100vw - 32px);bottom:62px;font-size:10.5px}}
 
+/* ============ V2.2 顶部导航：返回 / 探索ISS ============ */
+#topNav{position:absolute;z-index:56;top:12px;left:50%;transform:translateX(-50%);
+  display:flex;gap:8px;align-items:center}
+#topNav .tn-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  font-size:11.5px;line-height:1;padding:8px 14px;border-radius:9px;text-decoration:none;
+  color:#dcecff;background:rgba(11,21,37,.82);border:1px solid rgba(120,170,230,.38);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap;cursor:pointer}
+#topNav .tn-btn:hover{background:rgba(40,90,150,.85);border-color:#38bdf8;color:#fff}
+#topNav .tn-iss{color:#ffd9a0;border-color:rgba(255,170,70,.45)}
+#topNav .tn-iss:hover{background:rgba(110,60,15,.85);border-color:#fbbf24;color:#fff}
+/* 状态条下移给导航让位 */
+#statusBar{top:48px}
+#tnMoreBtn{display:none}
+#tnMenu{position:absolute;z-index:57;right:12px;top:calc(50px + env(safe-area-inset-top,0px));
+  display:none;flex-direction:column;gap:4px;padding:8px;min-width:150px;
+  background:rgba(11,21,37,.97);border:1px solid rgba(120,170,230,.38);border-radius:11px;
+  box-shadow:0 14px 34px rgba(0,0,0,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#tnMenu.show{display:flex}
+#tnMenu a{display:block;font-size:12.5px;line-height:1.4;color:#dcecff;text-decoration:none;
+  padding:10px 12px;border-radius:7px;background:rgba(40,72,115,.3);white-space:nowrap}
+#tnMenu a:active,#tnMenu a:hover{background:rgba(78,168,255,.34);color:#fff}
+#tnMenu .tn-iss{color:#ffd9a0}
+@media (max-width:900px){
+  #topNav{display:none}
+  /* 汉堡按钮固定顶部中央，独立于两栏面板，避免压住面板标题 */
+  #tnMoreBtn{
+    display:inline-flex;
+    position:absolute!important;left:50%!important;right:auto!important;
+    top:calc(6px + env(safe-area-inset-top,0px))!important;
+    transform:translateX(-50%);z-index:58!important;
+    min-height:32px!important;padding:0 16px!important
+  }
+  #statusBar{top:calc(46px + env(safe-area-inset-top,0px))}
+}
+/* 纯净/拍照模式隐藏新导航 */
+body.ui-hidden #topNav,body.ui-hidden #tnMenu,
+body.photo-clean #topNav,body.photo-clean #tnMenu{
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+
 </style></head>
 <body>
+<!-- V2.2 顶部导航：桌面横排，手机收进汉堡菜单 -->
+<nav id="topNav" aria-label="页面导航">
+  <a class="tn-btn" href="station.html" title="返回在轨大型载人空间站">← 返回</a>
+  <a class="tn-btn tn-iss" href="ISS_V41.html" title="查看国际空间站互动三维模型">探索ISS ↗</a>
+</nav>
+<button id="tnMoreBtn" type="button" aria-label="更多导航" aria-expanded="false" aria-controls="tnMenu"
+  style="position:absolute;z-index:56;top:calc(8px + env(safe-area-inset-top,0px));left:8px;
+  min-height:34px;padding:0 11px;font-size:12px;border-radius:8px;
+  color:#dcecff;background:rgba(11,21,37,.86);border:1px solid rgba(120,170,230,.42)">☰</button>
+<div id="tnMenu" aria-hidden="true">
+  <a href="station.html">← 返回空间站</a>
+  <a class="tn-iss" href="ISS_V41.html">探索ISS ↗</a>
+</div>
 <header class="topbar"><div>
 <h1>天宫空间站 <span class="iss">TG</span><span class="sub">互动教学模型</span></h1>
 <p>中国自主建造的国家级太空实验室：天和核心舱居中，问天、梦天实验舱分列两侧，组成“T”字基本构型。拖动旋转，点任意部件，或跟着导览一步步认识它。</p></div>
@@ -2148,5 +2201,30 @@ window.__CSS_V2_READY=true;
 <div id="toast"></div>
 <div id="vCap"></div>
 <div id="vHint">左键拖拽旋转 · 滚轮缩放 · 单击部件查看信息 · F 全屏 / P 拍照 / H 隐藏界面</div>
+
+<script>
+/* V2.2 顶部导航：手机汉堡菜单 */
+(function(){
+  var menu = document.getElementById('tnMenu');
+  var moreBtn = document.getElementById('tnMoreBtn');
+  function closeMenu(){
+    menu.classList.remove('show');
+    menu.setAttribute('aria-hidden','true');
+    moreBtn.setAttribute('aria-expanded','false');
+  }
+  moreBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var open = !menu.classList.contains('show');
+    menu.classList.toggle('show', open);
+    menu.setAttribute('aria-hidden', open ? 'false' : 'true');
+    moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  menu.addEventListener('click', closeMenu);
+  document.addEventListener('click', function(e){
+    if(menu.classList.contains('show') && !menu.contains(e.target) && e.target !== moreBtn) closeMenu();
+  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeMenu(); });
+})();
+</script>
 
 </body></html>
