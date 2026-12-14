@@ -1342,7 +1342,8 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
         '设计寿命 10 年以上，可长期容纳 3 名航天员驻留，乘组轮换时最多 6 人同时在轨。',
         '舱外太阳翼展开跨度约 55 米，总质量约 90 吨，长期有人驻留开展空间科学实验。'
       ],
-      src: '图片来源：Wikimedia Commons · 资料：中国载人航天工程网 / CMSE'
+      src: '图片来源：Wikimedia Commons · 资料：中国载人航天工程网 / CMSE',
+      link: 'CSS_V20.html', linkText: '进入天宫空间站三维模型 →'
     }
   };
   Object.keys(STATION_DATA).forEach(k => {
@@ -1490,7 +1491,13 @@ body.stationMode .dataline,body.stationMode .srcline{text-shadow:0 1px 6px rgba(
   document.querySelectorAll('#stationScene .orbitalStation').forEach(btn => {
     btn.addEventListener('click', e => {
       e.stopPropagation();
-      pulseStation(btn, btn.dataset.station);
+      const key = btn.dataset.station;
+      // 天宫空间站：点击直接跳转互动三维模型；国际空间站保持原交互
+      if (key === 'tiangong') {
+        window.location.href = 'CSS_V20.html';
+        return;
+      }
+      pulseStation(btn, key);
     });
   });
 
