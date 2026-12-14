@@ -6044,8 +6044,8 @@ function makeAstronaut(){
   var dark  = metal(0x243247, {metalness:.35, roughness:.58});
   var red   = metal(0xc8483a, {metalness:.20, roughness:.70});
   var blue  = metal(0x2f6fb5, {metalness:.25, roughness:.60});
-  var gold  = new T.MeshStandardMaterial({color:0xd9a63f, metalness:.94, roughness:.11,
-    emissive:0x2a1a04, emissiveIntensity:.55});
+  var gold  = new T.MeshStandardMaterial({color:0xf2c34e, metalness:.72, roughness:.16,
+    emissive:0x8a5a10, emissiveIntensity:.95});   // V4.4 面罩提亮，与白色舱服对比更醒目
   var lamp  = new T.MeshBasicMaterial({color:0xfff4cf});
   function C(rt,rb,h,mat,parent,x,y,z){
     var m = mesh(new T.CylinderGeometry(rt,rb,h,18), mat, parent);
@@ -6149,8 +6149,8 @@ function makeAstronaut(){
     el.userData.baseX = el.rotation.x;
     /* V4.3 · 膝关节改为与小腿同材质、同量级的白色织物球；
        旧版是突出的灰色金属球（r1*.90 > 小腿半径），像裸露轴承。 */
-    if(isArm) S(r1*.90,joint,el,0,0,0);
-    else      S(r2*1.08,suit,el,0,0,0);
+    /* 肘关节同膝关节：白色织物球，与臂管同量级（旧版灰色金属球像裸露轴承） */
+    S(r2*1.08,suit,el,0,0,0);
     C(r2,r2*.84,l2,suit,el,0,-l2/2,0);
     R(r2*.88,.030,fold,el,0,-l2*.42,0);
     R(r2*.86,.030,fold,el,0,-l2*.78,0);
@@ -6158,7 +6158,7 @@ function makeAstronaut(){
     if(isArm){
       S(.23,dark,end,0,-.10,0,1,.90,.85);          // 手套
       S(.10,dark,end,side*.20,-.06,.10);           // 拇指
-      R(.20,.035,joint,end,0,0,0);                 // 腕环
+      R(.20,.028,fold,end,0,0,0);                  // 腕环（浅织物）
       B(.03,.16,.20,red,pivot,side*r1*1.08,-l1*.45,0);  // 臂章
     } else {
       B(.44,.30,.68,dark,end,0,-.14,.14);          // 靴
@@ -6292,21 +6292,25 @@ function updateAstro(dt){
     astro.body.quaternion.slerp(ASTRO_NEUTRAL, Math.min(1, dt*.28));
   }
 
-  /* 失重浮沉与缓慢翻滚：静止时也不会"站直" */
-  astro.drift.rotation.y += dt*.085;
-  astro.drift.rotation.z = Math.sin(t*.38)*.055;
-  astro.drift.position.y = Math.sin(t*.72)*.16;
-  astro.drift.position.x = Math.sin(t*.29)*.07;
+  /* V4.4 失重漂浮：多频率叠加的呼吸式浮沉 + 缓慢摇摆翻滚。
+     旧版单一正弦 + 单向累加 y 轴自转，久看像机械钟摆；改为错相低频叠加，
+     静止时也不会"站直"，但绝无步态。 */
+  astro.drift.rotation.y = Math.sin(t*.13)*.22 + Math.sin(t*.077+.6)*.13;
+  astro.drift.rotation.z = Math.sin(t*.27)*.07 + Math.sin(t*.11+.8)*.035;
+  astro.drift.position.y = Math.sin(t*.51)*.19 + Math.sin(t*.23+1.1)*.09;
+  astro.drift.position.x = Math.sin(t*.19)*.09;
+  astro.drift.position.z = Math.sin(t*.31+.6)*.05;        // 新增纵深微动，漂浮更立体
 
-  /* 四肢只做低频、非交替的漂浮微动，不再是走路摆臂蹬腿 */
-  astro.armL.rotation.x = astro.armL.userData.baseX + Math.sin(t*.46)*.10;
-  astro.armR.rotation.x = astro.armR.userData.baseX + Math.sin(t*.46+1.2)*.10;
-  astro.armL.rotation.z = astro.armL.userData.baseZ + Math.sin(t*.31)*.045;
-  astro.armR.rotation.z = astro.armR.userData.baseZ + Math.sin(t*.31+.9)*.045;
-  astro.legL.rotation.x = astro.legL.userData.baseX + Math.sin(t*.34+.5)*.065;
-  astro.legR.rotation.x = astro.legR.userData.baseX + Math.sin(t*.34+1.8)*.065;
+  /* 四肢：互质低频 + 错相叠加，看着像失重舒展，不是走路摆臂蹬腿 */
+  astro.armL.rotation.x = astro.armL.userData.baseX + Math.sin(t*.43)*.13 + Math.sin(t*.17+1)*.04;
+  astro.armR.rotation.x = astro.armR.userData.baseX + Math.sin(t*.39+1.7)*.12 + Math.sin(t*.21)*.04;
+  astro.armL.rotation.z = astro.armL.userData.baseZ + Math.sin(t*.29)*.055 + Math.sin(t*.13)*.025;
+  astro.armR.rotation.z = astro.armR.userData.baseZ + Math.sin(t*.33+.9)*.055 + Math.sin(t*.11+2)*.025;
+  astro.legL.rotation.x = astro.legL.userData.baseX + Math.sin(t*.31+.5)*.085 + Math.sin(t*.12)*.03;
+  astro.legR.rotation.x = astro.legR.userData.baseX + Math.sin(t*.37+1.8)*.08 + Math.sin(t*.15+1.4)*.03;
   [astro.armL,astro.armR,astro.legL,astro.legR].forEach(function(o,i){
-    o.userData.elbow.rotation.x = o.userData.elbow.userData.baseX + Math.sin(t*.4+i*1.3)*.055;
+    o.userData.elbow.rotation.x = o.userData.elbow.userData.baseX
+      + Math.sin(t*.37+i*1.27)*.07 + Math.sin(t*.19+i*.8)*.025;
   });
 
   /* 安全绳：挂点随身体姿态变换，另一端系留在 S0 中央桁架 */
