@@ -1,0 +1,3215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>阿波罗 11 号 · 静海基地 | 三维互动复原</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap" />
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#040507;
+    --fg:#e9eef3;
+    --dim:#8d9aa7;
+    --dim2:#5f6c78;
+    --line:rgba(255,255,255,.13);
+    --line2:rgba(255,255,255,.07);
+    --accent:#ffb03a;
+    --cyan:#67cfdf;
+    --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,"Roboto Mono",monospace;
+  }
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--sans);overflow:hidden}
+  body{-webkit-font-smoothing:antialiased}
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+  /* ---------- 覆盖层 ---------- */
+  #vig{position:fixed;inset:0;pointer-events:none;z-index:2;
+    background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,0) 42%,rgba(0,0,0,.42) 100%);}
+  #grain{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.16;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.5'/></svg>");}
+
+  /* ---------- 顶部标题 ---------- */
+  #hdr{position:fixed;left:0;right:0;top:0;z-index:6;padding:20px 26px 0;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:16px;pointer-events:none}
+  #hdr .left{display:flex;flex-direction:column;gap:6px}
+  .brand{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:#cfd8e1;text-transform:uppercase}
+  .brand i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px 2px rgba(255,176,58,.65);display:block}
+  #hdr h1{margin:0;font-family:"Noto Serif SC",var(--sans);font-weight:700;font-size:clamp(19px,2.2vw,27px);letter-spacing:.05em}
+  #hdr .sub{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.04em}
+  #hdr .right{text-align:right;font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.85;white-space:nowrap}
+  #hdr .right b{color:#dfe7ee;font-weight:500}
+
+  /* ---------- 左侧章节卡 ---------- */
+  #panel{position:fixed;left:26px;top:118px;width:330px;max-width:calc(100vw - 52px);z-index:6;
+    background:linear-gradient(180deg,rgba(10,14,18,.82),rgba(8,11,14,.6));
+    border:1px solid var(--line);border-left:2px solid var(--accent);
+    padding:16px 18px 15px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    transition:opacity .5s ease,transform .5s ease}
+  #panel .idx{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase}
+  #panel h2{margin:5px 0 0;font-size:19px;font-weight:500;letter-spacing:.06em}
+  #panel .time{font-family:var(--mono);font-size:11px;color:var(--cyan);margin-top:6px;letter-spacing:.03em}
+  #panel .desc{margin:11px 0 0;font-size:12.6px;line-height:1.85;color:#c3ccd5;font-weight:300}
+  #panel ul{margin:11px 0 0;padding:0;list-style:none;border-top:1px solid var(--line2);padding-top:9px}
+  #panel li{display:flex;justify-content:space-between;gap:12px;font-size:11.5px;line-height:1.7;color:var(--dim);padding:1px 0}
+  #panel li span:last-child{color:#e2e9ef;font-family:var(--mono);font-size:11px;text-align:right;white-space:nowrap}
+  #panel .src{margin-top:10px;font-family:var(--mono);font-size:9.5px;color:var(--dim2);line-height:1.6}
+
+  /* ---------- 底部章节导航 ---------- */
+  #rail{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:7;
+    display:flex;gap:2px;padding:5px;background:rgba(8,11,14,.78);border:1px solid var(--line);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);max-width:calc(100vw - 32px);overflow:auto}
+  #rail::-webkit-scrollbar{height:0}
+  .ch{appearance:none;border:0;background:transparent;color:var(--dim);cursor:pointer;
+    padding:9px 16px;display:flex;align-items:center;gap:9px;font-family:var(--sans);
+    transition:background .25s,color .25s;white-space:nowrap;flex:0 0 auto}
+  .ch .n{font-family:var(--mono);font-size:10px;color:var(--dim2);letter-spacing:.1em}
+  .ch .t{font-size:12.5px;letter-spacing:.08em}
+  .ch:hover{background:rgba(255,255,255,.05);color:#dbe4ec}
+  .ch.on{background:rgba(255,176,58,.13);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,176,58,.32)}
+  .ch.on .n{color:var(--accent)}
+  .ch.on .t{font-weight:500}
+
+  /* ---------- 右上工具 ---------- */
+  #tools{position:fixed;right:26px;top:118px;z-index:7;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+  .tb{appearance:none;border:1px solid var(--line);background:rgba(8,11,14,.72);color:#cfd8e1;
+    font-family:var(--sans);font-size:11.5px;letter-spacing:.08em;padding:8px 13px;cursor:pointer;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:.22s;display:flex;align-items:center;gap:7px}
+  .tb:hover{border-color:rgba(255,255,255,.32);color:#fff;background:rgba(20,26,32,.85)}
+  .tb.on{border-color:rgba(255,176,58,.45);color:var(--accent)}
+  .tb i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7;display:block}
+  .tb.on i{opacity:1;box-shadow:0 0 8px currentColor}
+
+  /* ---------- 左下 HUD ---------- */
+  #hud{position:fixed;left:26px;bottom:24px;z-index:5;font-family:var(--mono);font-size:10px;color:var(--dim2);line-height:1.9;letter-spacing:.05em;pointer-events:none}
+  #hud b{color:var(--dim);font-weight:400}
+  #hud .comp{display:flex;align-items:center;gap:8px;margin-bottom:4px;color:var(--dim)}
+  #compass{width:34px;height:34px;opacity:.85}
+
+  /* ---------- 右侧数据抽屉 ---------- */
+  #drawer{position:fixed;top:0;right:0;bottom:0;width:min(430px,92vw);z-index:20;
+    background:rgba(6,9,12,.96);border-left:1px solid var(--line);padding:26px 24px 60px;
+    overflow-y:auto;transform:translateX(101%);transition:transform .45s cubic-bezier(.22,.8,.3,1);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+  #drawer.open{transform:none}
+  #part{position:fixed;left:50%;bottom:196px;transform:translate(-50%,10px);width:min(470px,88vw);
+    background:rgba(8,11,15,.92);border:1px solid var(--line2);border-left:2px solid var(--accent);
+    padding:13px 16px 14px;z-index:19;opacity:0;pointer-events:none;transition:opacity .18s ease;
+    backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+  #part.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  #part h5{margin:0 0 6px;font-size:12.5px;font-weight:500;letter-spacing:.08em;color:#f0f5f8}
+  #part p{margin:0;font-size:11.5px;line-height:1.75;color:#b9c4cf;font-weight:300}
+  #part .x{position:absolute;right:10px;top:8px;background:none;border:0;color:var(--dim);cursor:pointer;font-size:15px;line-height:1}
+  #part .src{display:block;margin-top:7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--dim2);text-transform:uppercase}
+  #drawer h3{margin:0 0 4px;font-size:14px;font-weight:500;letter-spacing:.1em}
+  #drawer .hint{font-size:11px;color:var(--dim2);line-height:1.7;margin-bottom:18px;font-family:var(--mono)}
+  #drawer h4{margin:22px 0 8px;font-size:11px;font-family:var(--mono);letter-spacing:.18em;color:var(--accent);text-transform:uppercase;font-weight:400}
+  #drawer table{width:100%;border-collapse:collapse;font-size:11.5px}
+  #drawer td{padding:6px 0;border-bottom:1px solid var(--line2);vertical-align:top;line-height:1.65;color:#c2ccd6;font-weight:300}
+  #drawer td:first-child{color:var(--dim);width:44%;padding-right:12px}
+  #drawer td:last-child{font-family:var(--mono);font-size:11px;color:#e6edf3}
+  #drawer .srcs{list-style:none;padding:0;margin:6px 0 0}
+  #drawer .srcs li{font-size:11.5px;line-height:1.75;padding:7px 0;border-bottom:1px solid var(--line2);color:#c2ccd6;font-weight:300}
+  #drawer .srcs b{display:block;color:#e6edf3;font-weight:400;font-size:11.5px;font-family:var(--mono);letter-spacing:.02em}
+  #drawer .srcs a{color:var(--cyan);text-decoration:none;font-family:var(--mono);font-size:10.5px;word-break:break-all;opacity:.85}
+  #drawer .srcs a:hover{text-decoration:underline}
+  #closeD{position:absolute;top:18px;right:18px;width:30px;height:30px;border:1px solid var(--line);
+    background:transparent;color:var(--dim);cursor:pointer;font-size:15px;line-height:1;border-radius:2px}
+  #closeD:hover{color:#fff;border-color:#fff}
+
+  /* ---------- 照片弹窗 ---------- */
+  #photo{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
+    background:rgba(2,3,4,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:24px}
+  #photo.on{display:flex}
+  .pl-card{background:#0b0f13;border:1px solid var(--line);padding:14px;max-width:min(700px,94vw);max-height:90vh;overflow:auto}
+  .pl-card .frame{background:#000;border:1px solid #222;position:relative}
+  .pl-card img{display:block;width:100%;height:auto}
+  .pl-card .cap{font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.8;margin-top:10px;letter-spacing:.02em}
+  .pl-card .cap b{color:var(--accent);font-weight:400}
+  .pl-card .btns{display:flex;gap:8px;margin-top:12px}
+
+  /* ---------- 快门闪白 ---------- */
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:25;transition:opacity .09s ease-out}
+
+  /* ---------- 载入 ---------- */
+  #boot{position:fixed;inset:0;z-index:60;background:#040507;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;transition:opacity .8s ease}
+  #boot.done{opacity:0;pointer-events:none}
+  #boot .ring{width:44px;height:44px;border:1px solid rgba(255,255,255,.14);border-top-color:var(--accent);
+    border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #boot .txt{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase}
+  #boot .bar{width:180px;height:1px;background:rgba(255,255,255,.1);overflow:hidden}
+  #boot .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+
+  /* ---------- 字幕 ---------- */
+  #cap{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:8;
+    font-family:var(--sans);font-size:13px;letter-spacing:.08em;color:#fff;text-align:center;
+    padding:9px 18px;background:rgba(6,9,12,.62);border-left:1px solid rgba(255,176,58,.5);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:0;transition:opacity .5s ease;pointer-events:none;max-width:min(560px,90vw);line-height:1.7}
+  #cap.on{opacity:1}
+  #cap em{font-family:var(--mono);font-style:normal;font-size:10.5px;color:var(--accent);display:block;margin-top:3px;letter-spacing:.12em}
+
+  /* ---------- 底部控制条 ---------- */
+  #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:7;display:flex;align-items:center;
+    gap:12px;font-family:var(--mono);font-size:10px;color:var(--dim);opacity:0;transition:opacity .4s}
+  #bar.on{opacity:1}
+  #bar .pl{appearance:none;border:1px solid var(--line);background:rgba(8,11,14,.8);color:#dfe7ee;
+    width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px}
+  #bar .pl:hover{border-color:#fff}
+  #bar .track{width:min(240px,38vw);height:2px;background:rgba(255,255,255,.16);position:relative;cursor:pointer}
+  #bar .track i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);width:0}
+  #bar .track b{position:absolute;top:-4px;width:2px;height:10px;background:#fff;transform:translateX(-1px)}
+
+  /* ---------- 提示 ---------- */
+  #hint{position:fixed;right:26px;bottom:24px;z-index:5;font-family:var(--mono);font-size:10px;color:var(--dim2);
+    text-align:right;line-height:1.85;pointer-events:none;letter-spacing:.04em}
+
+  /* ---------- 朗读按钮 ---------- */
+  .timerow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .timerow .time{margin-top:0}
+  #ttsCh,.ttsbtn{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#cfd8e1;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;padding:4px 8px;cursor:pointer;white-space:nowrap;
+    transition:.2s;display:inline-flex;align-items:center;gap:4px}
+  #ttsCh:hover,.ttsbtn:hover{color:#fff;border-color:rgba(255,255,255,.34)}
+  #ttsCh.on,.ttsbtn.on{color:var(--accent);border-color:rgba(255,176,58,.55);background:rgba(255,176,58,.10)}
+  .ttsbtn{margin:0 0 14px}
+  #ttsPart{margin:6px 0 10px}
+
+  /* ---------- 章节卡折叠按钮（移动端） ---------- */
+  #panelToggle{display:none;position:absolute;right:8px;top:8px;appearance:none;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);color:var(--dim);font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
+    padding:4px 7px;cursor:pointer}
+  #panelToggle:hover{color:#fff;border-color:rgba(255,255,255,.35)}
+
+  @media (max-width:900px){
+    #panel{top:104px;width:290px;padding:13px 14px}
+    #panel .desc{font-size:12px;line-height:1.75}
+    #hdr{padding:14px 16px 0}
+    #hdr .right{display:none}
+    #tools{right:16px;top:96px}
+    #hud{left:16px;bottom:88px}
+    #hint{display:none}
+    #rail{bottom:14px}
+    .ch{padding:8px 11px}
+    .ch .t{font-size:11.5px}
+  }
+
+  /* ---------- 手机竖向：所有浮层重排 ---------- */
+  @media (max-width:820px){
+    #hdr{padding:11px 14px 0;gap:8px}
+    #hdr .brand{font-size:9px;letter-spacing:.15em}
+    #hdr h1{font-size:17.5px;letter-spacing:.03em}
+    #hdr .sub{font-size:8.8px;letter-spacing:0;color:#7c8996}
+
+    /* 工具条：换行堆叠成两列，不再竖排挤在右侧 */
+    #tools{left:12px;right:12px;top:86px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:stretch}
+    .tb{font-size:10.5px;letter-spacing:.02em;padding:7px 4px;gap:4px;justify-content:center;white-space:nowrap;overflow:hidden}
+    .tb i{width:4px;height:4px}
+
+    #panel{left:12px;right:12px;width:auto;max-width:none;top:154px;max-height:44vh;overflow-y:auto;
+      padding:11px 13px 11px;border-left-width:2px}
+    #panel h2{font-size:16px;margin-top:3px}
+    #panel .idx{font-size:9px}
+    #panel .time{font-size:10px}
+    .timerow{gap:8px;margin-top:5px}
+    #ttsCh{font-size:9px;padding:3px 7px;letter-spacing:.06em}
+    #panel .desc{font-size:11.6px;line-height:1.72;margin-top:7px}
+    #panel ul{padding-top:7px;margin-top:8px}
+    #panel li{font-size:10.8px;line-height:1.62}
+    #panel li span:last-child{font-size:10.5px}
+    #panel .src{font-size:8.8px}
+    #panelToggle{display:block}
+    #panel.min{max-height:none}
+    #panel.min .desc,#panel.min ul,#panel.min .src{display:none}
+    #panel.min{padding-bottom:9px}
+
+    #hud,#hint{display:none}
+
+    /* 章节导航：2×2 堆叠 */
+    #rail{left:12px;right:12px;transform:none;bottom:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:2px;max-width:none;overflow:visible;padding:4px}
+    .ch{padding:8px 4px;justify-content:center;gap:6px;min-width:0;overflow:hidden}
+    .ch .t{font-size:11px;letter-spacing:.05em}
+    .ch .n{font-size:9px;letter-spacing:.04em}
+
+    #bar{bottom:104px;gap:9px}
+    #bar .track{width:min(220px,58vw)}
+    #bar .pl{width:28px;height:28px}
+
+    #cap{bottom:134px;font-size:11.6px;padding:7px 12px;max-width:92vw;line-height:1.6}
+    #cap em{font-size:9.5px}
+
+    #part{left:12px;right:12px;width:auto;bottom:208px;transform:translateY(8px);padding:11px 13px 12px}
+    #part.on{transform:none}
+    #part h5{font-size:12px}
+    #part p{font-size:10.8px;line-height:1.66}
+    #part .src{font-size:8.8px}
+
+    #drawer{width:100vw;padding:20px 14px 70px}
+    #drawer td:last-child{white-space:normal;word-break:break-word}
+    #drawer td:first-child{width:40%}
+    #drawer h3{font-size:13px}
+    #drawer table{font-size:11px}
+    #drawer td{font-size:11px}
+
+    #photo{padding:10px}
+    .pl-card{padding:9px;max-height:88vh;max-width:100%}
+    .pl-card .cap{font-size:9.4px;line-height:1.7;margin-top:8px}
+    .pl-card .btns{gap:6px;margin-top:9px}
+    .pl-card .btns .tb{flex:1;justify-content:center;padding:8px 6px}
+    #closeD{top:12px;right:12px}
+  }
+
+  @media (max-width:420px){
+    #hdr h1{font-size:16px}
+    #hdr .sub{display:none}
+    #panel{top:150px;max-height:40vh}
+    #bar{bottom:100px}
+  }
+
+/* ===== 顶部导航：返回 / 互探 ===== */
+#pgNav{position:fixed;z-index:90;top:14px;left:50%;transform:translateX(-50%);
+  display:flex;gap:8px;align-items:center}
+#pgNav a{display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  font-size:12px;line-height:1;padding:9px 15px;border-radius:9px;text-decoration:none;
+  color:#e8e6e1;background:rgba(16,19,24,.86);border:1px solid rgba(242,181,68,.42);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 6px 20px rgba(0,0,0,.45);white-space:nowrap;cursor:pointer;transition:.18s}
+#pgNav a:hover{background:rgba(242,181,68,.24);border-color:#f2b544;color:#fff}
+#pgNav a.alt{color:#ffd9a0;border-color:rgba(255,170,70,.5)}
+#pgNav a.alt:hover{background:rgba(110,60,15,.8);border-color:#fbbf24;color:#fff}
+#navMore{display:none}
+#navMenu{position:fixed;z-index:91;top:calc(52px + env(safe-area-inset-top,0px));left:50%;
+  transform:translateX(-50%);display:none;flex-direction:column;gap:4px;padding:8px;min-width:170px;
+  background:rgba(16,19,24,.97);border:1px solid rgba(242,181,68,.42);border-radius:11px;
+  box-shadow:0 14px 34px rgba(0,0,0,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#navMenu.show{display:flex}
+#navMenu a{display:block;font-size:13px;line-height:1.4;color:#e8e6e1;text-decoration:none;
+  padding:11px 13px;border-radius:7px;background:rgba(255,255,255,.06);white-space:nowrap}
+#navMenu a:active,#navMenu a:hover{background:rgba(242,181,68,.22);color:#fff}
+@media (max-width:760px){
+  #pgNav{display:none}
+  #navMore{display:inline-flex;position:fixed;z-index:90;
+    top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+    min-height:34px;padding:0 14px;font-size:12px;border-radius:9px;
+    color:#e8e6e1;background:rgba(16,19,24,.88);border:1px solid rgba(242,181,68,.46)}
+}
+
+</style>
+</head>
+<body>
+<nav id="pgNav" aria-label="页面导航">
+  <a href="rover.html" title="返回">← 返回</a>
+  <a class="alt" href="LunarRover.html" title="探索月球车">探索月球车 ↗</a>
+</nav>
+<button id="navMore" type="button" aria-label="更多导航" aria-expanded="false" aria-controls="navMenu">☰ 导航</button>
+<div id="navMenu" aria-hidden="true">
+  <a href="rover.html">← 返回</a>
+  <a href="LunarRover.html">探索月球车 ↗</a>
+</div>
+
+<canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="grain"></div>
+
+<header id="hdr">
+  <div class="left">
+    <div class="brand"><i></i>Apollo 11 · Tranquility Base</div>
+    <h1>静海基地 · 人类第一步</h1>
+    <div class="sub">0.674°N 23.473°E · 1969.07.20–21 UTC · 三维复原</div>
+  </div>
+  <div class="right">
+    <div>太阳高度 <b id="hSunEl">10.65°</b> · 方位 <b id="hSunAz">88.8°</b></div>
+    <div>重力 <b>1.62 m/s²</b> · 真空 · 无大气散射</div>
+    <div>视角 <b id="hCam">自由环视</b></div>
+  </div>
+</header>
+
+<aside id="panel">
+  <button id="panelToggle" aria-label="展开或收起章节信息">收起</button>
+  <div class="idx" id="pIdx">01 / 04 · LANDING</div>
+  <h2 id="pTitle">着陆</h2>
+  <div class="timerow">
+    <div class="time" id="pTime">1969-07-20 20:17:40 UTC · GET 102:45:39</div>
+    <button id="ttsCh" aria-label="朗读本章文字">▸ 朗读</button>
+  </div>
+  <p class="desc" id="pDesc"></p>
+  <ul id="pFacts"></ul>
+  <div class="src" id="pSrc"></div>
+</aside>
+
+<div id="tools">
+  <button class="tb" id="btnData"><i></i><span>任务数据</span></button>
+  <button class="tb" id="btnSrc"><i></i><span>资料来源</span></button>
+  <button class="tb on" id="btnStar"><i></i><span>星空：增强</span></button>
+  <button class="tb" id="btnEarth"><i></i><span>回望地球</span></button>
+  <button class="tb" id="btnReset"><i></i><span>复位视角</span></button>
+</div>
+
+<div id="hud">
+  <div class="comp">
+    <svg id="compass" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.18)" stroke-width=".7"/>
+      <g id="needle">
+        <path d="M20 6 L23 20 L20 18 L17 20 Z" fill="#ffb03a"/>
+        <path d="M20 34 L17 20 L20 22 L23 20 Z" fill="rgba(255,255,255,.28)"/>
+      </g>
+      <text x="20" y="4.4" font-size="4" fill="rgba(255,255,255,.5)" text-anchor="middle" font-family="monospace">N</text>
+    </svg>
+    <span id="hdg">航向 000°</span>
+  </div>
+  <div>静海 · 月海玄武岩平原 · 风化层厚约 3–6 m</div>
+  <div>登月舱「鹰」着陆点 · 太阳方位 88.8°（东）</div>
+</div>
+
+<div id="hint">拖动旋转 · 滚轮缩放 · 右键平移<br>点击登月舱任一部件可查看简介</div>
+
+<div id="cap"></div>
+
+<div id="bar">
+  <button class="pl" id="btnPlay">❚❚</button>
+  <div class="track" id="track"><i></i><b></b></div>
+  <span id="barTime">00:00</span>
+</div>
+
+<div id="rail"></div>
+
+<div id="drawer">
+  <button id="closeD">×</button>
+  <h3 id="drawerTitle">任务数据</h3>
+  <button id="ttsData" class="ttsbtn" aria-label="朗读本页文字">▸ 朗读本页</button>
+  <div class="hint" id="drawerHint">全部数值取自 NASA 公开资料，页面内不做推测性改写。</div>
+  <div id="drawerBody"></div>
+</div>
+
+<div id="part">
+  <button class="x" id="partClose">×</button>
+  <h5 id="partName"></h5>
+  <p id="partDesc"></p>
+  <button id="ttsPart" class="ttsbtn" data-idle="▸ 朗读部件">▸ 朗读部件</button>
+  <span class="src">NASA SP-4027 · Apollo 11 Mission Report</span>
+</div>
+
+<div id="photo">
+  <div class="pl-card">
+    <div class="frame"><img id="photoImg" alt="机位渲染照片" /></div>
+    <div class="cap" id="photoCap"></div>
+    <div class="btns">
+      <button class="tb" id="photoClose">关闭</button>
+      <button class="tb" id="photoSave">保存图像</button>
+    </div>
+  </div>
+</div>
+
+<div id="flash"></div>
+
+<div id="boot">
+  <div class="ring"></div>
+  <div class="txt">正在构建静海基地地形</div>
+  <div class="bar"><i id="bootBar"></i></div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://fastly.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+/* =====================================================================
+   阿波罗 11 号 · 静海基地三维复原
+   数据来源：NASA ALSJ / Apollo 11 Mission Report / NASA SP-214 / NSSDCA / LROC
+   ===================================================================== */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const DEG = Math.PI / 180;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+/* ---------------- 官方参数（全部来自 NASA 公开资料） ---------------- */
+const DATA = {
+  lat: 0.6741, lon: 23.4731,           // 着陆坐标（LROC 2016 更新：0.67416 / 23.47314）
+  gravity: 1.62,                       // 月面重力 m/s²
+  landingUTC: '1969-07-20 20:17:40 UTC',
+  landingGET: '102:45:39',
+  hatchGET: '109:07:33',
+  firstStepUTC: '1969-07-21 02:56:15',
+  sunElLanding: 10.65, sunAzLanding: 88.81,
+  sunElEva: 13.84, sunAzEva: 88.84,
+  earthEl: 59.30, earthAz: 272.88,
+  // 太阳高度随时间的变化：着陆 10.65° → 出舱 13.84°，共 3.19°/6.65 h
+  sunRatePerHour: (13.84 - 10.65) / 6.65
+};
+
+/* 地形关键地貌：均为报告中记载的位置与尺度 */
+const CRATERS = [
+  { x: 400, z: -60, r: 90, d: 30.0, name: 'West Crater', note: '180 m 直径 / 深 30 m / 约 400 m 以东' },
+  { x: 56, z: -4, r: 16.5, d: 3.6, name: 'Little West', note: '33 m 直径 / 约 50 m 以东' },
+  { x: -9.9, z: -2.4, r: 1.75, d: 0.52, name: '双坑 A', note: '双坑约 10 m 以西' },
+  { x: -12.1, z: -0.6, r: 1.25, d: 0.38, name: '双坑 B', note: '' }
+];
+
+/* 程序化细节坑：确定性随机，避开登月舱 8 m 范围 */
+(function makeSmallCraters() {
+  let s = 20250720;
+  const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let i = 0; i < 150; i++) {
+    const a = rnd() * Math.PI * 2;
+    const rad = 6 + Math.pow(rnd(), 0.55) * 210;
+    const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    if (Math.hypot(x, z) < 8) continue;
+    const r = 0.32 + Math.pow(rnd(), 2.4) * 5.2;
+    CRATERS.push({ x, z, r, d: r * (0.14 + rnd() * 0.13), small: true });
+  }
+})();
+
+/* ---------------- 噪声 ---------------- */
+function hash2(x, y) {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+function fbm(x, y, oct = 4) {
+  let s = 0, amp = 0.5, f = 1;
+  for (let i = 0; i < oct; i++) { s += amp * vnoise(x * f, y * f); f *= 2.03; amp *= 0.5; }
+  return s;
+}
+
+/* ---------------- 地形高度场 ---------------- */
+function craterProfile(c, x, z) {
+  const dx = x - c.x, dz = z - c.z;
+  const t = Math.sqrt(dx * dx + dz * dz) / c.r;
+  if (t > 2.8) return 0;
+  let h = 0;
+  if (t < 1) h -= c.d * (1 - t * t) * (0.86 + 0.14 * (1 - t));
+  h += c.d * 0.24 * Math.exp(-Math.pow((t - 1) / 0.34, 2));
+  h += c.d * 0.055 * Math.exp(-Math.pow((t - 1) / 1.05, 2));
+  return h;
+}
+const DETAIL_CUT = 170;   // 近场细节半径（m）
+
+function terrainH(x, z) {
+  let h = (fbm(x * 0.0055 + 11.3, z * 0.0055 + 7.9) - 0.5) * 3.4;
+  h += (fbm(x * 0.021 + 3.1, z * 0.021 + 9.4) - 0.5) * 0.9;
+  const near = Math.hypot(x, z) < DETAIL_CUT ? 1 : clamp(1 - (Math.hypot(x, z) - DETAIL_CUT) / 260, 0, 1);
+  h += (fbm(x * 0.16, z * 0.16) - 0.5) * 0.30 * near;
+  h += (fbm(x * 0.85, z * 0.85) - 0.5) * 0.055 * near;
+  for (let i = 0; i < CRATERS.length; i++) {
+    const c = CRATERS[i];
+    if (Math.abs(x - c.x) > c.r * 3 || Math.abs(z - c.z) > c.r * 3) continue;
+    h += craterProfile(c, x, z);
+  }
+  return h;
+}
+function terrainNormal(x, z, e = 0.35) {
+  const hL = terrainH(x - e, z), hR = terrainH(x + e, z);
+  const hD = terrainH(x, z - e), hU = terrainH(x, z + e);
+  const n = new THREE.Vector3(hL - hR, 2 * e, hD - hU).normalize();
+  return n;
+}
+
+/* ---------------- 天空几何：由 ALSJ 太阳高度/方位反解 ---------------- */
+/* 月面纬度 0.6875°N ≈ 天极几乎贴在正北地平线上；
+   由太阳的官方 alt/az 反解当地恒星时，即可把真实星表投影到月面天空。 */
+const OBS_LAT = 0.6875;
+const SUN_RA_AT_STEP = 120.28, SUN_DEC = 20.53;   // 太阳赤经赤纬（1969-07-21 02:56 UTC）
+function hourAngleFromAltAz(alt, az, lat, dec) {
+  const sinAlt = Math.sin(alt * DEG);
+  const c = (sinAlt - Math.sin(lat * DEG) * Math.sin(dec * DEG)) / (Math.cos(lat * DEG) * Math.cos(dec * DEG));
+  const H = Math.acos(clamp(c, -1, 1)) / DEG;
+  return az < 180 ? -H : H;    // 东半天空为负时角
+}
+const LST_AT_STEP = SUN_RA_AT_STEP + hourAngleFromAltAz(DATA.sunElEva, DATA.sunAzEva, OBS_LAT, SUN_DEC);
+
+function altAzOf(raDeg, decDeg, lstDeg, latDeg) {
+  const H = (lstDeg - raDeg) * DEG;
+  const phi = latDeg * DEG, d = decDeg * DEG;
+  const sinAlt = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(H);
+  const alt = Math.asin(clamp(sinAlt, -1, 1));
+  let az = Math.atan2(-Math.cos(d) * Math.sin(H), Math.sin(d) * Math.cos(phi) - Math.cos(d) * Math.sin(phi) * Math.cos(H));
+  az = (az / DEG + 360) % 360;
+  return { alt: alt / DEG, az };
+}
+/* 高度/方位 → 世界坐标方向（X 东，Y 上，Z 南） */
+function dirFromAltAz(altDeg, azDeg, out = new THREE.Vector3()) {
+  const alt = altDeg * DEG, az = azDeg * DEG;
+  out.set(Math.cos(alt) * Math.sin(az), Math.sin(alt), -Math.cos(alt) * Math.cos(az));
+  return out.normalize();
+}
+/* 真实星表：Hipparcos/Yale BSC 亮星子集（视星等 ≤ 5.2，共 2061 颗）
+   字段：[赤经°, 赤纬°, 视星等, B-V 色指数] */
+const STARS = [[101.29,-16.72,-1.4,0.009],[95.99,-52.7,-0.6,0.164],[-146.08,19.18,-0.1,1.239],[-140.1,-60.83,0,0.71],[-80.77,38.78,0,-0.001],[79.17,46,0.1,0.795],[78.63,-8.2,0.2,-0.03],[114.83,5.22,0.4,0.432],[24.43,-57.24,0.5,-0.158],[88.79,7.41,0.5,1.5],[-149.04,-60.37,0.6,-0.231],[-173.35,-63.1,0.8,-0.243],[-62.3,8.87,0.8,0.221],[68.98,16.51,0.9,1.538],[-158.7,-11.16,1,-0.235],[-112.65,-26.43,1.1,1.865],[116.33,28.03,1.2,0.991],[-15.59,-29.62,1.2,0.145],[-168.07,-59.69,1.3,-0.238],[-49.64,45.28,1.3,0.092],[152.09,11.97,1.4,-0.087],[-140.1,-60.84,1.4,0.9],[104.66,-28.97,1.5,-0.211],[81.28,6.35,1.6,-0.224],[81.57,28.61,1.6,-0.13],[113.65,31.89,1.6,0.034],[-172.21,-57.11,1.6,1.6],[-96.6,-37.1,1.6,-0.231],[84.05,-1.2,1.7,-0.184],[85.19,-1.94,1.7,-0.199],[138.3,-69.72,1.7,0.07],[-27.94,-46.96,1.7,-0.07],[51.08,49.86,1.8,0.481],[107.1,-26.39,1.8,0.671],[122.38,-47.34,1.8,-0.145],[165.93,61.75,1.8,1.061],[-166.49,55.96,1.8,-0.022],[-83.96,-34.38,1.8,-0.031],[89.88,44.95,1.9,0.077],[99.43,16.4,1.9,0.001],[125.63,-59.51,1.9,1.196],[131.18,-54.71,1.9,0.043],[-153.11,49.31,1.9,-0.099],[-107.83,-69.03,1.9,1.447],[-95.67,-43,1.9,0.406],[-53.59,-56.74,1.9,-0.118],[10.9,-17.99,2,1.019],[31.79,23.46,2,1.151],[37.95,89.26,2,0.636],[95.67,-17.96,2,-0.24],[141.9,-8.66,2,1.44],[154.99,19.84,2,1.128],[-76.18,-26.3,2,-0.134],[2.1,29.09,2.1,-0.038],[14.18,60.72,2.1,-0.046],[17.43,35.62,2.1,1.576],[30.97,42.33,2.1,1.37],[47.04,40.96,2.1,-0.003],[86.94,-9.67,2.1,-0.168],[177.26,14.57,2.1,0.09],[-148.33,-36.37,2.1,1.011],[-137.32,74.16,2.1,1.465],[-96.27,12.56,2.1,0.155],[-19.33,-46.88,2.1,1.61],[10.13,56.54,2.2,1.17],[120.9,-40,2.2,-0.269],[137,-43.43,2.2,1.665],[139.27,-59.28,2.2,0.189],[-169.62,-48.96,2.2,-0.023],[-159.02,54.93,2.2,0.057],[-126.33,26.71,2.2,0.032],[-90.85,51.49,2.2,1.521],[-54.44,40.26,2.2,0.673],[2.29,59.15,2.3,0.38],[83,-0.3,2.3,-0.175],[165.46,56.38,2.3,0.033],[-155.03,-53.47,2.3,-0.171],[-141.12,-42.16,2.3,-0.157],[-139.52,-47.39,2.3,-0.154],[-119.92,-22.62,2.3,-0.117],[-107.46,-34.29,2.3,1.144],[6.57,-42.31,2.4,1.083],[178.46,53.69,2.4,0.044],[-138.75,27.07,2.4,0.966],[-102.41,-15.72,2.4,0.059],[-94.38,-39.03,2.4,-0.171],[-33.95,9.88,2.4,1.52],[-14.06,28.08,2.4,1.655],[45.57,4.09,2.5,1.63],[111.02,-29.3,2.5,-0.083],[140.53,-55.01,2.5,-0.141],[-151.12,-47.29,2.5,-0.176],[-110.71,-10.57,2.5,0.038],[-48.45,33.97,2.5,1.021],[-40.36,62.59,2.5,0.257],[-13.81,15.21,2.5,-0.002],[28.66,20.81,2.6,0.165],[83.18,-17.82,2.6,0.211],[84.91,-34.07,2.6,-0.12],[89.93,37.21,2.6,-0.083],[168.53,20.52,2.6,0.128],[-177.91,-50.72,2.6,-0.128],[-176.05,-17.54,2.6,-0.107],[-171.4,-23.4,2.6,0.893],[-130.75,-9.38,2.6,-0.071],[-123.93,6.43,2.6,1.167],[-118.64,-19.81,2.6,-0.065],[-74.35,-29.88,2.6,0.062],[21.45,60.24,2.7,0.16],[74.25,33.17,2.7,1.49],[109.29,-37.1,2.7,1.616],[160.74,-64.39,2.7,-0.22],[161.69,-49.42,2.7,0.901],[-170.7,-69.14,2.7,-0.176],[-169.58,-1.45,2.7,0.368],[-151.33,18.4,2.7,0.58],[-135.37,-43.13,2.7,-0.184],[-116.41,-3.69,2.7,1.584],[-114,61.51,2.7,0.91],[-97.31,-37.3,2.7,-0.179],[-84.75,-29.83,2.7,1.38],[-63.44,10.61,2.7,1.507],[3.31,15.18,2.8,-0.19],[6.44,-77.25,2.8,0.618],[58.53,31.88,2.8,0.271],[76.96,-5.09,2.8,0.161],[82.06,-20.76,2.8,0.807],[83.86,-5.91,2.8,-0.21],[121.89,-24.3,2.8,0.458],[-176.21,-58.75,2.8,-0.193],[-159.85,-36.71,2.8,0.068],[-137.28,-16.04,2.8,0.147],[-126.21,-41.17,2.8,-0.216],[-121.21,-63.43,2.8,0.315],[-112.44,21.49,2.8,0.947],[-111.03,-28.22,2.8,-0.206],[-109.68,31.6,2.8,0.65],[-101.34,14.39,2.8,1.164],[-98.67,-55.53,2.8,1.479],[-97.39,52.3,2.8,0.954],[-97.04,-49.88,2.8,-0.136],[-94.13,4.57,2.8,1.168],[-83.01,-25.42,2.8,1.025],[29.69,-61.57,2.9,0.29],[44.57,-40.3,2.9,0.128],[46.2,53.51,2.9,0.716],[56.87,24.11,2.9,-0.086],[59.46,40.01,2.9,-0.199],[95.74,22.51,2.9,1.621],[102.48,-50.61,2.9,1.207],[111.79,8.29,2.9,-0.097],[146.78,-65.07,2.9,0.273],[-172.53,-16.52,2.9,-0.012],[-165.99,38.32,2.9,-0.115],[-164.46,10.96,2.9,0.934],[-130.27,-68.68,2.9,0.014],[-120.29,-26.11,2.9,-0.18],[-114.7,-25.59,2.9,0.299],[-72.56,-21.02,2.9,0.377],[-63.76,45.13,2.9,-0.002],[-37.11,-5.57,2.9,0.828],[-33.24,-16.13,2.9,0.18],[-25.37,-60.26,2.9,1.39],[-19.25,30.22,2.9,0.852],[32.39,34.99,3,0.14],[55.73,47.79,3,-0.125],[59.51,-13.51,3,1.588],[75.49,43.82,3,0.537],[84.41,21.14,3,-0.148],[95.08,-30.06,3,-0.16],[105.76,-23.83,3,-0.077],[146.46,23.77,3,0.808],[167.42,44.5,3,1.144],[-177.47,-22.62,3,1.326],[-168.43,-68.11,3,-0.178],[-160.27,-23.17,3,0.92],[-141.98,38.31,3,0.191],[-129.82,71.83,3,0.058],[-107.03,-38.05,3,-0.2],[-93.1,-40.13,3,0.509],[-88.55,-30.42,3,0.981],[-73.65,13.86,3,0.014],[-67.32,27.96,3,1.088],[-54.75,-14.78,3,0.79],[-31.52,-37.36,3,-0.084],[-28.55,-0.32,3,0.969],[87.74,-35.77,3.1,1.146],[100.98,25.13,3.1,1.377],[133.85,5.95,3.1,0.978],[134.8,48.04,3.1,0.223],[140.26,34.39,3.1,1.55],[155.58,41.5,3.1,1.603],[162.41,-16.19,3.1,1.232],[173.95,-63.02,3.1,-0.044],[-135.21,-42.1,3.1,-0.208],[-105.34,-55.99,3.1,1.552],[-101.24,24.84,3.1,0.08],[-85.59,-36.76,3.1,1.582],[-71.86,67.66,3.1,0.99],[-50.61,-47.29,3.1,0.998],[72.46,6.96,3.2,0.484],[76.37,-22.37,3.2,1.46],[76.63,41.23,3.2,-0.148],[99.44,-43.2,3.2,-0.103],[102.05,-61.94,3.2,0.225],[142.81,-57.03,3.2,1.538],[143.21,51.68,3.2,0.475],[-139.37,-64.98,3.2,0.256],[-129.66,-40.65,3.2,-0.227],[-115.42,-4.69,3.2,0.966],[-105.58,9.38,3.2,1.16],[-102.8,65.71,3.2,-0.12],[-101.24,36.81,3.2,1.437],[-92.54,-37.04,3.2,1.192],[-84.67,-2.9,3.2,0.941],[-78.59,-26.99,3.2,-0.107],[-57.17,-0.82,3.2,-0.066],[-41.77,30.23,3.2,0.99],[-37.84,70.56,3.2,-0.201],[-5.16,77.63,3.2,1.031],[9.83,30.86,3.3,1.268],[16.52,-46.72,3.3,0.885],[46.29,38.84,3.3,1.528],[56.81,-74.24,3.3,1.59],[63.61,-62.47,3.3,0.915],[68.5,-55.05,3.3,-0.079],[78.23,-16.21,3.3,-0.11],[93.72,22.51,3.3,1.6],[112.31,-43.3,3.3,1.509],[117.32,-24.86,3.3,1.218],[153.43,-70.04,3.3,-0.074],[158.01,-61.69,3.3,-0.089],[168.56,15.43,3.3,-0.003],[-176.14,57.03,3.3,0.077],[-148.41,-26.68,3.3,1.091],[-133.98,-25.28,3.3,1.674],[-128.77,58.97,3.3,1.166],[-101.96,-43.24,3.3,0.441],[-99.5,-25,3.3,-0.186],[-98.65,-56.38,3.3,-0.15],[-90.24,-9.77,3.3,0.987],[-75.26,32.69,3.3,-0.049],[-73.27,-27.67,3.3,1.169],[-16.34,-15.82,3.3,0.066],[22.09,-43.32,3.4,1.542],[28.27,29.58,3.4,0.488],[28.6,63.67,3.4,-0.15],[60.17,12.49,3.4,-0.099],[67.17,15.87,3.4,0.179],[81.12,-2.4,3.4,-0.24],[83.78,9.93,3.4,-0.16],[101.32,12.9,3.4,0.443],[127.57,60.72,3.4,0.856],[131.69,6.42,3.4,0.685],[137.74,-58.97,3.4,-0.19],[154.17,23.42,3.4,0.307],[154.27,-61.33,3.4,1.541],[-166.1,3.4,3.4,1.571],[-156.33,-0.6,3.4,0.114],[-152.62,-41.69,3.4,-0.225],[-131.93,-52.1,3.4,0.918],[-129.33,-44.69,3.4,-0.191],[-119.97,-38.4,3.4,-0.206],[-93.39,27.72,3.4,0.75],[-73.44,-4.88,3.4,-0.096],[-68.63,3.11,3.4,0.319],[-48.76,-66.2,3.4,0.163],[-48.68,61.84,3.4,0.912],[-27.29,58.2,3.4,1.558],[-19.63,10.83,3.4,-0.086],[12.28,57.82,3.5,0.587],[17.15,-10.18,3.5,1.161],[26.02,-15.94,3.5,0.727],[40.83,3.24,3.5,0.093],[55.81,-9.76,3.5,0.915],[64.47,-33.8,3.5,-0.108],[67.15,19.18,3.5,1.014],[86.74,-14.82,3.5,0.104],[102.46,-32.51,3.5,-0.116],[105.43,-27.93,3.5,1.729],[110.03,21.98,3.5,0.374],[119.19,-52.98,3.5,-0.177],[124.13,9.19,3.5,1.481],[145.29,9.89,3.5,0.516],[149.22,-54.57,3.5,-0.067],[151.83,16.76,3.5,-0.031],[154.27,42.91,3.5,0.029],[169.62,33.09,3.5,1.4],[173.25,-31.86,3.5,0.947],[-152.6,-42.47,3.5,-0.17],[-145.15,-46.06,3.5,-0.184],[-134.51,40.39,3.5,0.956],[-131.12,33.31,3.5,0.961],[-122.59,-3.43,3.5,-0.036],[-109.28,38.92,3.5,0.916],[-95.6,-15.4,3.5,0.262],[-84.74,72.73,3.5,0.489],[-83.26,-45.97,3.5,-0.179],[-77.48,33.36,3.5,0.003],[-75.57,-21.11,3.5,1.151],[-60.31,19.49,3.5,1.571],[-57.82,-66.18,3.5,0.751],[-27.45,6.2,3.5,0.086],[-17.86,-51.32,3.5,0.083],[-17.58,66.2,3.5,1.053],[-17.5,24.6,3.5,0.933],[4.86,-8.82,3.6,1.214],[21.01,-8.18,3.6,1.065],[22.87,15.35,3.6,0.974],[24.5,48.63,3.6,1.275],[34.13,-51.51,3.6,-0.12],[42.5,27.26,3.6,-0.1],[51.2,9.03,3.6,0.887],[57.29,24.05,3.6,-0.07],[64.95,15.63,3.6,0.981],[79.4,-6.84,3.6,-0.115],[86.12,-22.45,3.6,0.481],[103.2,33.96,3.6,0.102],[109.52,16.54,3.6,0.106],[116.11,24.4,3.6,0.932],[116.31,-37.97,3.6,1.706],[130.07,-52.92,3.6,-0.168],[135.91,47.16,3.6,0.007],[142.68,-40.47,3.6,0.371],[142.88,63.06,3.6,0.36],[152.65,-12.35,3.6,1.007],[169.84,-14.78,3.6,1.112],[176.4,-66.73,3.6,0.16],[177.67,1.76,3.6,0.518],[-174.66,-60.4,3.6,1.389],[-164.43,-71.55,3.6,1.19],[-142.04,30.37,3.6,1.298],[-129.55,-36.26,3.6,1.534],[-125.74,-28.14,3.6,1.361],[-123.45,15.42,3.6,0.073],[-106.92,-38.02,3.6,-0.21],[-106.35,-42.36,3.6,1.393],[-97.23,-60.68,3.6,-0.104],[-93.57,-64.72,3.6,1.161],[-88.34,-50.09,3.6,-0.101],[-55.49,-12.54,3.6,0.883],[-50.61,14.6,3.6,0.425],[-22.79,-0.02,3.6,0.406],[-14.52,42.33,3.6,-0.099],[9.24,53.9,3.7,-0.196],[27.87,-10.34,3.7,1.136],[28.99,-51.61,3.7,0.844],[49.88,-21.76,3.7,1.614],[51.79,9.73,3.7,-0.082],[53.23,-9.46,3.7,0.881],[56.22,24.11,3.7,-0.105],[72.8,5.61,3.7,-0.157],[73.56,2.44,3.7,-0.179],[75.62,41.08,3.7,1.154],[89.1,-14.17,3.7,0.337],[89.88,54.28,3.7,1.01],[118.05,-40.58,3.7,1.012],[130.9,-33.19,3.7,-0.18],[146.31,-62.51,3.7,1.01],[176.51,47.78,3.7,1.181],[-148.9,64.38,3.7,-0.049],[-138.44,1.89,3.7,-0.005],[-128.04,29.11,3.7,0.319],[-125.34,-29.78,3.7,-0.177],[-122.3,4.48,3.7,0.147],[-114.52,19.15,3.7,0.299],[-91.62,56.87,3.7,1.177],[-90.56,29.25,3.7,0.935],[-88.16,9.56,3.7,0.159],[-63.15,18.53,3.7,1.313],[-61.17,6.41,3.7,0.855],[-46.3,-58.45,3.7,1.25],[-43.77,43.93,3.7,1.609],[-41.3,38.05,3.7,0.393],[-34.98,-16.66,3.7,0.32],[-34.63,-77.39,3.7,1.008],[-16.85,-7.58,3.7,1.626],[-12.64,-21.17,3.7,1.202],[-10.71,3.28,3.7,0.916],[30.51,2.76,3.8,0.024],[42.67,55.9,3.8,1.69],[47.37,44.86,3.8,0.98],[48.02,-28.99,3.8,0.543],[56.05,-64.81,3.8,1.133],[56.08,32.29,3.8,0.022],[56.3,42.58,3.8,0.425],[65.73,17.54,3.8,0.983],[67.14,15.96,3.8,0.952],[68.89,-30.56,3.8,0.957],[83.41,-62.49,3.8,0.64],[84.69,-2.6,3.8,-0.19],[87.83,-20.88,3.8,0.984],[97.2,-7.03,3.8,-0.113],[107.19,-70.5,3.8,1.006],[111.43,27.8,3.8,1.024],[114.71,-26.8,3.8,-0.159],[126.43,-66.14,3.8,1.132],[130.16,-46.65,3.8,0.67],[133.76,-60.64,3.8,-0.104],[136.04,-47.1,3.8,1.174],[139.71,36.8,3.8,0.066],[147.75,59.04,3.8,0.291],[156.52,-16.84,3.8,1.456],[156.97,-58.74,3.8,0.317],[158.2,9.31,3.8,-0.148],[159.33,-48.23,3.8,0.3],[163.33,34.21,3.8,1.04],[163.37,-58.85,3.8,0.945],[169.55,31.53,3.8,0.606],[172.85,69.33,3.8,1.613],[-171.88,-72.13,3.8,-0.157],[-150.43,-42.1,3.8,-0.224],[-139.71,13.73,3.8,0.044],[-138.03,-79.04,3.8,1.433],[-126.3,10.54,3.8,0.268],[-124.31,26.3,3.8,0.02],[-112.27,1.98,3.8,0.022],[-107.55,-59.04,3.8,1.562],[-95.13,46.01,3.8,-0.179],[-93.03,2.71,3.8,0.043],[-88.11,28.76,3.8,-0.018],[-86.56,-21.06,3.8,0.195],[-73.83,-21.74,3.8,1.012],[-70.72,53.37,3.8,0.95],[-67.57,51.73,3.8,0.148],[-62.96,70.27,3.8,0.888],[-56.59,46.74,3.8,1.27],[-50.09,15.91,3.8,-0.057],[-48.08,-9.5,3.8,0],[-38.33,-22.41,3.8,1.002],[-28.25,25.35,3.8,0.435],[-22.18,50.28,3.8,0.031],[-5.61,46.46,3.8,0.984],[2.35,-45.75,3.9,1.013],[6.55,-43.68,3.9,0.175],[14.19,38.5,3.9,0.13],[17.1,-55.25,3.9,-0.12],[22.81,-49.07,3.9,0.972],[28.38,19.29,3.9,-0.047],[43.56,52.76,3.9,0.758],[44.11,-8.9,3.9,1.088],[56.46,24.37,3.9,-0.063],[60.79,5.99,3.9,0.032],[63.5,-42.29,3.9,1.085],[69.08,-3.35,3.9,-0.21],[69.55,-14.3,3.9,1.082],[82.8,-35.47,3.9,1.13],[86.82,-51.07,3.9,0.171],[95.53,-33.44,3.9,0.858],[103.53,-24.18,3.9,1.74],[115.31,-9.55,3.9,1.022],[115.46,-72.61,3.9,1.033],[115.95,-28.95,3.9,0.16],[126.42,-3.91,3.9,-0.012],[131.17,18.15,3.9,1.083],[131.51,-46.04,3.9,0.015],[138.59,2.31,3.9,-0.06],[144.96,-1.14,3.9,1.313],[148.19,26.01,3.9,1.222],[153.68,-42.12,3.9,0.051],[167.15,-58.98,3.9,1.225],[170.25,-54.49,3.9,-0.157],[-175.02,-0.67,3.9,0.026],[-172.99,-50.23,3.9,-0.192],[-171.63,69.79,3.9,-0.116],[-170.57,-48.54,3.9,0.049],[-157.24,-39.41,3.9,1.186],[-150.33,-44.8,3.9,-0.208],[-139.23,-5.66,3.9,0.385],[-133.72,-47.05,3.9,-0.144],[-132.02,-48.74,3.9,-0.029],[-126.12,-14.79,3.9,1.007],[-120.89,15.66,3.9,0.478],[-120.78,-29.21,3.9,-0.199],[-118.3,-20.67,3.9,-0.046],[-116.14,-63.69,3.9,1.105],[-115.06,46.31,3.9,-0.151],[-111.64,-78.9,3.9,0.923],[-104.93,30.93,3.9,-0.018],[-90.94,37.25,3.9,1.35],[-89.84,2.93,3.9,0.029],[-84.08,21.77,3.9,1.168],[-81.2,-8.24,3.9,1.317],[-69.58,-17.85,3.9,0.228],[-61.88,1.01,3.9,0.63],[-60.92,35.08,3.9,1.019],[-45.71,41.17,3.9,0.027],[-41.04,5.25,3.9,0.549],[-24.59,-1.39,3.9,-0.057],[-12.41,-45.25,3.9,0.998],[25.92,50.69,4,-0.098],[30,-21.08,4,1.554],[30.86,72.42,4,-0.002],[34.33,33.85,4,0.019],[47.27,49.61,4,0.595],[59.74,35.79,4,0.016],[62.17,47.71,4,-0.025],[62.97,-6.84,4,0.327],[66.01,-34.02,4,1.468],[71.38,-3.25,4,-0.148],[75.85,60.44,4,0.921],[87.87,39.15,4,1.132],[89.79,-42.82,4,1.146],[93.71,-6.27,4,1.319],[99.17,-19.26,4,1.037],[106.03,20.57,4,0.899],[108.7,-26.77,4,-0.15],[109.21,-67.96,4,0.76],[124.63,-76.92,4,0.413],[130.03,-35.31,4,0.936],[131.1,-42.65,4,0.874],[131.67,28.76,4,1.007],[132.63,-27.71,4,1.272],[135.16,41.78,4,0.463],[135.61,-66.4,4,0.145],[137.82,-62.32,4,-0.18],[156.1,-74.03,4,0.369],[170.28,6.03,4,-0.058],[170.98,10.53,4,0.423],[176.46,6.53,4,1.501],[-177.9,-24.73,4,0.334],[-177.09,-52.37,4,-0.156],[-166.35,-57.18,4,-0.18],[-158.69,54.99,4,0.169],[-152.63,15.8,4,1.52],[-144.86,-37.89,4,-0.03],[-143.7,51.85,4,0.497],[-140.53,-49.43,4,-0.152],[-139.51,-37.79,4,-0.157],[-122.26,-33.63,4,-0.045],[-119.53,58.57,4,0.528],[-117,-19.46,4,0.076],[-115.04,-50.16,4,1.08],[-88.64,2.5,4,0.86],[-79.24,-71.43,4,1.134],[-75.09,15.07,4,1.082],[-74.58,-5.74,4,1.079],[-69.34,-44.46,4,-0.085],[-69.03,-40.62,4,-0.105],[-59.85,-72.91,4,-0.032],[-56.13,47.71,4,1.451],[-52.65,30.37,4,0.404],[-51.7,11.3,4,-0.123],[-36.5,45.59,4,0.885],[-22.68,-43.5,4,1.022],[-21.16,-0.12,4,-0.083],[-18.37,23.57,4,1.07],[-17.6,-13.59,4,1.57],[-10.64,-58.24,4,0.41],[-9.26,-20.1,4,1.082],[-0.17,6.86,4,0.419],[11.83,24.27,4.1,1.1],[24.2,41.41,4.1,0.536],[35.44,-68.66,4.1,0.034],[39.87,0.33,4.1,-0.212],[39.9,-68.27,4.1,-0.061],[40.17,-39.86,4.1,1.006],[41.05,49.23,4.1,0.514],[45.6,-23.62,4.1,0.163],[52.72,12.94,4.1,1.112],[56.58,23.95,4.1,-0.051],[63.72,48.41,4.1,0.935],[74.09,13.51,4.1,1.158],[80.99,-7.81,4.1,0.943],[84.23,9.29,4.1,0.951],[90.6,9.65,4.1,0.17],[97.24,20.21,4.1,-0.115],[103.55,-12.04,4.1,1.418],[105.94,-15.63,4.1,-0.112],[113.98,26.9,4.1,1.54],[117.31,-46.37,4.1,-0.16],[129.41,-42.99,4.1,0.109],[129.41,5.7,4.1,0.003],[143.61,-59.23,4.1,-0.013],[147.87,-14.85,4.1,0.918],[158.87,-78.61,4.1,1.58],[164.94,-18.3,4.1,1.079],[171.22,-17.68,4.1,0.216],[176.63,-61.18,4.1,0.895],[-178.7,8.73,4.1,0.967],[-178.28,-64.61,4.1,0.353],[-175.61,-67.96,4.1,1.603],[-175.39,-64,4.1,-0.168],[-146,-6,4.1,0.511],[-139.09,-35.17,4.1,1.356],[-132.79,-45.28,4.1,-0.162],[-130.62,-58.8,4.1,0.088],[-126.77,31.36,4.1,-0.127],[-125.82,-66.32,4.1,1.161],[-122.82,18.14,4.1,1.616],[-121.54,-16.73,4.1,1.003],[-120.6,26.88,4.1,1.231],[-105.1,-53.16,4.1,1.452],[-82.79,-49.07,4.1,0.995],[-76.17,43.95,4.1,1.397],[-72.63,-37.9,4.1,0.042],[-72.49,-39.34,4.1,1.163],[-61.18,-41.87,4.1,1.063],[-48.48,-25.27,4.1,0.426],[-47.04,-26.92,4.1,1.633],[-43.51,-17.23,4.1,-0.01],[-39.48,19.8,4.1,1.108],[-33.84,25.64,4.1,0.425],[-26.01,37.75,4.1,1.447],[-22.71,58.42,4.1,0.778],[-22.56,-43.75,4.1,1.57],[-18.49,-81.38,4.1,0.208],[-14.78,-52.75,4.1,0.96],[-5.01,5.63,4.1,0.507],[5.02,-64.87,4.2,0.576],[8.25,62.93,4.2,0.13],[17.19,86.26,4.2,1.213],[36.75,-47.7,4.2,-0.136],[41.03,-13.86,4.2,-0.122],[42.65,38.32,4.2,0.343],[52.27,59.94,4.2,0.419],[56.71,-23.25,4.2,0.434],[57.36,-36.2,4.2,0.927],[66.34,22.29,4.2,0.136],[82.7,5.95,4.2,-0.143],[91.03,23.26,4.2,0.835],[107.97,-0.49,4.2,-0.005],[112.28,31.78,4.2,0.32],[115.83,28.88,4.2,1.118],[118.33,-48.1,4.2,-0.13],[119.21,-22.88,4.2,0.718],[156.97,36.71,4.2,0.908],[-175.41,-79.31,4.2,-0.123],[-171.56,41.36,4.2,0.588],[-162.03,27.88,4.2,0.572],[-153.58,-33.04,4.2,0.39],[-152.64,-34.45,4.2,1.52],[-149.59,1.54,4.2,0.121],[-146.78,-10.27,4.2,1.323],[-145.9,46.09,4.2,0.087],[-118.91,-11.37,4.2,0.46],[-118.35,-36.8,4.2,-0.184],[-117.81,44.93,4.2,-0.045],[-113.24,-18.46,4.2,0.217],[-112.15,-34.7,4.2,-0.168],[-111.47,42.44,4.2,-0.013],[-110.91,-35.26,4.2,1.535],[-109.23,-77.52,4.2,1.06],[-108.51,82.04,4.2,0.897],[-99.08,37.15,4.2,-0.011],[-98.41,-24.18,4.2,0.283],[-94.65,-12.88,4.2,0.086],[-84.81,71.34,4.2,-0.093],[-78.58,20.55,4.2,0.483],[-78.21,-4.75,4.2,1.087],[-76.95,-62.19,4.2,-0.15],[-76.37,36.9,4.2,1.575],[-73.4,-37.06,4.2,0.523],[-52.6,62.99,4.2,0.199],[-48.58,30.72,4.2,1.051],[-40.65,39.39,4.2,0.098],[-38.39,-65.37,4.2,0.494],[-34.12,58.78,4.2,2.242],[-33.3,49.31,4.2,-0.12],[-26.24,57.04,4.2,0.278],[-25.79,-7.78,4.2,0.979],[-19.84,-27.04,4.2,-0.105],[-18.33,12.17,4.2,0.502],[-16.01,-32.54,4.2,0.952],[-11.42,-6.05,4.2,1.545],[-11.03,-9.09,4.2,1.107],[-4.9,44.33,4.2,-0.071],[9.22,33.72,4.3,-0.123],[9.64,29.31,4.3,0.871],[14.65,-29.36,4.3,-0.154],[15.74,7.89,4.3,0.952],[17.38,47.24,4.3,0.012],[17.78,55.15,4.3,0.17],[18.94,-68.88,4.3,0.48],[26.35,9.16,4.3,0.942],[37.04,8.46,4.3,-0.053],[41.24,10.11,4.3,0.311],[47.91,19.73,4.3,1.033],[49.98,-43.07,4.3,0.711],[53.45,-21.63,4.3,-0.106],[54.12,48.19,4.3,-0.058],[54.22,0.4,4.3,0.575],[56.3,24.47,4.3,-0.11],[57.15,-37.62,4.3,-0.038],[61.65,50.35,4.3,-0.011],[63.88,8.89,4.3,-0.054],[64.01,-51.49,4.3,0.312],[66.37,17.93,4.3,0.049],[66.58,22.81,4.3,0.263],[68.91,10.16,4.3,0.184],[69.17,41.26,4.3,1.171],[69.54,12.51,4.3,0.122],[70.11,-19.67,4.3,1.599],[70.56,22.96,4.3,-0.112],[72.65,8.9,4.3,0.01],[73.51,66.34,4.3,-0.008],[77.29,-8.75,4.3,-0.187],[79.89,-13.18,4.3,-0.235],[83.05,18.59,4.3,2.06],[86.19,-65.74,4.3,0.217],[89.98,45.94,4.3,1.701],[93.84,29.5,4.3,1.021],[97.96,-23.42,4.3,-0.245],[98.74,-52.98,4.3,-0.021],[104.32,58.42,4.3,0.85],[112.04,8.93,4.3,1.425],[121.98,-68.62,4.3,-0.113],[125.16,-77.48,4.3,1.161],[125.71,43.19,4.3,1.55],[130.15,-59.76,4.3,-0.117],[130.81,3.4,4.3,-0.192],[131.59,-13.55,4.3,0.9],[132.11,5.84,4.3,-0.044],[134.62,11.86,4.3,0.141],[139.05,-57.54,4.3,1.602],[142.93,22.97,4.3,1.541],[144.21,-49.35,4.3,0.173],[144.27,81.33,4.3,1.488],[156.79,-31.07,4.3,1.429],[159.83,-55.6,4.3,1.025],[163.9,24.75,4.3,0.016],[174.24,-0.82,4.3,0.983],[177.42,-63.79,4.3,-0.149],[178.23,-33.91,4.3,-0.1],[-179.24,-63.31,4.3,0.28],[-173.27,28.27,4.3,1.128],[-171.98,-16.2,4.3,0.388],[-166.72,-48.94,4.3,1.344],[-166.64,-40.18,4.3,0.224],[-163.27,-49.91,4.3,-0.182],[-162.5,17.53,4.3,0.455],[-152.04,-32.99,4.3,-0.146],[-149.57,-45.6,4.3,0.598],[-144.92,-56.39,4.3,0.082],[-143.45,-45.38,4.3,0.434],[-143.27,-83.67,4.3,1.3],[-143.12,75.7,4.3,1.431],[-137.09,-43.58,4.3,-0.154],[-130.54,-30.15,4.3,1.1],[-130.37,-47.88,4.3,-0.086],[-128.88,37.38,4.3,0.309],[-125.49,-42.57,4.3,1.412],[-123.99,77.79,4.3,0.038],[-118.15,-20.87,4.3,0.831],[-112.22,-16.61,4.3,0.924],[-101.16,-26.6,4.3,0.855],[-99.79,-12.85,4.3,0.037],[-98.37,4.14,4.3,1.48],[-98.16,-29.87,4.3,0.402],[-96.95,86.59,4.3,0.021],[-95.86,-38.64,4.3,1.075],[-89.62,21.6,4.3,0.406],[-87.85,-63.67,4.3,0.228],[-85.03,36.06,4.3,1.162],[-84.19,-61.49,4.3,1.462],[-78.81,37.61,4.3,0.192],[-78.24,18.18,4.3,0.148],[-70.91,38.13,4.3,1.258],[-69.2,-44.8,4.3,0.35],[-56.65,56.57,4.3,0.114],[-55.59,-12.51,4.3,0.928],[-50.42,-1.11,4.3,0.949],[-48.34,16.12,4.3,1.042],[-39.44,-16.83,4.3,0.888],[-33.87,17.35,4.3,1.161],[-33.76,-33.03,4.3,-0.053],[-33.64,61.12,4.3,0.474],[-29.05,64.63,4.3,0.379],[-28.39,-13.87,4.3,-0.075],[-27.5,33.18,4.3,0.471],[-22.62,47.71,4.3,1.679],[-22.12,-32.35,4.3,0.011],[-13.28,-43.52,4.3,0.423],[-8.01,6.38,4.3,1.062],[-5.47,43.27,4.3,-0.083],[0.49,-6.01,4.4,1.631],[3.66,-18.93,4.4,1.64],[7.89,-62.96,4.4,-0.064],[10.84,-57.46,4.4,0.024],[12.17,7.59,4.4,1.5],[14.3,23.42,4.4,0.94],[28.41,-46.3,4.4,1.597],[33.25,8.85,4.4,0.878],[52.64,48,4.4,1.367],[56.54,-12.1,4.4,1.604],[57.38,65.53,4.4,1.87],[61.17,22.08,4.4,1.064],[63.82,-7.65,4.4,0.82],[64.12,-59.3,4.4,1.078],[70.14,-41.86,4.4,0.342],[73.22,-5.45,4.4,0.257],[74.32,53.75,4.4,-0.017],[78.31,-12.94,4.4,-0.094],[83.71,9.49,4.4,-0.157],[88.6,20.28,4.4,0.594],[89.38,-35.28,4.4,-0.165],[91.89,14.77,4.4,-0.164],[94.14,-35.14,4.4,0.978],[94.91,59.01,4.4,0.032],[95.94,4.59,4.4,0.215],[99.47,-18.24,4.4,1.137],[102.46,-53.62,4.4,0.899],[104.03,-17.05,4.4,-0.063],[107.78,30.25,4.4,1.261],[108.38,-44.64,4.4,1.331],[108.56,-26.35,4.4,-0.17],[109.68,-24.95,4.4,-0.132],[113.51,-22.3,4.4,0.521],[117.02,-25.94,4.4,-0.07],[120.57,2.33,4.4,1.252],[122.15,-2.98,4.4,0.97],[122.26,-19.25,4.4,-0.16],[122.84,-39.62,4.4,1.59],[123.51,-40.35,4.4,1.17],[124.64,-36.66,4.4,0.222],[151.98,10,4.4,1.448],[165.04,-42.23,4.4,0.116],[165.58,20.18,4.4,0.053],[-162.51,-5.54,4.4,-0.008],[-148.49,-41.18,4.4,-0.198],[-144.24,-39.51,4.4,-0.185],[-141.85,-50.46,4.4,-0.177],[-137.43,-27.96,4.4,1.366],[-134.27,2.09,4.4,1.026],[-123.39,7.35,4.4,0.604],[-106.5,10.17,4.4,-0.088],[-99.75,-21.11,4.4,0.394],[-97.32,26.11,4.4,1.434],[-90.37,30.19,4.4,0.38],[-89.56,1.31,4.4,0.046],[-87.81,20.81,4.4,-0.164],[-75.76,-67.23,4.4,0.53],[-71.56,39.15,4.4,-0.15],[-67.82,24.66,4.4,1.502],[-65.82,-1.29,4.4,-0.079],[-64.98,18.01,4.4,0.777],[-64.74,17.48,4.4,1.041],[-60.07,-35.28,4.4,-0.15],[-59.34,-27.71,4.4,1.64],[-57.78,77.71,4.4,-0.046],[-54.03,32.19,4.4,1.331],[-49.14,15.07,4.4,0.302],[-48.07,-5.03,4.4,1.639],[-40.52,34.9,4.4,-0.103],[-40.03,-53.45,4.4,0.191],[-30.52,-54.99,4.4,0.297],[-24.11,52.23,4.4,1.015],[-13.03,75.39,4.4,0.802],[-10.52,-9.18,4.4,-0.144],[-10.29,-32.53,4.4,1.109],[-8.66,23.4,4.4,0.617],[-8.49,-20.64,4.4,1.46],[-6.76,-37.82,4.4,-0.095],[0.94,-17.34,4.5,-0.047],[4.58,36.79,4.5,0.054],[7.89,-62.97,4.5,0.147],[11.18,48.28,4.5,-0.069],[12.45,41.08,4.5,-0.136],[17.92,30.09,4.5,1.092],[25.36,5.49,4.5,1.347],[30.49,70.91,4.5,0.164],[37.27,67.4,4.5,0.153],[41.28,-18.57,4.5,0.481],[41.98,29.25,4.5,1.112],[42.27,-32.41,4.5,0.981],[50.08,29.05,4.5,1.555],[52.48,58.88,4.5,0.489],[58.57,-2.95,4.5,0.672],[60.22,-62.16,4.5,1.5],[66.59,15.62,4.5,0.262],[68.38,-29.77,4.5,0.972],[74.64,1.71,4.5,1.369],[76.1,-35.48,4.5,1.177],[78.07,-11.87,4.5,-0.099],[78.32,2.86,4.5,1.166],[79.54,33.37,4.5,1.252],[84.8,4.12,4.5,-0.098],[87.29,39.18,4.5,0.949],[87.46,-56.17,4.5,1.075],[90.01,-3.07,4.5,1.202],[92.98,14.21,4.5,-0.18],[97.04,-32.58,4.5,-0.169],[98.23,7.33,4.5,0.023],[98.76,-22.96,4.5,-0.035],[101,13.23,4.5,1.167],[101.97,2.41,4.5,1.099],[105.02,76.98,4.5,1.365],[108.14,-46.76,4.5,0.324],[112.45,12.01,4.5,1.276],[114.34,-34.97,4.5,-0.081],[118.16,-38.86,4.5,-0.188],[119.56,-49.24,4.5,-0.18],[129.69,3.34,4.5,1.216],[131.68,-56.77,4.5,-0.169],[135.02,-41.25,4.5,0.646],[136.29,-72.6,4.5,0.607],[137.22,51.6,4.5,0.288],[141.16,26.18,4.5,1.222],[142.31,-35.95,4.5,1.408],[143,-1.18,4.5,0.109],[143.56,36.4,4.5,0.914],[143.62,69.83,4.5,0.781],[143.71,52.05,4.5,0.027],[144.84,-61.33,4.5,-0.07],[148.03,54.06,4.5,0.038],[151.86,35.24,4.5,0.19],[151.98,-0.37,4.5,-0.032],[155.23,-56.04,4.5,-0.102],[158.9,-57.56,4.5,1.604],[161.45,-80.54,4.5,-0.188],[167.91,-22.83,4.5,0.025],[169.17,-3.65,4.5,0.21],[177,20.22,4.5,0.547],[177.79,-45.17,4.5,1.283],[-177.98,-50.66,4.5,-0.163],[-159.34,-60.99,4.5,-0.141],[-159,-64.54,4.5,0.822],[-153.18,17.46,4.5,0.508],[-146.63,51.79,4.5,0.233],[-145.22,-13.37,4.5,0.128],[-141.33,29.75,4.5,0.364],[-139.82,16.42,4.5,-0.002],[-137.15,19.1,4.5,0.72],[-135.7,-4.35,4.5,0.318],[-133.89,26.95,4.5,1.24],[-131.94,-19.79,4.5,-0.071],[-129.21,-36.86,4.5,-0.155],[-129.16,-59.32,4.5,0.169],[-126.03,-44.96,4.5,-0.175],[-124.61,19.67,4.5,0.062],[-114.84,-24.17,4.5,0.758],[-113.97,-20.04,4.5,0.996],[-113.2,-47.55,4.5,-0.07],[-111.97,-21.47,4.5,0.13],[-98.34,-5.09,4.5,0.385],[-93.11,-27.83,4.5,0.6],[-87.98,-28.46,4.5,0.938],[-87.19,-45.95,4.5,1.009],[-71.11,73.36,4.5,1.257],[-69.57,-15.96,4.5,0.079],[-66.48,7.38,4.5,1.176],[-65.89,50.22,4.5,0.395],[-60.76,-27.17,4.5,1.462],[-59.3,67.87,4.5,1.313],[-56.06,27.81,4.5,1.258],[-48.99,-51.92,4.5,0.278],[-48.66,57.58,4.5,0.535],[-48.15,36.49,4.5,-0.083],[-43.22,-25.01,4.5,1.604],[-42.6,-11.37,4.5,0.926],[-41.38,10.01,4.5,0.529],[-37.82,-21.81,4.5,0.889],[-37.51,23.64,4.5,1.618],[-35.73,-19.47,4.5,-0.18],[-34.52,71.31,4.5,1.108],[-33.96,28.74,4.5,0.512],[-28.47,-39.54,4.5,1.349],[-27.9,-32.99,4.5,0.054],[-26.53,39.71,4.5,1.385],[-24.74,46.54,4.5,-0.1],[-23.87,49.48,4.5,0.092],[-23.17,-64.97,4.5,-0.029],[-22.38,43.12,4.5,-0.086],[-19.87,44.28,4.5,1.318],[-16.87,-32.88,4.5,-0.037],[-14.03,3.82,4.5,-0.115],[-13.33,-23.74,4.5,0.892],[-13.25,9.41,4.5,1.559],[-11.86,49.41,4.5,0.302],[-7.71,12.76,4.5,0.939],[-4.49,1.78,4.5,0.2],[-4.32,-14.54,4.5,-0.032],[-1.4,57.5,4.5,1.19],[-0.02,-65.58,4.5,-0.075],[1.33,-5.71,4.6,1.029],[4.27,38.68,4.6,0.059],[10.33,-46.09,4.6,0.953],[14.17,59.18,4.6,0.957],[28.39,3.19,4.6,0.928],[42.88,35.06,4.6,1.554],[44.8,21.34,4.6,0.048],[47.82,39.61,4.6,1.115],[54.27,-40.27,4.6,1.023],[55.71,-37.31,4.6,1.191],[57.59,71.33,4.6,0.064],[58.43,-24.61,4.6,-0.136],[59.69,-61.4,4.6,1.59],[59.98,-24.02,4.6,-0.121],[64.56,50.3,4.6,0.043],[73.72,10.15,4.6,0.085],[75.77,21.59,4.6,0.155],[81.71,3.1,4.6,-0.199],[82.98,-7.3,4.6,-0.261],[83.85,-4.84,4.6,-0.183],[88.33,27.61,4.6,-0.008],[90.98,20.14,4.6,0.236],[111.68,49.21,4.6,-0.001],[115.88,-28.41,4.6,1.632],[118.27,-49.61,4.6,-0.228],[119.97,-18.4,4.6,0.087],[130.05,64.33,4.6,1.179],[130.92,-7.23,4.6,0.84],[136.63,38.45,4.6,1.037],[137.01,-25.86,4.6,1.594],[138.94,-37.41,4.6,0.473],[142.29,-2.77,4.6,0.411],[147.92,-46.55,4.6,1.172],[151.28,-13.06,4.6,-0.087],[154.9,-55.03,4.6,1.6],[160.88,-60.57,4.6,1.7],[164.18,-37.14,4.6,1.006],[166.25,7.34,4.6,0.332],[166.64,-62.42,4.6,0.988],[168.15,-60.32,4.6,0.541],[168.8,23.1,4.6,1.657],[173.69,-54.26,4.6,-0.077],[-170.03,-39.99,4.6,-0.082],[-168.41,-56.49,4.6,-0.15],[-166.34,-59.15,4.6,-0.153],[-161.93,-59.92,4.6,-0.073],[-154.82,54.68,4.6,1.63],[-153.34,-51.43,4.6,0.955],[-152.14,64.72,4.6,1.572],[-143.47,-45.22,4.6,-0.147],[-138.69,16.96,4.6,0.972],[-135.6,65.93,4.6,1.59],[-128.67,-38.73,4.6,0],[-126.46,-10.06,4.6,1],[-125.16,36.64,4.6,-0.103],[-124.7,-44.66,4.6,0.413],[-122.6,26.07,4.6,0.794],[-122.26,-25.75,4.6,-0.072],[-121.83,42.45,4.6,0.563],[-121.6,-25.33,4.6,-0.073],[-119.12,-57.78,4.6,0.252],[-116.92,-27.93,4.6,-0.172],[-113.65,14.03,4.6,0.002],[-113.6,-23.45,4.6,0.227],[-113.05,-8.37,4.6,0.185],[-107.54,-10.78,4.6,0.478],[-100.58,37.29,4.6,0.043],[-96.08,-46.51,4.6,-0.02],[-95.54,-8.12,4.6,0.132],[-94.52,72.15,4.6,0.434],[-89.88,-3.69,4.6,0.39],[-88.17,8.73,4.6,0.951],[-82.16,-62.28,4.6,-0.116],[-81.62,-42.31,4.6,0.994],[-78.91,39.61,4.6,0.18],[-77.2,59.39,4.6,1.185],[-76.31,22.65,4.6,0.782],[-75.95,4.2,4.6,0.161],[-72.91,-40.5,4.6,1.07],[-69.83,65.71,4.6,0.033],[-68.37,0.34,4.6,0.576],[-65.82,-24.88,4.6,-0.075],[-61.63,24.08,4.6,-0.047],[-51.52,35.25,4.6,1.593],[-51.17,14.67,4.6,0.12],[-46.97,27.1,4.6,0.835],[-43.35,47.65,4.6,1.569],[-20.66,51.55,4.6,0.254],[-13.95,50.05,4.6,1.058],[-9.84,23.74,4.6,0.18],[-2.77,-28.13,4.6,0.001],[-0.56,25.14,4.6,1.584],[7.94,54.52,4.7,-0.098],[17.86,21.03,4.7,1.024],[18.44,24.58,4.7,1.047],[19.87,27.26,4.7,0.032],[21.48,68.13,4.7,1.047],[23.48,59.23,4.7,0.991],[27.4,-10.69,4.7,0.333],[28.73,-67.65,4.7,0.931],[31.12,-29.3,4.7,-0.156],[36.41,50.28,4.7,1.532],[38.02,-15.24,4.7,0.454],[39.95,-42.89,4.7,0.061],[40.86,27.71,4.7,-0.122],[44.69,39.66,4.7,0.065],[44.93,8.91,4.7,-0.109],[50,65.65,4.7,-0.108],[52.34,49.51,4.7,-0.096],[52.34,-62.94,4.7,0.41],[52.65,-5.08,4.7,-0.092],[63.72,40.48,4.7,1.007],[66.65,14.71,4.7,0.979],[68.46,14.84,4.7,0.255],[69.82,15.92,4.7,0.147],[73.13,14.25,4.7,1.773],[76.14,15.4,4.7,-0.064],[76.38,-57.47,4.7,0.526],[79.79,40.1,4.7,0.63],[80.11,-21.24,4.7,-0.048],[80.44,-0.38,4.7,-0.168],[82.43,-1.09,4.7,1.592],[83.18,32.19,4.7,0.281],[87.76,37.31,4.7,1.621],[88.53,-63.09,4.7,1.022],[91.54,-14.94,4.7,0.046],[92.57,-54.97,4.7,-0.229],[100.24,9.9,4.7,-0.233],[103.66,13.18,4.7,0.321],[103.91,-20.14,4.7,0.374],[109.15,-27.88,4.7,1.589],[109.58,-36.73,4.7,-0.099],[112.68,-30.96,4.7,0.904],[113.85,-28.37,4.7,-0.111],[114.58,-25.36,4.7,-0.1],[117.08,-47.08,4.7,1.039],[120.31,-1.39,4.7,1.475],[122.25,-61.3,4.7,0.437],[122.82,-12.93,4.7,0.939],[122.86,-42.99,4.7,0.164],[123.05,17.65,4.7,0.531],[130.3,-47.32,4.7,0.137],[130.82,21.47,4.7,0.01],[134.08,-52.72,4.7,-0.115],[135.64,67.63,4.7,1.542],[136.41,-70.54,4.7,-0.149],[137.73,63.51,4.7,0.381],[140.37,-25.97,4.7,1.633],[140.8,-28.83,4.7,0.892],[141.83,-22.34,4.7,1.154],[144.61,4.65,4.7,1.31],[150.05,8.04,4.7,1.589],[156.48,33.8,4.7,0.26],[156.85,-57.64,4.7,0.474],[157.58,-71.99,4.7,0.042],[158.31,40.43,4.7,0.222],[159.68,31.98,4.7,0.823],[159.69,-59.18,4.7,1.562],[163.49,43.19,4.7,-0.039],[165.46,-2.48,4.7,1.593],[174.17,-9.8,4.7,-0.073],[175.05,-34.74,4.7,-0.07],[176.19,-18.35,4.7,0.958],[-179.78,6.61,4.7,0.122],[-178.92,-63.17,4.7,-0.081],[-174.82,17.79,4.7,1.01],[-170.19,-8,4.7,1.24],[-169.35,-48.81,4.7,1.075],[-168.59,-60.98,4.7,1.049],[-163.43,-48.46,4.7,-0.148],[-160.61,40.57,4.7,0.306],[-160.4,-18.31,4.7,0.709],[-157.01,-6.26,4.7,1.606],[-156.39,49.02,4.7,0.132],[-150.59,-63.69,4.7,1.075],[-147.52,-53.44,4.7,0.938],[-125.06,-34.41,4.7,0.964],[-122.18,20.98,4.7,1.534],[-119.3,46.04,4.7,-0.094],[-119.2,-49.23,4.7,0.902],[-118.38,-45.17,4.7,0.23],[-117.76,36.49,4.7,1.015],[-114.91,-78.7,4.7,1.68],[-106.5,-42.36,4.7,0.444],[-100.85,-0.45,4.7,1.119],[-90.05,-23.82,4.7,-0.03],[-89.99,16.75,4.7,1.254],[-88.74,-29.58,4.7,0.774],[-85.49,-27.04,4.7,1.629],[-84.09,-8.93,4.7,0.932],[-82.7,-14.57,4.7,0.076],[-79.43,-9.05,4.7,0.358],[-78.92,39.67,4.7,0.17],[-74.22,-42.1,4.7,-0.027],[-67.06,34.45,4.7,-0.15],[-66.91,69.66,4.7,0.786],[-65.16,30.15,4.7,0.971],[-61.44,8.46,4.7,1.023],[-61.04,-26.3,4.7,0.748],[-59.72,27.75,4.7,0.184],[-46.84,-8.98,4.7,0.325],[-45.04,47.52,4.7,-0.084],[-44.68,-32.26,4.7,0.89],[-42.41,10.13,4.7,0.262],[-40.52,-32.17,4.7,0.07],[-35.56,-7.85,4.7,0.175],[-34.48,51.19,4.7,-0.119],[-34.34,-18.87,4.7,0.868],[-29.16,-56.79,4.7,1.056],[-29.17,-2.16,4.7,-0.1],[-19.1,-18.83,4.7,1.358],[-16.4,84.35,4.7,1.418],[-12.52,-22.46,4.7,0.674],[-6.68,-20.91,4.7,0.02],[-6.23,-42.62,4.7,0.078],[-5.54,-45.49,4.7,0.082],[0.4,-77.07,4.8,1.254],[3.65,20.21,4.8,1.572],[7.85,-48.8,4.8,0.018],[10.52,50.51,4.8,-0.105],[11.05,-10.61,4.8,0.998],[13.25,-1.14,4.8,1.55],[13.27,61.12,4.8,0.54],[13.75,58.97,4.8,1.216],[21.91,45.41,4.8,0.421],[22.55,6.14,4.8,1.372],[29.29,-47.39,4.8,0.864],[29.48,23.6,4.8,0.29],[32.12,37.86,4.8,0.12],[33.31,44.23,4.8,1.476],[34.26,34.22,4.8,0.607],[39.89,-11.87,4.8,0.447],[41.39,-67.62,4.8,0.058],[42.62,-75.07,4.8,1.337],[42.76,-21,4.8,0.906],[46.38,56.71,4.8,1.018],[47.98,74.39,4.8,0.035],[48.96,-8.82,4.8,0.232],[49.68,34.22,4.8,1.491],[49.84,3.37,4.8,0.681],[56.51,63.34,4.8,0.747],[63.48,9.26,4.8,0.799],[65.39,46.5,4.8,-0.022],[66.02,17.44,4.8,0.154],[67.64,16.19,4.8,0.17],[73.16,36.7,4.8,1.414],[74.98,-12.54,4.8,0.267],[75.36,-7.17,4.8,-0.164],[77.42,15.6,4.8,0.313],[78.36,38.48,4.8,0.189],[78.44,-67.19,4.8,1.274],[79.37,-34.9,4.8,0.987],[83.76,-6,4.8,-0.248],[84.72,-7.21,4.8,0.139],[85.32,16.53,4.8,-0.125],[88.11,1.86,4.8,1.382],[89.5,25.95,4.8,-0.088],[94.71,69.32,4.8,0.025],[99.82,-14.15,4.8,1.459],[99.83,42.49,4.8,1.236],[101.83,8.04,4.8,1.396],[103.39,-20.22,4.8,-0.212],[107.21,-39.66,4.8,-0.179],[108.66,-48.27,4.8,-0.091],[109.15,-23.32,4.8,1.601],[112.46,-23.02,4.8,0.243],[113.45,-14.52,4.8,1.362],[114.86,-38.31,4.8,-0.189],[119.42,-30.33,4.8,0.151],[120.08,-63.57,4.8,-0.173],[122.11,51.51,4.8,0.048],[123.37,-35.9,4.8,-0.11],[125.35,-33.05,4.8,1.419],[125.63,-48.49,4.8,-0.146],[128.83,-58.01,4.8,0.981],[130.61,-53.11,4.8,-0.173],[137.6,67.13,4.8,0.489],[139.05,54.02,4.8,0.199],[139.94,-11.97,4.8,0.927],[140.12,-9.56,4.8,0.913],[140.24,-62.4,4.8,0.926],[143.77,39.62,4.8,0.992],[145.32,-23.59,4.8,-0.117],[146.05,-27.77,4.8,0.516],[152.23,-51.81,4.8,-0.12],[154.93,19.47,4.8,0.452],[155.58,-41.65,4.8,1.095],[157.66,55.98,4.8,0.541],[160.56,-64.47,4.8,-0.139],[161.03,-63.96,4.8,-0.134],[165.14,3.62,4.8,1.144],[169.78,38.19,4.8,0.113],[171.15,-10.86,4.8,1.556],[172.58,-3,4.8,1.529],[176.32,8.26,4.8,0.174],[177.06,-66.81,4.8,1.522],[-174.37,25.85,4.8,0.515],[-173.99,51.56,4.8,0.877],[-173.37,-51.45,4.8,-0.141],[-171.29,22.63,4.8,0.012],[-166.41,-9.54,4.8,1.59],[-165.27,17.41,4.8,1.568],[-164.11,-49.53,4.8,0.029],[-163.21,27.62,4.8,1.482],[-161.99,-37.8,4.8,0.693],[-161.19,-67.89,4.8,-0.078],[-160.6,5.47,4.8,1.638],[-158.14,-15.97,4.8,1.096],[-155.63,36.29,4.8,0.239],[-152.05,34.44,4.8,1.611],[-151.7,-31.93,4.8,-0.111],[-147.79,77.55,4.8,1.368],[-147.4,25.09,4.8,0.541],[-145.96,51.37,4.8,0.236],[-145.5,35.51,4.8,1.057],[-145.06,16.31,4.8,1.228],[-144.82,-45.19,4.8,0.31],[-144.35,-58.46,4.8,0.795],[-144.23,-27.75,4.8,1.3],[-142.95,-2.23,4.8,0.693],[-139.14,26.53,4.8,1.672],[-134.47,25.01,4.8,1.506],[-134.05,47.65,4.8,0.647],[-131.79,-44.5,4.8,-0.177],[-130.59,-63.61,4.8,1.26],[-124.51,-19.68,4.8,1.574],[-124.33,-34.71,4.8,-0.151],[-122.19,35.66,4.8,0.996],[-119.43,22.8,4.8,0.066],[-115.43,-28.61,4.8,0.008],[-114.48,1.03,4.8,0.338],[-112.84,41.88,4.8,1.289],[-112.45,-25.12,4.8,-0.116],[-111.85,11.49,4.8,1.495],[-109.77,64.59,4.8,1.212],[-108.68,56.78,4.8,0.375],[-107.69,45.98,4.8,0.087],[-104.73,-4.22,4.8,1.483],[-103.79,-34.12,4.8,0.257],[-100.67,33.1,4.8,-0.166],[-99.5,-67.77,4.8,1.194],[-97.15,-23.96,4.8,0.016],[-95.76,68.76,4.8,0.43],[-94.9,-49.42,4.8,0.415],[-92.71,-31.7,4.8,-0.028],[-92.45,-40.09,4.8,0.259],[-90.8,-44.34,4.8,1.176],[-89.93,4.37,4.8,-0.1],[-89.23,-8.18,4.8,0.41],[-84.78,3.38,4.8,0.911],[-83.66,-20.54,4.8,1.31],[-83.5,65.56,4.8,1.179],[-81.86,57.05,4.8,0.611],[-78.64,-64.87,4.8,0.199],[-78.48,26.66,4.8,1.199],[-76.4,71.3,4.8,1.151],[-75.73,-5.85,4.8,1.057],[-75.38,-52.94,4.8,-0.051],[-75.32,-37.11,4.8,0.396],[-70.95,21.39,4.8,-0.058],[-60.26,-26.2,4.8,0.882],[-59.11,-37.94,4.8,1.417],[-56.67,46.82,4.8,0.1],[-56.18,25.59,4.8,-0.181],[-55.55,38.03,4.8,0.377],[-54.83,-12.76,4.8,-0.047],[-52.78,-17.81,4.8,0.386],[-51.1,-60.58,4.8,0.291],[-50.37,21.2,4.8,-0.03],[-47.77,46.11,4.8,0.571],[-46.69,44.39,4.8,-0.134],[-43.9,-19.86,4.8,0.169],[-39.81,-40.81,4.8,0.029],[-35.52,62.08,4.8,0.246],[-27.55,72.34,4.8,0.919],[-26.1,-41.35,4.8,0.79],[-24.67,28.33,4.8,-0.01],[-24.62,12.21,4.8,-0.132],[-23.68,1.38,4.8,-0.171],[-23.04,4.7,4.8,1.039],[-22.34,-10.68,4.8,-0.053],[-19.56,29.31,4.8,-0.013],[-19.13,-41.41,4.8,1.027],[-18.59,-53.5,4.8,1.18],[-18.13,83.15,4.8,1.257],[-13.35,59.42,4.8,-0.06],[-13.22,25.47,4.8,1.285],[-10.56,49.02,4.8,1.668],[-10.34,68.11,4.8,0.836],[-4.56,-17.82,4.8,0.822],[2.82,-15.47,4.9,0.487],[6.98,-33.01,4.9,1.634],[12.21,50.97,4.9,-0.091],[20.59,45.53,4.9,1.077],[21.41,-14.6,4.9,1.231],[29.17,-22.53,4.9,1.434],[33.09,30.3,4.9,0.77],[36.49,-12.29,4.9,-0.027],[38.97,5.59,4.9,0.88],[40.56,40.19,4.9,0.582],[44.77,35.18,4.9,1.235],[48.73,21.04,4.9,-0.007],[49.59,-22.51,4.9,0.904],[62.71,-41.99,4.9,0.334],[63.6,-10.26,4.9,1.156],[64.32,20.58,4.9,0.259],[65.1,34.57,4.9,0.95],[67.97,-0.04,4.9,1.32],[72.48,37.49,4.9,1.447],[74.81,37.89,4.9,0.037],[75.36,-20.05,4.9,-0.047],[76.86,18.65,4.9,0.657],[81.19,1.85,4.9,-0.2],[81.91,21.94,4.9,-0.14],[85.62,1.47,4.9,1.144],[87.25,24.57,4.9,1.021],[87.39,12.65,4.9,-0.068],[88.28,-33.8,4.9,-0.154],[90.46,-10.6,4.9,-0.128],[91.25,-16.48,4.9,0.196],[95,-2.94,4.9,1.613],[96.22,49.29,4.9,1.905],[101.56,59.44,4.9,0.084],[104.07,-48.72,4.9,1.668],[104.4,45.09,4.9,0.027],[105.97,-49.58,4.9,0.14],[107.56,-4.24,4.9,1.02],[107.91,39.32,4.9,1.451],[108.31,-45.18,4.9,-0.003],[109.67,-24.56,4.9,-0.16],[110.56,-19.02,4.9,-0.039],[112.77,82.41,4.9,1.633],[113.92,-52.53,4.9,1.373],[114.79,34.58,4.9,0.413],[115.75,58.71,4.9,0.104],[116.53,18.51,4.9,1.425],[119.93,-3.68,4.9,1.205],[120.88,27.79,4.9,1.13],[129.93,-29.56,4.9,0.9],[130.43,-15.94,4.9,1.063],[132.45,-45.31,4.9,0.043],[133.88,-27.68,4.9,0.142],[134.24,-59.23,4.9,-0.182],[138.9,-38.57,4.9,1.084],[145.56,-23.92,4.9,0.534],[148.55,-25.93,4.9,1.199],[148.72,-19.01,4.9,1.559],[156.03,65.57,4.9,-0.052],[157.76,-73.22,4.9,1.677],[157.84,-53.72,4.9,0.5],[158.77,75.71,4.9,0.957],[159.31,-27.41,4.9,1.626],[159.39,-13.38,4.9,2.8],[159.65,-16.88,4.9,0.922],[161.71,-64.38,4.9,-0.149],[166.33,-27.29,4.9,0.369],[173.07,-29.26,4.9,0.54],[175.22,-62.09,4.9,1.111],[176.63,-40.5,4.9,0.664],[177.96,-65.21,4.9,-0.123],[179.91,-78.22,4.9,-0.054],[-175.91,23.95,4.9,0.957],[-173.4,27.27,4.9,0.277],[-169.53,10.24,4.9,0.076],[-169.51,-59.69,4.9,-0.044],[-167.33,-34,4.9,-0.031],[-167.08,27.54,4.9,0.681],[-166.68,21.24,4.9,0.904],[-164.93,30.79,4.9,1.165],[-164.82,56.37,4.9,0.368],[-162.74,-23.12,4.9,1.048],[-161.57,40.15,4.9,1.061],[-161.44,-59.1,4.9,0.489],[-160.7,-66.78,4.9,1.48],[-156.47,3.66,4.9,0.029],[-156.3,37.18,4.9,0.404],[-152.57,21.26,4.9,1.432],[-147.29,-16.3,4.9,1.684],[-145.44,-81.01,4.9,0.243],[-144.16,8.45,4.9,0.01],[-139.59,8.16,4.9,0.992],[-138.75,-35.19,4.9,0.013],[-137.25,-2.3,4.9,0.988],[-134.76,-8.52,4.9,0],[-133.17,24.87,4.9,0.429],[-131.34,-31.52,4.9,0.374],[-128.95,-10.32,4.9,0.453],[-119.15,-38.6,4.9,-0.146],[-118.64,-19.8,4.9,-0.024],[-117,-10.06,4.9,0.087],[-114.48,30.89,4.9,0.97],[-113,68.77,4.9,-0.051],[-112.88,-70.08,4.9,0.555],[-111.48,-44.05,4.9,0.045],[-110.31,48.93,4.9,1.562],[-109.61,-17.74,4.9,1.095],[-105.99,65.13,4.9,0.481],[-103.67,54.47,4.9,0.471],[-103.66,12.74,4.9,0.125],[-96.96,55.18,4.9,0.251],[-96.93,55.17,4.9,0.279],[-94.14,-21.68,4.9,0.469],[-90.55,-41.72,4.9,1.617],[-88.29,-43.43,4.9,0.255],[-84.93,21.96,4.9,1.594],[-82.06,-45.91,4.9,-0.101],[-79.12,-8.28,4.9,1.112],[-78.92,-35.64,4.9,-0.168],[-76.69,50.71,4.9,0.903],[-76.46,-22.74,4.9,1.412],[-75,32.15,4.9,1.465],[-71.11,-25.26,4.9,0.569],[-70.59,-18.95,4.9,1.013],[-66.2,-48.1,4.9,1.096],[-65.78,-7.03,4.9,-0.046],[-63.93,37.35,4.9,0.948],[-63.41,-19.76,4.9,1.061],[-62.23,22.61,4.9,-0.153],[-61.09,52.44,4.9,0.124],[-58.15,-52.88,4.9,1.591],[-57.64,36.84,4.9,-0.139],[-56.43,15.2,4.9,0.072],[-56.37,36.81,4.9,0.151],[-52.59,-2.89,4.9,1.16],[-52.49,48.95,4.9,-0.087],[-50.82,-2.55,4.9,1.606],[-50.6,-61.53,4.9,0.447],[-48.78,25.27,4.9,1.183],[-48.21,34.37,4.9,1.294],[-47.63,-46.23,4.9,1.494],[-47.51,-33.78,4.9,1.004],[-36.31,38.53,4.9,1.085],[-28.58,5.06,4.9,1.443],[-27.46,-32.55,4.9,0.489],[-21.75,-61.98,4.9,1.612],[-20.18,39.05,4.9,-0.207],[-16.19,8.82,4.9,-0.003],[-10.79,-7.73,4.9,1.613],[-7.49,58.55,4.9,-0.122],[-4,29.36,4.9,0.935],[-3.24,58.65,4.9,1.122],[-0.33,-3.56,4.9,0.93],[-0.25,55.75,4.9,-0.071],[0.58,-29.72,5,-0.15],[1.13,-10.51,5,1.619],[2.58,46.07,5,0.405],[7.01,17.89,5,1.584],[10.87,47.02,5,0.17],[17,43.94,5,0.109],[18.8,-45.53,5,0.571],[20.02,58.23,5,0.683],[24.84,44.39,5,0.883],[25.15,40.58,5,-0.068],[25.45,42.61,5,0.618],[25.68,-3.69,5,1.378],[26.53,-53.52,5,0.031],[29,68.69,5,-0.084],[30.58,54.49,5,-0.071],[31.64,22.65,5,0.121],[32.36,25.94,5,0.339],[38.46,-28.23,5,-0.05],[44.7,-64.07,5,0.126],[49.05,50.94,5,1.107],[49.78,50.09,5,-0.067],[50.36,43.33,5,0.051],[52.01,49.06,5,-0.091],[55.56,-31.94,5,-0.159],[55.59,33.97,5,-0.048],[57.3,24.14,5,-0.082],[59.28,61.11,5,1.435],[59.36,63.07,5,-0.074],[60.33,-61.08,5,1.386],[61.11,59.16,5,0.495],[65.09,27.35,5,1.15],[67.11,16.36,5,1.137],[67.21,13.05,5,0.215],[69.72,-12.12,5,0.074],[70.51,-37.14,5,0.391],[72.55,-16.22,5,0.992],[75.54,-26.27,5,1.056],[76.24,-49.58,5,1.484],[76.67,51.6,5,0.343],[78.85,32.69,5,0.222],[79.82,22.1,5,0.937],[80,33.96,5,0.287],[80.71,3.54,5,-0.096],[81.11,17.38,5,0.544],[81.16,37.39,5,1.445],[83.82,-5.39,5,0],[83.85,-5.42,5,-0.097],[85.21,-1.13,5,-0.197],[88.71,55.71,5,0.052],[88.87,-37.12,5,1.102],[89.77,-9.56,5,0.189],[90.81,-26.28,5,1.335],[91.76,-62.15,5,1.256],[91.88,-37.25,5,-0.095],[92.81,-65.59,5,1.599],[93.01,16.13,5,-0.149],[93.94,-13.72,5,-0.078],[94.11,12.27,5,0.431],[94.48,61.52,5,1.843],[99.66,-48.22,5,0.997],[100.77,44.52,5,1.479],[102.69,41.78,5,1.256],[102.72,-34.37,5,1.379],[104.03,-14.04,5,1.182],[105.73,-4.24,5,-0.195],[109.21,-36.59,5,-0.161],[109.63,49.46,5,0.087],[110.87,25.05,5,0.902],[111.41,9.28,5,0.991],[112.45,27.92,5,1.117],[114.87,17.67,5,1.616],[115.1,-15.26,5,1.543],[115.13,87.02,5,1.604],[115.74,-45.17,5,0.765],[116.49,-14.56,5,0.342],[118.07,-34.71,5,0.47],[118.37,26.77,5,0.098],[121.67,-45.27,5,1.488],[123.33,-15.79,5,1.066],[127.36,-44.72,5,-0.168],[128.68,-49.94,5,1.304],[129.78,-22.66,5,0.72],[130.01,-12.48,5,1.415],[136.49,5.09,5,1.189],[137.77,-44.87,5,0.222],[142.99,11.3,5,1.046],[143.3,-21.12,5,1.023],[143.54,-51.26,5,-0.18],[144.3,6.84,5,1.051],[155.74,-66.9,5,-0.128],[158.24,-47,5,1.045],[160.77,69.08,5,1.406],[163.93,33.51,5,1.101],[164.87,40.43,5,0.624],[165.19,6.1,5,0.166],[170.71,43.48,5,0.998],[170.8,-36.16,5,1.464],[171.98,2.86,5,1],[174.87,-65.4,5,0.804],[175.88,-62.49,5,0.784],[177.49,-70.23,5,1.36],[-178.81,-76.52,5,1.491],[-175.87,33.06,5,1.14],[-175.25,-55.14,5,1.6],[-174.91,3.31,5,1.172],[-173.54,39.02,5,0.955],[-173.25,26.83,5,0.088],[-172.47,69.2,5,1.621],[-171.32,70.02,5,1.312],[-171.22,18.38,5,1.152],[-161.99,-16.2,5,0.46],[-158.72,-74.89,5,1.11],[-157.89,13.78,5,0.714],[-157.64,-51.17,5,0.059],[-154.6,-8.7,5,1.623],[-154.56,-54.56,5,-0.055],[-152.53,-18.13,5,1.059],[-150.86,27.49,5,1.441],[-146.93,2.41,5,-0.118],[-146.26,-57.09,5,-0.074],[-142.96,-29.49,5,-0.074],[-136.79,-37.8,5,-0.155],[-130.76,-60.96,5,-0.077],[-130.73,71.82,5,1.369],[-130.17,1.77,5,0.54],[-129.47,-47.93,5,0.515],[-129.2,30.29,5,0.577],[-127.27,40.83,5,1.589],[-127.15,77.35,5,1.545],[-127.05,40.9,5,0.086],[-124.93,-23.82,5,1.302],[-121.67,-20.17,5,-0.014],[-120.55,54.75,5,0.269],[-120.45,-14.28,5,-0.08],[-120.12,-41.74,5,0.988],[-119.64,29.85,5,-0.05],[-119.16,-25.87,5,1.234],[-117.98,17.05,5,0.931],[-116.63,-54.63,5,1.017],[-115.75,-50.07,5,0.788],[-115.62,75.76,5,0.393],[-107.06,24.66,5,1.246],[-104.53,-32.14,5,-0.1],[-104.22,14.09,5,1.6],[-100.35,10.86,5,1.539],[-99.92,18.06,5,1.654],[-92.73,50.78,5,0.043],[-92.64,76.96,5,0.518],[-90.23,-30.25,5,1.654],[-88.49,22.22,5,1.656],[-88.24,30.56,5,0.528],[-88.13,43.46,5,0.913],[-87.07,-23.7,5,1.055],[-87.02,31.41,5,1.643],[-86.53,64.4,5,0.44],[-84.61,49.12,5,1.619],[-84.02,58.8,5,0.082],[-79.34,55.54,5,-0.07],[-78.79,2.06,5,-0.055],[-76.22,-22.67,5,1.348],[-75.94,4.2,5,0.204],[-75.66,-20.66,5,0.137],[-74.64,46.93,5,0.186],[-71.52,57.71,5,1.156],[-69.86,-5.42,5,0.937],[-69.29,-54.42,5,0.02],[-68.97,29.62,5,-0.12],[-68.68,-24.51,5,0.235],[-67.33,-2.79,5,1.77],[-66.35,19.77,5,-0.093],[-63.39,33.73,5,0.476],[-62.76,19.14,5,0.095],[-62.34,52.99,5,1.286],[-61.03,38.49,5,-0.086],[-61.02,58.85,5,1.584],[-60.51,-15.49,5,0.055],[-59.56,-59.38,5,1.356],[-58.92,-32.06,5,1.208],[-46.36,28.06,5,1.481],[-40.39,43.95,5,-0.061],[-35.76,40.41,5,0.198],[-33.07,-30.9,5,0.042],[-30.19,73.18,5,0.439],[-27.89,-34.04,5,1.499],[-27.12,59.41,5,0.192],[-20.56,-4.23,5,1.14],[-16.99,43.31,5,1.559],[-15.89,49.73,5,1.778],[-12.62,8.68,5,1.484],[-10.26,-9.61,5,-0.022],[-9.91,5.38,5,1.204],[-8.79,62.28,5,1.676],[-8.27,1.26,5,0.036],[-6.51,31.33,5,1.383],[-5.05,-14.22,5,0.257],[-3.49,46.42,5,1.086],[-3.4,3.49,5,2.508],[-3.02,67.81,5,0.007],[-0.6,-64.3,5,0.06],[0.46,-3.03,5.1,-0.128],[3.62,-7.78,5.1,1.601],[8.18,-63.03,5.1,0.038],[9.03,54.17,5.1,-0.098],[9.19,44.49,5.1,1.587],[12.15,-74.92,5.1,1.345],[12.24,16.94,5.1,0.502],[18.6,-7.92,5.1,0.448],[19.45,3.61,5.1,0.071],[22.4,-21.63,5.1,0.028],[28.59,-42.5,5.1,-0.06],[29.34,17.82,5.1,0.921],[37.01,-33.81,5.1,0.089],[44.32,31.93,5.1,-0.007],[45.9,-59.74,5.1,0.349],[48.19,-1.2,5.1,0.575],[50.69,20.74,5.1,1.231],[51.17,64.59,5.1,2.038],[52.5,55.45,5.1,0.022],[52.6,11.34,5.1,-0.041],[55.54,63.22,5.1,1.651],[57.07,11.14,5.1,-0.125],[57.39,33.09,5.1,0.057],[58.41,-34.73,5.1,-0.133],[62.51,80.7,5.1,0.589],[65.97,9.46,5.1,0.074],[67.71,-44.95,5.1,-0.194],[69.79,15.8,5.1,0.141],[69.98,53.08,5.1,1.079],[72.84,18.84,5.1,0.214],[75.09,81.19,5.1,1.304],[76.69,-4.66,5.1,-0.059],[77.18,-4.46,5.1,0.455],[78.85,-26.94,5.1,-0.067],[80.44,-24.77,5.1,0.662],[80.64,79.23,5.1,0.506],[81.12,-0.89,5.1,0.961],[81.58,-58.91,5.1,0.986],[81.91,34.48,5.1,1.4],[83.82,-5.39,5.1,0.02],[87.47,-66.9,5.1,-0.128],[90.86,19.69,5.1,-0.097],[92.18,-68.84,5.1,-0.072],[92.56,-74.75,5.1,0.714],[92.97,-6.55,5.1,-0.201],[96.99,-4.76,5.1,-0.175],[98.41,-1.22,5.1,-0.132],[101.91,-9,5.1,1.795],[102.48,-46.61,5.1,0.46],[102.74,67.57,5.1,-0.152],[103.43,68.89,5.1,-0.114],[104.6,-34.11,5.1,-0.154],[105.21,-51.4,5.1,1.652],[105.91,10.95,5.1,1.391],[106.08,-56.75,5.1,-0.032],[107.7,-48.93,5.1,1.251],[108.34,16.16,5.1,1.653],[109.66,-36.74,5.1,-0.17],[110.49,20.44,5.1,1.528],[110.51,36.76,5.1,1.082],[111.59,-51.02,5.1,1.038],[112.34,28.12,5.1,0.12],[113.58,-23.47,5.1,0.468],[114.32,-4.11,5.1,0.442],[115.92,-40.93,5.1,1.104],[116.85,-38.51,5.1,-0.112],[116.88,33.42,5.1,1.635],[117.92,1.77,5.1,-0.116],[119.33,-44.11,5.1,-0.166],[119.47,-45.58,5.1,1.263],[119.77,-23.31,5.1,1.111],[121.27,13.12,5.1,0.018],[123.4,-46.99,5.1,-0.139],[123.49,-36.32,5.1,-0.184],[124.58,-65.61,5.1,1.129],[125.02,27.22,5.1,0.487],[126.48,7.56,5.1,0.934],[126.9,-53.09,5.1,0.256],[132.64,-46.53,5.1,-0.205],[139.1,-44.27,5.1,1.636],[141.57,-53.38,5.1,-0.102],[142.99,9.72,5.1,1.364],[143.44,-49.01,5.1,-0.114],[143.47,-80.94,5.1,-0.139],[145.08,-14.33,5.1,-0.149],[146.63,57.13,5.1,1.594],[147.15,46.02,5.1,0.619],[147.49,-45.73,5.1,-0.098],[148.13,-8.11,5.1,0.038],[149.42,41.06,5.1,0.481],[151.55,-47.37,5.1,0.88],[157.57,-0.64,5.1,-0.138],[158.5,-23.75,5.1,1.596],[158.7,6.95,5.1,0.921],[159.09,-59.56,5.1,1.172],[160.49,65.72,5.1,1.207],[160.85,23.19,5.1,0.042],[161.74,-56.76,5.1,-0.08],[163.39,54.59,5.1,1.355],[165.21,39.21,5.1,0.255],[167.14,-61.95,5.1,0.195],[170.84,-64.95,5.1,-0.061],[170.84,-18.78,5.1,0.439],[172.15,-42.67,5.1,-0.028],[172.94,-59.44,5.1,1.026],[172.95,-59.52,5.1,0.432],[173.23,-31.09,5.1,1.581],[174.25,-61.28,5.1,1.105],[177.19,-26.75,5.1,1.594],[-176.95,77.62,5.1,0.358],[-176,14.9,5.1,0.068],[-174.77,-13.57,5.1,1.048],[-171.06,-41.02,5.1,0.224],[-168.34,16.58,5.1,1.346],[-166.35,-57.17,5.1,-0.089],[-160.78,-31.51,5.1,0.959],[-160.44,49.68,5.1,-0.049],[-158.47,-39.76,5.1,1.181],[-148.02,43.85,5.1,1.493],[-146.81,-27.26,5.1,1.13],[-145.11,-2.27,5.1,1.023],[-144.4,-80.11,5.1,-0.108],[-143.95,5.82,5.1,0.124],[-135.82,-62.78,5.1,-0.023],[-133.67,-41.07,5.1,1.011],[-126.34,-28.05,5.1,1.306],[-126.19,39.01,5.1,1.65],[-122.19,-3.09,5.1,0.135],[-121.13,-68.6,5.1,1.108],[-120.78,-33.97,5.1,0.129],[-119.69,17.82,5.1,0.992],[-117.24,-29.42,5.1,1.131],[-116.19,-47.37,5.1,-0.114],[-110.94,52.92,5.1,-0.027],[-108.33,-67.11,5.1,-0.08],[-102.61,40.78,5.1,1.275],[-102.32,-44.56,5.1,0.867],[-100.5,-24.29,5.1,1.046],[-99.77,24.5,5.1,0],[-98.95,-44.16,5.1,-0.052],[-97.01,68.14,5.1,1.077],[-93.96,-51.83,5.1,0.694],[-92.8,25.62,5.1,1.141],[-87.78,20.05,5.1,0.176],[-84.75,28.87,5.1,0.212],[-84.42,-38.66,5.1,1.498],[-83.94,39.51,5.1,0.047],[-82.14,-18.4,5.1,0.016],[-81.99,-45.76,5.1,-0.127],[-81.24,-10.98,5.1,0.926],[-79.05,-38.32,5.1,0.075],[-76.32,-15.6,5.1,0.141],[-75.35,-60.2,5.1,1.355],[-73.26,11.07,5.1,-0.055],[-72.71,76.56,5.1,0.308],[-72.08,56.86,5.1,1.008],[-71.57,2.29,5.1,-0.071],[-70.36,1.09,5.1,1.143],[-68.63,19.8,5.1,0.999],[-67.31,27.97,5.1,-0.095],[-66.22,-10.56,5.1,1.122],[-64.79,45.52,5.1,0.426],[-64.37,-16.12,5.1,0.319],[-62.24,10.42,5.1,0.563],[-61.68,57.52,5.1,-0.125],[-59.66,50.1,5.1,1.122],[-58.71,19.99,5.1,1.058],[-58.28,23.61,5.1,-0.162],[-55.34,34.98,5.1,0.66],[-53.17,-18.21,5.1,-0.049],[-51.52,-44.52,5.1,0.999],[-50.37,24.12,5.1,-0.133],[-50.22,10.09,5.1,0.702],[-49.99,-60.55,5.1,0.544],[-49.51,-66.76,5.1,-0.061],[-47.88,-43.99,5.1,0.361],[-47.48,44.06,5.1,0.198],[-47.12,-51.61,5.1,1.125],[-43.82,-77.02,5.1,0.49],[-41.66,-70.13,5.1,1.578],[-35.11,2.24,5.1,1.034],[-34.95,43.27,5.1,1.601],[-33.75,-9.08,5.1,1.108],[-32.54,30.17,5.1,0.01],[-31.73,25.93,5.1,-0.155],[-31.68,-13.55,5.1,0.378],[-30.84,63.63,5.1,1.547],[-28.71,62.28,5.1,0.24],[-28.49,45.01,5.1,1.568],[-25.89,-41.63,5.1,0.93],[-24.99,-80.44,5.1,1.276],[-24.6,-21.6,5.1,1.057],[-21.06,73.64,5.1,0.395],[-20.34,56.8,5.1,1.537],[-18.98,41.82,5.1,0.96],[-14.98,56.95,5.1,1.011],[-14.35,42.76,5.1,0.094],[-14.13,-34.75,5.1,0.305],[-9.23,12.31,5.1,1.315],[-4.16,10.33,5.1,1.692],[-1.97,-82.02,5.1,0.934],[-1.88,19.12,5.1,1.587],[-0.27,-52.75,5.1,1.121],[5.28,37.97,5.2,0.442],[5.38,-28.98,5.2,1.006],[7.06,44.39,5.2,0.043],[7.53,29.75,5.2,0.271],[7.59,-23.79,5.2,0.128],[8.81,-3.59,5.2,0.567],[12.53,-10.64,5.2,0.514],[17.07,54.92,5.2,0.704],[17.78,31.42,5.2,0.261],[25.73,70.62,5.2,-0.022],[30.43,-44.71,5.2,1.471],[35.59,55.85,5.2,0.369],[35.64,-23.82,5.2,0.608],[36.1,50.01,5.2,0.979],[38.03,36.15,5.2,1.472],[39.51,72.82,5.2,0.896],[41.24,12.45,5.2,0.234],[44.16,-3.71,5.2,0.084],[49.66,50.22,5.2,-0.073],[61.65,27.6,5.2,-0.124],[64.18,53.61,5.2,0.052],[65.92,-3.75,5.2,0.072],[68.55,-8.23,5.2,1.708],[73.7,11.43,5.2,0.121],[76.89,-63.4,5.2,1.646],[77.92,16.05,5.2,1.525],[82.97,-76.34,5.2,1.13],[84.93,25.9,5.2,-0.15],[86.5,-32.31,5.2,-0.274],[87.72,-52.11,5.2,0.96],[88.74,59.89,5.2,0.01],[91.06,-6.71,5.2,-0.066],[93.71,19.16,5.2,0.43],[94.42,-16.82,5.2,1.293],[96.81,0.3,5.2,1.186],[97.37,-56.85,5.2,1.087],[97.85,-12.39,5.2,1.262],[100.6,17.65,5.2,0.063],[104.96,-67.92,5.2,1.396],[105.6,24.22,5.2,0.953],[106.01,-42.34,5.2,0.198],[108.98,59.64,5.2,1.081],[111.17,-16.2,5.2,-0.035],[111.93,21.45,5.2,0.455],[116.66,37.52,5.2,1.588],[117.42,-17.23,5.2,1.282],[117.94,-13.9,5.2,0.6],[119.91,-60.59,5.2,1.758],[122.4,-44.12,5.2,-0.173],[123.82,-62.92,5.2,0.086],[125.34,-36.48,5.2,-0.187],[126.38,-51.73,5.2,-0.164],[129.77,-70.39,5.2,0.013],[129.99,-53.05,5.2,-0.147],[130.08,-40.26,5.2,-0.027],[130.49,-45.41,5.2,0.171],[130.92,-49.82,5.2,-0.197],[132.46,-32.78,5.2,0.876],[132.99,43.73,5.2,0.971],[134.72,-47.23,5.2,0.268],[134.85,-59.08,5.2,0.417],[137.1,66.87,5.2,1.514],[137.34,22.05,5.2,0.97],[138.59,61.42,5.2,0.605],[145.74,72.25,5.2,1.029],[153.38,-66.37,5.2,0.217],[157.37,-2.74,5.2,-0.05],[158.79,57.08,5.2,0.349],[160.89,46.2,5.2,0.324],[166.82,-42.64,5.2,0.029],[169.32,2.01,5.2,1.511],[171.43,-63.97,5.2,0.495],[174.01,69.32,5.2,0.974],[174.53,-61.83,5.2,-0.04],[175.43,-32.5,5.2,1.475],[179,-17.15,5.2,-0.022],[-179.09,-42.43,5.2,0.417],[-178.04,-75.37,5.2,1.278],[-174.86,-22.22,5.2,-0.09],[-174.47,-67.52,5.2,0.195],[-173.92,26.1,5.2,0.082],[-169.68,-13.01,5.2,0.432],[-165.73,-51.2,5.2,-0.066],[-163.56,35.8,5.2,-0.059],[-163.03,-10.74,5.2,1.138],[-160.81,9.42,5.2,0.585],[-153.27,-36.25,5.2,-0.007],[-151.32,-1.5,5.2,1.093],[-150.37,-24.97,5.2,-0.086],[-146.98,69.43,5.2,1.595],[-138.5,-25.44,5.2,0.315],[-137.33,-16,5.2,0.401],[-136.11,-60.11,5.2,1.161],[-133.8,-64.03,5.2,0.935],[-133.34,-16.26,5.2,1.589],[-131.34,67.35,5.2,0.55],[-130.98,-41.49,5.2,0.564],[-128.55,15.43,5.2,1.65],[-127.84,1.84,5.2,0.245],[-126.39,-9.18,5.2,-0.09],[-123.33,62.6,5.2,0.062],[-114.41,33.8,5.2,1.631],[-112.29,-61.63,5.2,1.236],[-108.54,8.58,5.2,1.535],[-98.5,-50.63,5.2,1.055],[-91.67,40.01,5.2,1.166],[-83.2,0.2,5.2,0.487],[-81.91,-39.7,5.2,0.079],[-78.06,-40.41,5.2,0.781],[-76.83,-52.11,5.2,0.962],[-75.74,32.9,5.2,0.594],[-73.42,-52.34,5.2,0.532],[-73.14,32.5,5.2,0.367],[-68.76,11.94,5.2,0.761],[-68.46,36.32,5.2,-0.12],[-65.84,44.69,5.2,0.928],[-65.2,5.4,5.2,-0.001],[-62.36,38.72,5.2,1.665],[-60.02,37.04,5.2,-0.133],[-56.44,28.69,5.2,0.191],[-56.12,23.51,5.2,1.016],[-52.12,74.95,5.2,0.1],[-50.15,0.49,5.2,1.06],[-49.99,-18.14,5.2,1.647],[-48.34,16.12,5.2,0.495],[-46.1,13.72,5.2,1.119],[-43.69,-54.73,5.2,1.201],[-43.4,-32.34,5.2,1.104],[-43.28,38.75,5.2,1.069],[-41.09,-20.65,5.2,1.161],[-40.16,64.87,5.2,-0.045],[-39.28,6.81,5.2,0.064],[-34.61,-14.05,5.2,0.672],[-34.23,72.32,5.2,1.063],[-20.34,63.58,5.2,0.083],[-16.9,9.84,5.2,0.487],[-12.07,8.72,5.2,0.139],[-10.22,-13.45,5.2,0.895],[-10.22,-13.46,5.2,0.787],[-9.34,-15.04,5.2,0.203],[-3.18,-50.23,5.2,-0.164],[-2.16,-18.91,5.2,-0.122]];
+
+/* ---------------- 画布工具 ---------------- */
+function mkCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+function starColor(bv) {
+  const t = clamp((bv + 0.3) / 1.9, 0, 1);
+  const r = clamp(0.72 + t * 0.78, 0, 1);
+  const g = clamp(0.82 + t * 0.36, 0, 1);
+  const b = clamp(1.02 - t * 0.55, 0, 1);
+  return [r, g, b];
+}
+
+/* ---------------- 星空（真实星表：2119 颗，视星等 ≤ 5.2） ---------------- */
+function buildStars(lstDeg) {
+  const group = new THREE.Group();
+  const R = 4400;
+  const bright = { pos: [], col: [] };
+  const faint = { pos: [], col: [] };
+
+  const spriteCv = mkCanvas(64, 64);
+  const sg = spriteCv.getContext('2d');
+  const grd = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.28, 'rgba(255,255,255,.72)');
+  grd.addColorStop(0.62, 'rgba(255,255,255,.14)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  sg.fillStyle = grd; sg.fillRect(0, 0, 64, 64);
+  const sprite = new THREE.CanvasTexture(spriteCv);
+  sprite.colorSpace = THREE.SRGBColorSpace;
+
+  for (let i = 0; i < STARS.length; i++) {
+    const s = STARS[i];
+    const ra = ((s[0] % 360) + 360) % 360;
+    const p = altAzOf(ra, s[1], lstDeg, OBS_LAT);
+    if (p.alt < -2) continue;
+    const d = dirFromAltAz(p.alt, p.az);
+    const c = starColor(s[3]);
+    const mag = s[2];
+    const bri = clamp(1.25 - mag * 0.145, 0.22, 1.0);
+    const target = mag < 1.6 ? bright : faint;
+    target.pos.push(d.x * R, d.y * R, d.z * R);
+    target.col.push(c[0] * bri, c[1] * bri, c[2] * bri);
+  }
+
+  const mk = (obj, size, opacity) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(obj.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(obj.col, 3));
+    const m = new THREE.PointsMaterial({
+      size, sizeAttenuation: false, vertexColors: true, map: sprite,
+      transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending,
+      color: 0xffffff, fog: false
+    });
+    const pts = new THREE.Points(g, m);
+    pts.frustumCulled = false;
+    return pts;
+  };
+  const a = mk(bright, 4.6, 0.95);
+  const b = mk(faint, 2.8, 0.75);
+  group.add(a, b);
+  group.userData.layers = [a.material, b.material];
+  return group;
+}
+
+/* ---------------- 太阳、地球 ---------------- */
+function buildSun() {
+  const cv = mkCanvas(256, 256);
+  const g = cv.getContext('2d');
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grd.addColorStop(0, '#ffffff');
+  grd.addColorStop(0.42, '#fffdf6');
+  grd.addColorStop(0.5, '#fff4d8');
+  grd.addColorStop(0.56, 'rgba(255,240,205,.34)');
+  grd.addColorStop(0.78, 'rgba(255,232,180,.07)');
+  grd.addColorStop(1, 'rgba(255,230,170,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false });
+  const s = new THREE.Sprite(m);
+  // 太阳视直径 0.53°：4400 m 处半径约 20.4 m，贴图外圈为辉光
+  s.scale.set(62, 62, 1);
+  s.userData.disc = 40.8;
+  return s;
+}
+
+function buildEarth() {
+  const cv = mkCanvas(1024, 512);
+  const g = cv.getContext('2d');
+  const W = 1024, H = 512;
+  const X = lon => (lon + 180) / 360 * W;
+  const Y = lat => (90 - lat) / 180 * H;
+  // 海洋
+  const og = g.createLinearGradient(0, 0, 0, H);
+  og.addColorStop(0, '#1b4f86'); og.addColorStop(0.5, '#1a6aa8'); og.addColorStop(1, '#164a7e');
+  g.fillStyle = og; g.fillRect(0, 0, W, H);
+  // 粗略大陆（等距圆柱投影，仅作贴图未就绪时的占位）
+  const cont = [
+    [[-17,14],[-16,30],[10,37],[32,31],[43,12],[51,-2],[40,-16],[35,-30],[20,-35],[13,-23],[9,-1],[-8,5]],
+    [[-10,36],[0,44],[10,45],[28,45],[36,60],[60,70],[100,76],[140,73],[145,60],[122,40],[121,22],[108,10],[100,1],[95,16],[78,8],[70,24],[57,25],[43,40],[28,41],[22,39],[5,43]],
+    [[-168,66],[-150,70],[-125,70],[-95,72],[-72,62],[-58,50],[-66,45],[-70,42],[-76,35],[-81,25],[-97,26],[-107,23],[-114,30],[-124,40],[-124,48],[-135,58],[-150,60]],
+    [[-81,10],[-70,12],[-60,10],[-50,0],[-35,-6],[-38,-22],[-48,-30],[-58,-38],[-65,-45],[-72,-52],[-75,-40],[-71,-18],[-80,-5]],
+    [[113,-11],[130,-12],[142,-11],[153,-25],[150,-38],[138,-35],[129,-32],[115,-34],[114,-22]],
+    [[-55,83],[-20,82],[-18,70],[-40,60],[-52,65]]
+  ];
+  g.fillStyle = '#3d6b3a';
+  cont.forEach(poly => {
+    g.beginPath();
+    poly.forEach(([lo, la], i) => { const x = X(lo), y = Y(la); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.closePath(); g.fill();
+  });
+  // 沙漠与高原色斑
+  const dune = [[[10,25],[30,26],[32,16],[16,15]],[[45,28],[60,30],[58,20],[46,18]],[[-110,32],[-100,30],[-102,22],[-110,24]],[[70,30],[85,28],[84,20],[72,20]]];
+  g.fillStyle = '#8a7a4e';
+  dune.forEach(poly => {
+    g.beginPath();
+    poly.forEach(([lo, la], i) => { const x = X(lo), y = Y(la); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.closePath(); g.fill();
+  });
+  // 极冠
+  g.fillStyle = '#eef4f8';
+  g.fillRect(0, 0, W, Y(78));
+  g.fillRect(0, Y(-68), W, H - Y(-68));
+  // 云带
+  for (let i = 0; i < 90; i++) {
+    const x = Math.random() * W, y = 40 + Math.random() * (H - 80);
+    const r = 14 + Math.random() * 40;
+    const cg = g.createRadialGradient(x, y, 0, x, y, r);
+    cg.addColorStop(0, 'rgba(255,255,255,.42)');
+    cg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = cg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+
+  const group = new THREE.Group();
+  const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 48, 32),
+    new THREE.MeshBasicMaterial({ map: tex, fog: false })
+  );
+  sphere.scale.setScalar(92);        // 4400 m 处视直径约 1.9°
+  group.add(sphere);
+
+  // 大气光晕
+  const hc = mkCanvas(256, 256);
+  const hg = hc.getContext('2d');
+  const grd = hg.createRadialGradient(128, 128, 60, 128, 128, 128);
+  grd.addColorStop(0, 'rgba(120,180,255,0)');
+  grd.addColorStop(0.62, 'rgba(120,180,255,.16)');
+  grd.addColorStop(0.78, 'rgba(150,200,255,.34)');
+  grd.addColorStop(1, 'rgba(120,180,255,0)');
+  hg.fillStyle = grd; hg.fillRect(0, 0, 256, 256);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(hc), color: 0x9ec8ff, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+  }));
+  halo.scale.setScalar(132);
+  group.add(halo);
+
+  // 云层（独立自转，便于看出地球在转）
+  const ccv = mkCanvas(512, 256), cg = ccv.getContext('2d');
+  cg.clearRect(0, 0, 512, 256);
+  for (let i = 0; i < 260; i++) {
+    const x = Math.random() * 512, y = 18 + Math.random() * 220;
+    const r = 6 + Math.random() * 22;
+    const wob = 1 + Math.random() * 2.2;
+    const grd2 = cg.createRadialGradient(x, y, 0, x, y, r);
+    grd2.addColorStop(0, 'rgba(255,255,255,.55)');
+    grd2.addColorStop(1, 'rgba(255,255,255,0)');
+    cg.fillStyle = grd2;
+    cg.beginPath(); cg.ellipse(x, y, r * wob, r * 0.6, 0, 0, 7); cg.fill();
+  }
+  const cloudTex = new THREE.CanvasTexture(ccv);
+  cloudTex.colorSpace = THREE.SRGBColorSpace;
+  cloudTex.wrapS = THREE.RepeatWrapping;
+  const clouds = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 40, 26),
+    new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, opacity: 0.55, depthWrite: false, fog: false })
+  );
+  clouds.scale.setScalar(93.4);
+  group.add(clouds);
+  group.userData.clouds = clouds;
+
+  sphere.rotation.y = -1.1;
+  group.userData.sphere = sphere;
+  return group;
+}
+
+/* ---------------- 月壤贴图 ---------------- */
+function buildRegolithTextures() {
+  const S = 1024;
+  const cv = mkCanvas(S, S);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#6f6a5e'; g.fillRect(0, 0, S, S);
+
+  const world = 340;                       // 贴图覆盖 340 m
+
+  // ---- 分层噪声（低分辨率生成后放大，避免逐像素开销） ----
+  function noiseLayer(size, freq, oct) {
+    const c = mkCanvas(size, size), ctx = c.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const d = img.data;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const v = clamp(fbm(x * freq, y * freq, oct), 0, 1);
+        const i = (y * size + x) * 4;
+        d[i] = d[i + 1] = d[i + 2] = 255 * v;
+        d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+  const big = noiseLayer(192, 0.02, 4);
+  const mid = noiseLayer(256, 0.05, 4);
+  const fine = noiseLayer(384, 0.09, 3);
+
+  g.globalCompositeOperation = 'overlay';
+  g.globalAlpha = 0.55; g.drawImage(big, 0, 0, S, S);
+  g.globalAlpha = 0.34; g.drawImage(mid, 0, 0, S, S);
+  g.globalAlpha = 0.22; g.drawImage(fine, 0, 0, S, S);
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+
+  const toPx = v => (v / world + 0.5) * S;
+
+  // ---- 溅射纹（自 West Crater 向西的亮纹） ----
+  const wx = toPx(400), wz = toPx(-60);
+  g.save();
+  g.translate(wx, wz);
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 26; i++) {
+    const ang = Math.PI + (Math.random() - 0.5) * 1.5;   // 大致朝西
+    const len = S * (0.25 + Math.random() * 0.55);
+    const wdt = S * (0.006 + Math.random() * 0.018);
+    g.save();
+    g.rotate(ang);
+    const lg = g.createLinearGradient(0, 0, len, 0);
+    lg.addColorStop(0, 'rgba(255,250,238,.07)');
+    lg.addColorStop(0.55, 'rgba(255,250,238,.03)');
+    lg.addColorStop(1, 'rgba(255,250,238,0)');
+    g.fillStyle = lg;
+    g.fillRect(0, -wdt / 2, len, wdt);
+    g.restore();
+  }
+  g.restore();
+  g.globalCompositeOperation = 'source-over';
+
+  // ---- 陨石坑明暗（坑内暗、坑缘亮） ----
+  CRATERS.forEach(c => {
+    if (c.small) return;
+    const x = toPx(c.x), y = toPx(c.z), r = (c.r / world) * S;
+    if (x < -r || y < -r || x > S + r || y > S + r) return;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, 'rgba(28,26,22,.42)');
+    rg.addColorStop(0.72, 'rgba(38,35,30,.26)');
+    rg.addColorStop(0.9, 'rgba(70,66,58,.05)');
+    rg.addColorStop(1, 'rgba(255,252,244,.16)');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  });
+
+  // ---- 细颗粒 ----
+  for (let i = 0; i < 42000; i++) {
+    const x = Math.random() * S, y = Math.random() * S;
+    const l = Math.random() > 0.52 ? 255 : 0;
+    g.fillStyle = 'rgba(' + l + ',' + l + ',' + l + ',' + (0.015 + Math.random() * 0.05) + ')';
+    g.fillRect(x, y, 1.2, 1.2);
+  }
+
+  const albedo = new THREE.CanvasTexture(cv);
+  albedo.colorSpace = THREE.SRGBColorSpace;
+  albedo.anisotropy = 8;
+
+  // ---- 法线贴图（细粒起伏） ----
+  const N = 512, nc = mkCanvas(N, N), ng = nc.getContext('2d');
+  const nimg = ng.createImageData(N, N);
+  const hgt = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      hgt[y * N + x] = fbm(x * 0.055, y * 0.055, 4) * 0.6 + fbm(x * 0.26, y * 0.26, 3) * 0.4;
+    }
+  }
+  const nd = nimg.data;
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      const hl = hgt[y * N + ((x - 1 + N) % N)], hr = hgt[y * N + ((x + 1) % N)];
+      const hu = hgt[((y - 1 + N) % N) * N + x], hd = hgt[((y + 1) % N) * N + x];
+      const nx = (hl - hr) * 1.6, ny = (hu - hd) * 1.6, nz = 1.0;
+      const len = Math.hypot(nx, ny, nz);
+      nd[i * 4] = (nx / len * 0.5 + 0.5) * 255;
+      nd[i * 4 + 1] = (ny / len * 0.5 + 0.5) * 255;
+      nd[i * 4 + 2] = (nz / len * 0.5 + 0.5) * 255;
+      nd[i * 4 + 3] = 255;
+    }
+  }
+  ng.putImageData(nimg, 0, 0);
+  const normal = new THREE.CanvasTexture(nc);
+  normal.wrapS = normal.wrapT = THREE.RepeatWrapping;
+  normal.repeat.set(260, 260);
+
+  return { albedo, normal };
+}
+
+/* ---------------- 鞋印、星条旗、铭牌等 ---------------- */
+function bootPrintTexture() {
+  const W = 128, H = 168;
+  const cv = mkCanvas(W, H), g = cv.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const rr = (x, y, w, h, r) => {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  };
+  // 外圈：被靴子挤起、反照率更高的月壤
+  g.save();
+  g.shadowColor = 'rgba(196,190,174,.85)'; g.shadowBlur = 14;
+  g.fillStyle = 'rgba(170,164,148,.55)';
+  rr(6, 3, 116, 160, 30); g.fill();
+  g.restore();
+  // 靴底压痕
+  g.fillStyle = 'rgba(14,12,9,.96)';
+  rr(14, 10, 100, 148, 26); g.fill();
+  // 靴底纹路（横沟略亮）
+  g.fillStyle = 'rgba(120,113,98,.75)';
+  for (let i = 0; i < 6; i++) g.fillRect(24, 24 + i * 15, 80, 3.4);
+  g.fillRect(61, 16, 3.4, 132);
+  // 脚跟/前掌分界
+  g.fillStyle = 'rgba(120,113,98,.5)';
+  rr(22, 96, 84, 5, 2); g.fill();
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function flagTexture() {
+  const W = 760, H = 400;                    // 3:5 比例（0.91 × 1.52 m）
+  const cv = mkCanvas(W, H), g = cv.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  const red = '#b22234', blue = '#3c3b6e';
+  for (let i = 0; i < 13; i++) {
+    if (i % 2 === 0) { g.fillStyle = red; g.fillRect(0, i * H / 13, W, H / 13); }
+  }
+  const cw = W * 0.4, chh = H * 7 / 13;
+  g.fillStyle = blue; g.fillRect(0, 0, cw, chh);
+  g.fillStyle = '#ffffff';
+  const cols = 6, rows = 5, starR = cw / 24;
+  for (let r = 0; r < 9; r++) {
+    const n = r % 2 === 0 ? 6 : 5;
+    for (let c = 0; c < n; c++) {
+      const x = cw * ((r % 2 === 0 ? 1 : 2) / 12 + c / 6) ;
+      const y = chh * ((r + 1) / 10);
+      g.beginPath(); g.arc(x, y, starR, 0, 7); g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function textTexture(text, w, h, opt = {}) {
+  const cv = mkCanvas(w, h), g = cv.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = opt.color || '#e9e6dd';
+  g.font = (opt.font || '600 76px "Noto Sans SC", sans-serif');
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.letterSpacing = opt.spacing || '4px';
+  const lines = String(text).split('\n');
+  const lh = h / (lines.length + 0.2);
+  const maxW = w * 0.94;
+  lines.forEach((l, i) => {
+    let m = g.measureText(l).width;
+    if (m > maxW) {                       // 超宽则按比例缩字号，避免两端被裁掉
+      const fs = parseFloat((opt.font || '').match(/(\d+)px/)?.[1] || 60);
+      const nf = (opt.font || '').replace(/\d+px/, Math.max(8, Math.floor(fs * maxW / m)) + 'px');
+      g.font = nf;
+      m = g.measureText(l).width;
+    }
+    g.fillText(l, w / 2, lh * (i + 0.68), maxW);
+  });
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function plaqueTexture() {
+  const W = 512, H = 340;
+  const cv = mkCanvas(W, H), g = cv.getContext('2d');
+  g.fillStyle = '#9a958a'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(40,38,34,.5)'; g.lineWidth = 3; g.strokeRect(12, 12, W - 24, H - 24);
+  g.fillStyle = '#2b2925';
+  g.textAlign = 'center';
+  g.font = '600 30px "Noto Sans SC", sans-serif';
+  const lines = ['HERE MEN FROM THE PLANET EARTH', 'FIRST SET FOOT UPON THE MOON', 'JULY 1969, A.D.', 'WE CAME IN PEACE FOR ALL MANKIND'];
+  lines.forEach((l, i) => {
+    g.font = i === 2 ? '700 32px "Noto Sans SC", sans-serif' : '600 22px "Noto Sans SC", sans-serif';
+    g.fillText(l, W / 2, 78 + i * 52);
+  });
+  g.font = '12px monospace';
+  g.fillText('NEIL A. ARMSTRONG   MICHAEL COLLINS   EDWIN E. ALDRIN, JR.   RICHARD M. NIXON', W / 2, H - 74);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function foilTexture() {
+  const W = 256, H = 256;
+  const cv = mkCanvas(W, H), g = cv.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, W, H);
+  const img = g.getImageData(0, 0, W, H), d = img.data;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const v = 0.5 + (fbm(x * 0.05, y * 0.05, 3) - 0.5) * 0.8 + (vnoise(x * 0.9, y * 0.9) - 0.5) * 0.22;
+      const i = (y * W + x) * 4;
+      d[i] = d[i + 1] = d[i + 2] = clamp(v, 0, 1) * 255; d[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(4, 4);
+  return t;
+}
+
+function fabricTexture() {
+  const W = 256, H = 256;
+  const cv = mkCanvas(W, H), g = cv.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  // 压力服褶皱与绗缝
+  for (let y = 0; y < H; y += 12) {
+    g.fillStyle = 'rgba(190,190,185,' + (0.10 + Math.random() * 0.16) + ')';
+    g.fillRect(0, y, W, 3);
+  }
+  for (let x = 0; x < W; x += 18) {
+    g.fillStyle = 'rgba(205,205,200,.10)';
+    g.fillRect(x, 0, 2, H);
+  }
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random() * W, y = Math.random() * H;
+    g.fillStyle = 'rgba(170,170,165,' + (Math.random() * 0.18) + ')';
+    g.fillRect(x, y, 2, 1);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 3);
+  return t;
+}
+
+/* ---------------- 通用材质 ---------------- */
+const MAT = {};
+function initMaterials() {
+  const fab = fabricTexture();
+  MAT.suit = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.82, metalness: 0.02, map: fab, bumpMap: fab, bumpScale: 0.02 });
+  MAT.suitDark = new THREE.MeshStandardMaterial({ color: 0xcfcbc2, roughness: 0.9, metalness: 0.02 });
+  MAT.visor = new THREE.MeshStandardMaterial({ color: 0xd9b25c, roughness: 0.22, metalness: 0.42, envMapIntensity: 1.7 });
+  MAT.helmetShell = new THREE.MeshStandardMaterial({ color: 0xf5f3ee, roughness: 0.5, metalness: 0.05 });
+  MAT.rubber = new THREE.MeshStandardMaterial({ color: 0x2a2a2b, roughness: 0.95 });
+  MAT.boot = new THREE.MeshStandardMaterial({ color: 0xdcd9d2, roughness: 0.88, map: fab });
+  const foil = foilTexture();
+  MAT.gold = new THREE.MeshStandardMaterial({ color: 0xe6c069, roughness: 0.3, metalness: 0.9, bumpMap: foil, bumpScale: 0.045, envMapIntensity: 0.9 });
+  MAT.goldDark = new THREE.MeshStandardMaterial({ color: 0x8a6a1e, roughness: 0.45, metalness: 0.9 });
+  MAT.blackFoil = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.62, metalness: 0.5 });
+  MAT.silver = new THREE.MeshStandardMaterial({ color: 0xb8bcc1, roughness: 0.3, metalness: 0.98, bumpMap: foil, bumpScale: 0.015, envMapIntensity: 1.25 });
+  MAT.whitePaint = new THREE.MeshStandardMaterial({ color: 0xe6e4dd, roughness: 0.68, metalness: 0.06 });
+  MAT.grayMetal = new THREE.MeshStandardMaterial({ color: 0x6d7075, roughness: 0.55, metalness: 0.8 });
+  MAT.darkMetal = new THREE.MeshStandardMaterial({ color: 0x2b2d30, roughness: 0.5, metalness: 0.85 });
+  MAT.glass = new THREE.MeshStandardMaterial({ color: 0x0a1016, roughness: 0.12, metalness: 0.6 });
+  MAT.rock = new THREE.MeshStandardMaterial({ color: 0x6f6a5f, roughness: 0.98, metalness: 0.02 });
+  MAT.rockDark = new THREE.MeshStandardMaterial({ color: 0x5b574e, roughness: 0.99 });
+  MAT.flag = new THREE.MeshStandardMaterial({ map: flagTexture(), side: THREE.DoubleSide, roughness: 0.86, metalness: 0.0 });
+  MAT.flagPole = new THREE.MeshStandardMaterial({ color: 0xb9b3a4, roughness: 0.42, metalness: 0.75 });
+}
+/* =====================================================================
+   模型：登月舱 / 航天员 / 旗帜 / 科学仪器 / 石块 / 足印
+   所有外形尺度取自 NASA 公开数据（见抽屉内「任务数据」）
+   ===================================================================== */
+
+function strut(a, b, r, mat, seg = 8) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = dir.length();
+  const g = new THREE.CylinderGeometry(r, r, len, seg, 1, false);
+  const m = new THREE.Mesh(g, mat);
+  m.position.copy(a).addScaledVector(dir, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+function taperY(geo, y0, h, kTop) {
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const k = lerp(1, kTop, clamp((y - y0) / h, 0, 1));
+    pos.setX(i, pos.getX(i) * k);
+    pos.setZ(i, pos.getZ(i) * k);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+}
+
+/* ---------------- 登月舱「鹰」 ---------------- */
+/* 坐标系：X 东、Y 上、Z 南；地面 y=0；上升段正脸朝西（-X）
+   结构依据：NASA SP-4027 / Apollo 11 LM 结构与 NASA 3D 资源页模型形体 */
+function buildLM() {
+  const g = new THREE.Group();
+  const add = (mesh) => { mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; };
+
+  const R = 2.1;                        // 下降级外接圆半径（对径 4.2 m）
+  const A8 = Math.PI / 8;
+  const APO = R * Math.cos(A8);          // 面心距 1.94 m
+  const DS_Y0 = 1.45, DS_Y1 = 3.17;      // 下降级底面 / 顶面（高 1.72 m）
+
+  /* --- 下降级：八棱柱 --- */
+  const ds = add(new THREE.Mesh(new THREE.CylinderGeometry(R, R, DS_Y1 - DS_Y0, 8, 1, false), MAT.gold));
+  ds.rotation.y = A8;
+  ds.position.y = (DS_Y0 + DS_Y1) / 2;
+
+  const faceW = 2 * R * Math.sin(A8);
+  for (let i = 0; i < 8; i++) {
+    const a = i * A8 * 2;
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(faceW * 0.99, DS_Y1 - DS_Y0 - 0.06, 0.02), i % 3 === 1 ? MAT.goldDark : MAT.gold);
+    panel.position.set(Math.cos(a) * (APO + 0.008), (DS_Y0 + DS_Y1) / 2, Math.sin(a) * (APO + 0.008));
+    panel.rotation.y = Math.PI / 2 - a;
+    add(panel);
+  }
+
+  // 底部黑色裙板（隔热层）
+  const skirt = add(new THREE.Mesh(new THREE.CylinderGeometry(R * 1.004, R * 1.004, 0.32, 8), MAT.blackFoil));
+  skirt.rotation.y = A8;
+  skirt.position.y = DS_Y0 + 0.16;
+
+  // 顶部黑色隔热带（上升级座圈之下）
+  const topBand = add(new THREE.Mesh(new THREE.CylinderGeometry(R * 1.005, R * 1.005, 0.15, 8), MAT.blackFoil));
+  topBand.rotation.y = A8;
+  topBand.position.y = DS_Y1 - 0.075;
+
+  // 顶部结构环
+  const ring = add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.995, R * 0.995, 0.06, 8), MAT.grayMetal));
+  ring.rotation.y = A8;
+  ring.position.y = DS_Y1 + 0.01;
+
+  /* --- 下降发动机：喷口距月面 0.30 m --- */
+  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.46, 1.12, 28, 1, true), MAT.darkMetal);
+  bell.material.side = THREE.DoubleSide;
+  bell.position.y = 0.86;
+  bell.castShadow = true;
+  g.add(bell);
+  const lip = add(new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.028, 8, 28), MAT.grayMetal));
+  lip.rotation.x = Math.PI / 2;
+  lip.position.y = 0.31;
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.5, 20), MAT.blackFoil);
+  inner.position.y = 0.6;
+  g.add(inner);
+  const collar = add(new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 28), MAT.darkMetal));
+  collar.position.y = 1.42;
+  // 喷管加强环（参考图的波纹状黑喷管）
+  [0.42, 0.60, 0.78, 0.96, 1.14].forEach((yy, i) => {
+    const rr = lerp(0.46, 0.74, (yy - 0.3) / 1.12) + 0.02;
+    const rib = add(new THREE.Mesh(new THREE.TorusGeometry(rr, 0.025, 6, 26), MAT.darkMetal));
+    rib.rotation.x = Math.PI / 2;
+    rib.position.y = yy;
+  });
+
+  /* --- 四条着陆腿：位于 45° 方位，脚垫对径 9.4 m --- */
+  const PAD_R = 4.7;
+  const padPts = [];
+  [1, 3, 5, 7].forEach((k, i) => {
+    const ang = k * Math.PI / 4;
+    const cx = Math.cos(ang), cz = Math.sin(ang);
+    const topP = new THREE.Vector3(cx * (APO - 0.03), DS_Y1 - 0.08, cz * (APO - 0.03));
+    const padP = new THREE.Vector3(cx * PAD_R, 0.17, cz * PAD_R);
+    add(strut(topP, padP, 0.075, MAT.gold, 12));
+    // 与下降级本体的连接座（避免支腿悬空）
+    const brk = add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.16, 12), MAT.grayMetal));
+    brk.position.lerpVectors(topP, padP, 0.02);
+    brk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), padP.clone().sub(topP).normalize());
+
+    // 主撑上的缓冲套筒
+    const sleeve = add(new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.24, 12), MAT.darkMetal));
+    sleeve.position.lerpVectors(topP, padP, 0.20);
+    sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), padP.clone().sub(topP).normalize());
+
+    // 二级斜撑（三角桁架）
+    const midP = new THREE.Vector3().lerpVectors(topP, padP, 0.48);
+    const armA = new THREE.Vector3(cx * (APO - 0.26) + cz * 0.42, 2.30, cz * (APO - 0.26) - cx * 0.42);
+    const armB = new THREE.Vector3(cx * (APO - 0.26) - cz * 0.42, 2.30, cz * (APO - 0.26) + cx * 0.42);
+    add(strut(armA, midP, 0.036, MAT.gold, 8));
+    add(strut(armB, midP, 0.036, MAT.gold, 8));
+    add(strut(armA, armB, 0.03, MAT.gold, 8));
+
+    // 脚垫（底面贴地）
+    const pad = add(new THREE.Mesh(new THREE.CylinderGeometry(0.53, 0.5, 0.15, 26), MAT.whitePaint));
+    pad.position.set(padP.x, 0.075, padP.z);
+    const dome = add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 22, 8, 0, Math.PI * 2, 0, Math.PI / 2), MAT.whitePaint));
+    dome.scale.y = 0.16;
+    dome.position.set(padP.x, 0.15, padP.z);
+    // 支腿与脚垫的接头
+    const jnt = add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.12, 12), MAT.grayMetal));
+    jnt.position.set(padP.x, padP.y + 0.06, padP.z);
+    jnt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), topP.clone().sub(padP).normalize());
+    padPts.push(padP);
+
+    // 着陆探杆
+    add(strut(new THREE.Vector3(padP.x, 0.15, padP.z), new THREE.Vector3(padP.x, 0.004, padP.z), 0.012, MAT.grayMetal, 6));
+  });
+
+  /* --- 航标指示灯（四角，呼吸式） --- */
+  const lights = [];
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => {
+    const lamp = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.9, fog: false })
+    );
+    lamp.position.set(sx * (APO - 0.12), 1.62, sz * (APO - 0.12));
+    g.add(lamp);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.07, 10), MAT.darkMetal);
+    base.position.copy(lamp.position);
+    base.rotation.z = Math.PI / 2;
+    base.rotation.y = Math.atan2(sz, sx);
+    g.add(base);
+    // 灯周围的柔光（远处也能看见呼吸）
+    const glowCv = mkCanvas(64, 64), gg = glowCv.getContext('2d');
+    const grd = gg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,190,100,.85)');
+    grd.addColorStop(0.4, 'rgba(255,170,70,.35)');
+    grd.addColorStop(1, 'rgba(255,150,50,0)');
+    gg.fillStyle = grd; gg.fillRect(0, 0, 64, 64);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowCv), color: 0xffc06a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    glow.scale.setScalar(0.30);
+    lamp.add(glow);
+    lamp.userData.glow = glow;
+    lights.push(lamp);
+  });
+  g.userData.lights = lights;
+
+  /* --- 上升级：削角八边形棱柱，向上收分 --- */
+  const ascShape = (a, b, c) => {
+    const s = new THREE.Shape();
+    s.moveTo(-a + c, -b);
+    s.lineTo(a - c, -b); s.lineTo(a, -b + c); s.lineTo(a, b - c);
+    s.lineTo(a - c, b); s.lineTo(-a + c, b); s.lineTo(-a, b - c); s.lineTo(-a, -b + c);
+    s.closePath();
+    return s;
+  };
+  const ASC_W = 1.86, ASC_D = 1.88, ASC_C = 0.6, ASC_H = 2.2, ASC_Y0 = DS_Y1 + 0.03;
+  const K_TOP = 0.74;
+  const ascFrontX = y => -ASC_W * lerp(1, K_TOP, clamp((y - ASC_Y0) / ASC_H, 0, 1));
+  const ascGeo = new THREE.ExtrudeGeometry(ascShape(ASC_W, ASC_D, ASC_C), { depth: ASC_H, bevelEnabled: false, curveSegments: 1 });
+  ascGeo.rotateX(-Math.PI / 2);
+  ascGeo.translate(0, ASC_Y0, 0);
+  taperY(ascGeo, ASC_Y0, ASC_H, K_TOP);
+  add(new THREE.Mesh(ascGeo, MAT.whitePaint));
+
+  // 下段金箔包覆
+  const gGeo = new THREE.ExtrudeGeometry(ascShape(ASC_W + 0.014, ASC_D + 0.014, ASC_C), { depth: 0.52, bevelEnabled: false, curveSegments: 1 });
+  gGeo.rotateX(-Math.PI / 2);
+  gGeo.translate(0, ASC_Y0, 0);
+  taperY(gGeo, ASC_Y0, 0.52, lerp(1, K_TOP, 0.52 / ASC_H) + 0.006);
+  add(new THREE.Mesh(gGeo, MAT.gold));
+
+
+  /* --- 顶部：舱盖 + 对接通道 + 靶标 --- */
+  const roofGeo = new THREE.ExtrudeGeometry(ascShape(1.34, 1.34, 0.42), { depth: 0.3, bevelEnabled: false, curveSegments: 1 });
+  roofGeo.rotateX(-Math.PI / 2);
+  roofGeo.translate(0, ASC_Y0 + ASC_H, 0);
+  taperY(roofGeo, ASC_Y0 + ASC_H, 0.3, 0.9);
+  add(new THREE.Mesh(roofGeo, MAT.whitePaint));
+  const tunnel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 22, 1, true), MAT.grayMetal));
+  tunnel.position.y = ASC_Y0 + ASC_H + 0.44;
+  const ringTop = add(new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.035, 8, 26), MAT.silver));
+  ringTop.rotation.x = Math.PI / 2;
+  ringTop.position.y = ASC_Y0 + ASC_H + 0.59;
+  const drogue = add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.04, 18), MAT.blackFoil));
+  drogue.position.y = ASC_Y0 + ASC_H + 0.58;
+
+  /* --- 前脸模组：整体随前脸收分倾斜，构件与蒙皮贴合 --- */
+  const HY = 3.72, HZ = 0;                 // 舱门中心
+  const hw = 0.42, hh = 0.42;
+  const slope = (ASC_W * (1 - K_TOP)) / ASC_H;   // 前脸收分斜率 dx/dy
+  const tilt = Math.atan(slope);
+  const frontG = new THREE.Group();
+  frontG.position.set(ascFrontX(HY) - 0.004, HY, HZ);
+  frontG.rotation.z = -tilt;
+  g.add(frontG);
+
+  // 门洞内壁
+  const hole = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, hh * 2), MAT.blackFoil);
+  hole.rotation.y = -Math.PI / 2;
+  hole.position.set(0.012, 0, 0);
+  frontG.add(hole);
+
+  // 门框（外凸八边形舱门组件，参考图前脸特征）
+  const fw = 0.64, fh = 0.55, fc = 0.20;
+  const fOuter = new THREE.Shape();
+  fOuter.moveTo(-fw + fc, -fh); fOuter.lineTo(fw - fc, -fh);
+  fOuter.lineTo(fw, -fh + fc); fOuter.lineTo(fw, fh - fc);
+  fOuter.lineTo(fw - fc, fh); fOuter.lineTo(-fw + fc, fh);
+  fOuter.lineTo(-fw, fh - fc); fOuter.lineTo(-fw, -fh + fc);
+  fOuter.closePath();
+  const fInner = new THREE.Path();
+  fInner.moveTo(-hw - 0.035, -hh - 0.035); fInner.lineTo(hw + 0.035, -hh - 0.035);
+  fInner.lineTo(hw + 0.035, hh + 0.035); fInner.lineTo(-hw - 0.035, hh + 0.035);
+  fInner.closePath();
+  fOuter.holes.push(fInner);
+  const bezel = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(fOuter, { depth: 0.16, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 1 }),
+    MAT.whitePaint
+  );
+  bezel.rotation.y = -Math.PI / 2;      // 局部 +Z → 舱外
+  bezel.position.set(0.12, 0, 0);
+  bezel.castShadow = true;
+  frontG.add(bezel);
+
+  // 舱门上方的圆形对接/天线基座
+  const dRing = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.02, 8, 22), MAT.grayMetal);
+  dRing.rotation.y = Math.PI / 2;
+  dRing.position.set(-0.012, 0.66, 0);
+  frontG.add(dRing);
+  const dDisc = new THREE.Mesh(new THREE.CircleGeometry(0.11, 20), MAT.whitePaint);
+  dDisc.rotation.y = Math.PI / 2;
+  dDisc.position.set(-0.014, 0.66, 0);
+  frontG.add(dDisc);
+
+  // 门体：铰链在 +Z 边，向外开启
+  const hatchPivot = new THREE.Group();
+  hatchPivot.position.set(0, 0, hw);
+  frontG.add(hatchPivot);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.05, hh * 2, hw * 2), MAT.whitePaint);
+  door.position.set(-0.012, 0, -hw);
+  door.castShadow = true;
+  hatchPivot.add(door);
+  const dWin = new THREE.Mesh(new THREE.CircleGeometry(0.085, 18), MAT.glass);
+  dWin.rotation.y = -Math.PI / 2;
+  dWin.position.set(-0.002, 0.18, -hw);
+  hatchPivot.add(dWin);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.011, 6, 12, Math.PI), MAT.silver);
+  handle.rotation.y = Math.PI / 2;
+  handle.position.set(-0.006, -0.26, -hw * 1.5);
+  hatchPivot.add(handle);
+
+  /* --- 两侧三角舷窗（贴合前脸斜面） --- */
+  const winShape = new THREE.Shape();
+  winShape.moveTo(-0.24, -0.18); winShape.lineTo(0.24, -0.18); winShape.lineTo(0.24, 0.18); winShape.closePath();
+  const frShape = new THREE.Shape();
+  frShape.moveTo(-0.27, -0.21); frShape.lineTo(0.27, -0.21); frShape.lineTo(0.27, 0.21); frShape.closePath();
+  const wyOff = 0.50;
+  [-1, 1].forEach(s => {
+    const fr = new THREE.Mesh(new THREE.ShapeGeometry(frShape), MAT.grayMetal);
+    fr.rotation.y = -Math.PI / 2; fr.scale.z = -s;
+    fr.position.set(-0.004, wyOff, s * 0.70);
+    frontG.add(fr);
+    const w = new THREE.Mesh(new THREE.ShapeGeometry(winShape), MAT.glass);
+    w.rotation.y = -Math.PI / 2; w.scale.z = -s;
+    w.position.set(-0.016, wyOff, s * 0.70);
+    frontG.add(w);
+  });
+
+  /* --- 出舱平台（三面栏杆）+ 垂直前梯 --- */
+  const porchX0 = ascFrontX(3.20) - 0.02;   // 前脸下沿
+  const porchX1 = -2.44;                    // 平台外缘
+  const porchY = 3.18;
+  const porch = add(new THREE.Mesh(new THREE.BoxGeometry(porchX0 - porchX1, 0.05, 1.02), MAT.grayMetal));
+  porch.position.set((porchX0 + porchX1) / 2, porchY, 0);
+  const railMat = MAT.silver;
+  const rz = 0.47;
+  const railH = 0.54;
+  const mkBar = (len, pos, axis) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 8), railMat);
+    if (axis === 'z') m.rotation.x = Math.PI / 2; else m.rotation.z = Math.PI / 2;
+    m.position.copy(pos);
+    m.castShadow = true;
+    return add(m);
+  };
+  // 前缘栏杆：正中留出下梯口（真实 LM 前梯正对舱门）
+  [-1, 1].forEach(sgn => {
+    [railH, railH * 0.5].forEach(h => {
+      mkBar(0.26, new THREE.Vector3(porchX1 + 0.02, h, sgn * 0.36), 'z');
+    });
+    mkBar(railH, new THREE.Vector3(porchX1 + 0.02, porchY + railH / 2, sgn * rz), 'y');
+    mkBar(railH, new THREE.Vector3(porchX1 + 0.02, porchY + railH / 2, sgn * 0.36), 'y');
+  });
+  // 侧面横杆（连接前缘与舱壁）
+  [-rz, rz].forEach(z => {
+    [railH, railH * 0.5].forEach(h => {
+      mkBar(Math.abs(porchX1 - porchX0) - 0.06,
+            new THREE.Vector3((porchX0 + porchX1) / 2, porchY + h, z), 'x');
+    });
+    mkBar(railH, new THREE.Vector3(porchX0 - 0.06, porchY + railH / 2, z), 'y');
+  });
+
+  // 垂直前梯：自平台外缘垂到月面上方（真实 LM 前梯近乎垂直，靠下降级支撑）
+  const lTop = new THREE.Vector3(porchX1 + 0.02, porchY - 0.02, 0);
+  const lBot = new THREE.Vector3(porchX1 + 0.02, 0.30, 0);
+  const lLen = lTop.y - lBot.y;
+  [-0.27, 0.27].forEach(zz => {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, lLen, 8), railMat);
+    r.position.set(lTop.x, (lTop.y + lBot.y) / 2, zz);
+    r.castShadow = true;
+    g.add(r);
+  });
+  const NR = 9;
+  for (let i = 0; i < NR; i++) {
+    const y = lTop.y - lLen * (i + 0.5) / NR;
+    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.58, 8), railMat);
+    rung.rotation.x = Math.PI / 2;
+    rung.position.set(lTop.x, y, 0);
+    rung.castShadow = true;
+    g.add(rung);
+  }
+  // 梯子与下降级之间的支撑横杆（消除悬空）
+  const dsFrontX = -2.11;
+  [1.05, 1.85, 2.65].forEach(y => {
+    [-0.27, 0.27].forEach(zz => {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, lTop.x - dsFrontX, 6), railMat);
+      st.rotation.z = Math.PI / 2;
+      st.position.set((lTop.x + dsFrontX) / 2, y, zz);
+      st.castShadow = true;
+      g.add(st);
+    });
+  });
+  // 梯脚小踏板
+  const step = add(new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.045, 0.62), MAT.grayMetal));
+  step.position.set(lTop.x, 0.28, 0);
+
+  /* --- 铭牌与舱体标识 --- */
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.28), new THREE.MeshStandardMaterial({ map: plaqueTexture(), roughness: 0.6, metalness: 0.3 }));
+  plaque.position.set(-1.955, 2.05, 0.42);
+  plaque.rotation.y = -Math.PI / 2;
+  g.add(plaque);
+
+  const usBack = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.23), MAT.blackFoil);
+  usBack.position.set(-1.955, 2.05, -0.50);
+  usBack.rotation.y = -Math.PI / 2;
+  g.add(usBack);
+  const us = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.17), new THREE.MeshBasicMaterial({ map: textTexture("UNITED STATES", 512, 96, { color: "#e8e5dc", font: "700 60px Helvetica, Arial, sans-serif", spacing: "10px" }), transparent: true, fog: false }));
+  us.position.set(-1.972, 2.05, -0.50);
+  us.rotation.y = -Math.PI / 2;
+  g.add(us);
+
+  /* --- MESA 设备架（下降级前脸） --- */
+  const mesa = new THREE.Group();
+  mesa.position.set(-1.99, 1.72, -0.52);
+  const pallet = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.62, 0.52), MAT.grayMetal);
+  pallet.castShadow = true;
+  mesa.add(pallet);
+  const bag = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.34), MAT.whitePaint);
+  bag.position.set(-0.09, 0.1, 0);
+  bag.castShadow = true;
+  mesa.add(bag);
+  g.add(mesa);
+
+  /* --- RCS 推力器组（四角深灰整流罩 + 喷管束） --- */
+  [1, 3, 5, 7].forEach(k => {
+    const ang = k * Math.PI / 4;
+    const cx = Math.cos(ang), cz = Math.sin(ang);
+    const q = new THREE.Group();
+    q.position.set(cx * 1.62, ASC_Y0 + 0.78, cz * 1.62);
+    q.rotation.y = -ang;
+    const fair = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.72, 0.34), MAT.grayMetal);
+    fair.castShadow = true;
+    q.add(fair);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.5), MAT.grayMetal);
+    wing.position.y = 0.42;
+    wing.castShadow = true;
+    q.add(wing);
+    for (let i = 0; i < 4; i++) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.05, 0.14, 8), MAT.darkMetal);
+      const a = i * Math.PI / 2 + Math.PI / 4;
+      c.position.set(Math.cos(a) * 0.14, 0.31, Math.sin(a) * 0.14);
+      c.rotation.z = -Math.cos(a) * 0.5;
+      c.rotation.x = Math.sin(a) * 0.5;
+      c.castShadow = true;
+      q.add(c);
+    }
+    g.add(q);
+  });
+
+  /* --- 天线 --- */
+  const sband = new THREE.Group();
+  sband.position.set(0.55, ASC_Y0 + ASC_H + 0.14, 0.8);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.4, 8), MAT.grayMetal);
+  mast.position.y = 0.2;
+  sband.add(mast);
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2.6), MAT.silver);
+  dish.material.side = THREE.DoubleSide;
+  dish.rotation.x = Math.PI / 2.1;
+  dish.position.y = 0.44;
+  sband.add(dish);
+  g.add(sband);
+
+  const rr = add(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, 0.26), MAT.darkMetal));
+  rr.position.set(-0.5, ASC_Y0 + ASC_H + 0.13, -1.0);
+
+  [[0.5, -1.55], [-0.5, -1.55]].forEach(([x, z]) => {
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.75, 5), MAT.grayMetal);
+    a.position.set(x, ASC_Y0 + ASC_H + 0.40, z);
+    g.add(a);
+  });
+
+  /* --- 部件标注（点击查询用） --- */
+  const PART = {
+    ascent: ['上升段 Ascent Stage', '乘员舱，高 2.2 m、容积约 6.7 m³；两台主发动机用于上升与交会。'],
+    descent: ['下降级 Descent Stage', '八棱柱结构，对径 4.2 m、高 1.7 m；载下降发动机、推进剂与月面设备舱 MESA。'],
+    engine: ['下降发动机 LMDE', '可节流液体发动机，海平面推力约 44.4 kN，节流范围 10%–60%。'],
+    leg: ['着陆腿 Landing Gear', '四条，脚垫对径 9.4 m；主支柱内为铝蜂窝压溃吸能结构，触月后压缩约 0.2 m。'],
+    ladder: ['前梯 Ladder', '九级横档，自出舱平台垂直通至月面上方约 0.3 m。'],
+    porch: ['出舱平台 Porch', '舱门外的小平台，三面围栏，宇航员在此转身下梯。'],
+    hatch: ['舱门 Hatch', '前脸方形舱门，向内开启；出舱时先开启再解压。'],
+    window: ['舷窗 Windows', '前脸两扇三角窗，供航天员在最后进近阶段目视着陆区。'],
+    rcs: ['RCS 推力器', '上升级四角各一组，共 16 台，单台推力约 445 N，用于姿态控制与交会。'],
+    antenna: ['S 波段天线', '与地球进行话音、电视与遥测通信的高增益天线。'],
+    top: ['对接通道与靶标', '顶部对接口与对接靶标，与指令舱对接时使用。'],
+    lamp: ['航标指示灯', '下降级四角的识别灯，用于近距离编队与着陆识别。']
+  };
+  const tag = (o, k) => { o.userData.partName = PART[k][0]; o.userData.partDesc = PART[k][1]; o.userData.partKey = k; };
+  g.children.forEach(ch => {
+    const box = new THREE.Box3().setFromObject(ch);
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3());
+    const rad = Math.hypot(c.x, c.z);
+    let k = 'descent';
+    if (c.y > 5.5) k = 'top';
+    else if (c.y > ASC_Y0) {
+      if (c.x < -2.2 && c.y < 3.45) k = 'porch';
+      else if (rad > 1.28 && c.y < ASC_Y0 + 1.1) k = 'rcs';
+      else if (c.y > 3.4 && c.y < 4.2 && Math.abs(c.z) < 0.8) k = 'hatch';
+      else if (c.y > 4.3 && Math.abs(c.z) > 0.5) k = 'window';
+      else if (c.y > ASC_Y0 + 1.9) k = 'antenna';
+      else k = 'ascent';
+    } else if (c.y > 0.9 && rad > 3.2) k = 'leg';
+    else if (c.y < 1.5 && rad < 0.9) k = 'engine';
+    else if (c.y < 3.2 && rad > 2.0) k = 'leg';
+    else if (c.x < -2.3 && Math.abs(c.z) < 0.5) k = 'ladder';
+    if (ch.userData.lights) { /* 灯保持独立 */ }
+    tag(ch, k);
+  });
+  if (g.userData.lights) g.userData.lights.forEach(l => tag(l, 'lamp'));
+
+  g.userData.hatchPivot = hatchPivot;
+  g.userData.ladderTop = lTop.clone();
+  g.userData.ladderBot = lBot.clone();
+  g.userData.padWest = new THREE.Vector3(-PAD_R * Math.cos(Math.PI / 4), 0.17, PAD_R * Math.sin(Math.PI / 4));
+  g.userData.nuzzleY = 0.3;
+  return g;
+}
+
+/* ---------------- 航天员（A7L 压力服 + PLSS） ---------------- */
+/* 关节处一律加球体过渡，四肢与躯干互相咬合，不出现断缝 */
+function buildAstronaut(seed = 0) {
+  const root = new THREE.Group();
+  const rig = new THREE.Group();          // 让靴底正好落在地面
+  rig.position.y = -0.09;
+  root.add(rig);
+  const body = new THREE.Group();
+  rig.add(body);
+
+  const mk = (geo, mat, x, y, z, parent) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    (parent || body).add(m);
+    return m;
+  };
+  const RB = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r);
+  const SPH = r => new THREE.SphereGeometry(r, 16, 12);
+  const CAP = (r, h) => new THREE.CapsuleGeometry(r, h, 5, 12);
+
+  /* --- 躯干 --- */
+  const torso = new THREE.Group();
+  torso.position.y = 1.0;
+  body.add(torso);
+  mk(RB(0.58, 0.6, 0.42, 0.12), MAT.suit, 0, 0.3, 0, torso);       // 胸甲
+  mk(RB(0.46, 0.26, 0.4, 0.1), MAT.suitDark, 0, -0.06, 0, torso);   // 腰环
+
+  /* --- PLSS 背包 --- */
+  mk(RB(0.52, 0.68, 0.28, 0.07), MAT.suitDark, 0, 0.36, -0.33, torso);
+  mk(RB(0.46, 0.07, 0.24, 0.03), MAT.grayMetal, 0, 0.72, -0.33, torso);
+  [-0.18, 0.18].forEach(x => mk(SPH(0.045), MAT.grayMetal, x, 0.78, -0.33, torso));
+
+  /* --- 头盔 --- */
+  const head = new THREE.Group();
+  head.position.set(0, 0.72, 0);
+  torso.add(head);
+  mk(SPH(0.235), MAT.helmetShell, 0, 0.06, 0, head);
+  const visorGeo = new THREE.SphereGeometry(0.206, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.44);
+  const visor = mk(visorGeo, MAT.visor, 0, 0.058, 0.07, head);
+  visor.rotation.x = Math.PI / 2;
+  // 面窗金属压圈
+  const ring = mk(new THREE.TorusGeometry(0.203, 0.014, 8, 28), MAT.grayMetal, 0, 0.058, 0.072, head);
+  mk(new THREE.CylinderGeometry(0.17, 0.19, 0.09, 18), MAT.grayMetal, 0, -0.16, 0, head);   // 颈环
+
+  /* --- 胸前遥控单元与相机支架 --- */
+  mk(RB(0.26, 0.19, 0.1, 0.03), MAT.suitDark, 0, 0.32, 0.21, torso);
+  mk(RB(0.19, 0.1, 0.05, 0.02), MAT.darkMetal, 0, 0.31, 0.26, torso);
+  const camMount = new THREE.Group();
+  camMount.position.set(0, 0.3, 0.33);
+  torso.add(camMount);
+
+  /* --- 手臂 --- */
+  function arm(side) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.31, 0.46, 0);
+    torso.add(shoulder);
+    mk(SPH(0.115), MAT.suit, 0, 0, 0, shoulder);                    // 肩关节球
+    mk(CAP(0.1, 0.2), MAT.suit, 0, -0.15, 0, shoulder);             // 上臂
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.3;
+    shoulder.add(elbow);
+    mk(SPH(0.095), MAT.suit, 0, 0, 0, elbow);                       // 肘关节球
+    mk(CAP(0.09, 0.19), MAT.suit, 0, -0.13, 0, elbow);              // 前臂
+    mk(new THREE.TorusGeometry(0.093, 0.015, 6, 14), MAT.suitDark, 0, -0.055, 0, elbow)
+      .rotation.x = Math.PI / 2;
+    mk(RB(0.13, 0.16, 0.12, 0.03), MAT.suitDark, 0, -0.3, 0.01, elbow);  // 手套
+    return { shoulder, elbow };
+  }
+  const armL = arm(-1), armR = arm(1);
+
+  /* --- 腿 --- */
+  function leg(side) {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.145, 0.9, 0);
+    body.add(hip);
+    mk(SPH(0.13), MAT.suit, 0, 0, 0, hip);                          // 髋关节球
+    mk(CAP(0.13, 0.18), MAT.suit, 0, -0.17, 0, hip);                // 大腿
+    const knee = new THREE.Group();
+    knee.position.y = -0.34;
+    hip.add(knee);
+    mk(SPH(0.12), MAT.suit, 0, 0, 0, knee);                         // 膝关节球
+    mk(CAP(0.115, 0.16), MAT.suit, 0, -0.14, 0, knee);              // 小腿
+    mk(new THREE.TorusGeometry(0.116, 0.016, 6, 14), MAT.suitDark, 0, -0.05, 0, knee)
+      .rotation.x = Math.PI / 2;
+    mk(RB(0.17, 0.15, 0.3, 0.04), MAT.boot, 0, -0.31, 0.04, knee);  // 靴
+    mk(RB(0.175, 0.06, 0.32, 0.03), MAT.rubber, 0, -0.375, 0.05, knee);  // 靴底
+    return { hip, knee };
+  }
+  const legL = leg(-1), legR = leg(1);
+
+  /* --- 供氧软管 --- */
+  const hosePts = [
+    new THREE.Vector3(0.13, 1.36, 0.18),
+    new THREE.Vector3(0.22, 1.5, 0.02),
+    new THREE.Vector3(0.16, 1.66, -0.08),
+    new THREE.Vector3(0.05, 1.72, -0.04)
+  ];
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hosePts), 18, 0.024, 8, false), MAT.suitDark);
+  hose.castShadow = true;
+  body.add(hose);
+
+  /* --- 哈苏相机 --- */
+  const camera = new THREE.Group();
+  const bodyCam = new THREE.Mesh(RB(0.16, 0.13, 0.1, 0.015), MAT.grayMetal);
+  const mag = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.05), MAT.blackFoil);
+  mag.position.z = 0.07;
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.1, 14), MAT.darkMetal);
+  lens.rotation.x = Math.PI / 2; lens.position.z = 0.1;
+  camera.add(bodyCam, mag, lens);
+  camera.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  camMount.add(camera);
+
+  root.userData = { body, torso, head, armL, armR, legL, legR, camera, camMount, visor };
+  return root;
+}
+
+/* ---------------- 美国国旗（Lunar Flag Assembly） ---------------- */
+function buildFlag() {
+  const g = new THREE.Group();
+  const staffH = 2.44;                       // 8 英尺铝制旗杆
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, staffH, 10), MAT.flagPole);
+  staff.position.y = staffH / 2;
+  staff.castShadow = true;
+  g.add(staff);
+  // 横杆（未能完全展开，旗面呈褶皱 —— 与任务记录一致）
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.55, 8), MAT.flagPole);
+  rod.rotation.z = Math.PI / 2;
+  rod.position.set(0.78, staffH - 0.06, 0);
+  rod.castShadow = true;
+  g.add(rod);
+
+  const W = 1.52, H = 0.91;
+  const geo = new THREE.PlaneGeometry(W, H, 26, 14);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    const u = (x + W / 2) / W;
+    const v = (y + H / 2) / H;
+    // 静态褶皱：横杆未完全伸展造成的松弛
+    const z = Math.sin(u * 7.2 + 0.6) * 0.035 * (0.35 + u * 0.8)
+      + Math.sin(v * 5.1 + u * 3.4) * 0.022
+      - u * u * 0.06;
+    pos.setZ(i, z);
+  }
+  geo.computeVertexNormals();
+  const cloth = new THREE.Mesh(geo, MAT.flag);
+  cloth.position.set(W / 2 + 0.03, staffH - H / 2 - 0.06, 0);
+  cloth.castShadow = true; cloth.receiveShadow = true;
+  g.add(cloth);
+  g.userData.cloth = cloth;
+  return g;
+}
+
+/* ---------------- 科学仪器 ---------------- */
+function buildPSEP() {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.56), MAT.grayMetal);
+  box.position.y = 0.30; box.castShadow = true; box.receiveShadow = true;
+  g.add(box);
+  // 顶部遮阳板
+  const shade = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.03, 0.66), MAT.whitePaint);
+  shade.position.y = 0.52; shade.rotation.y = 0.2; shade.castShadow = true;
+  g.add(shade);
+  // 四角支柱
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz]) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5), MAT.silver);
+    p.position.set(sx*0.27, 0.42, sz*0.27);
+    g.add(p);
+  });
+  // 天线
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 5), MAT.silver);
+  ant.position.set(0.18, 0.72, 0.18); ant.rotation.z = 0.22;
+  g.add(ant);
+  // 三条调平支腿（落地）
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3 + 0.4;
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.34, 6), MAT.silver);
+    l.position.set(Math.cos(a) * 0.24, 0.15, Math.sin(a) * 0.24);
+    l.rotation.z = -0.30 * Math.cos(a); l.rotation.x = 0.30 * Math.sin(a);
+    l.castShadow = true;
+    g.add(l);
+  }
+  // 与中央站相连的电缆
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.2, 5), MAT.blackFoil);
+  cable.rotation.z = Math.PI / 2;
+  cable.position.set(0.6, 0.03, 0);
+  g.add(cable);
+  return g;
+}
+
+function buildLRRR() {
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.72), MAT.grayMetal);
+  frame.position.y = 0.34; frame.castShadow = true;
+  g.add(frame);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.54, 0.04), MAT.darkMetal);
+  panel.position.set(0, 0.58, 0);
+  panel.rotation.x = -0.30; panel.castShadow = true;
+  g.add(panel);
+  // 角反射器阵列（100 个熔石英角锥）
+  const cubeMat = new THREE.MeshStandardMaterial({ color: 0xd8dde3, roughness: 0.15, metalness: 0.4 });
+  const inst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.032, 0.035, 4), cubeMat, 100);
+  const mtx = new THREE.Matrix4();
+  let n = 0;
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 10; c++) {
+      const x = (c - 4.5) * 0.062, y = (r - 4.5) * 0.048;
+      mtx.makeRotationX(Math.PI / 2);
+      mtx.setPosition(x, y + 0.58, 0.05);
+      inst.setMatrixAt(n++, mtx);
+    }
+  }
+  inst.castShadow = true;
+  g.add(inst);
+  // 三条支腿
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3 + 0.5;
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.36, 6), MAT.silver);
+    l.position.set(Math.cos(a) * 0.24, 0.17, Math.sin(a) * 0.24);
+    l.rotation.z = 0.38 * Math.cos(a); l.rotation.x = -0.38 * Math.sin(a);
+    g.add(l);
+  }
+  return g;
+}
+
+function buildSWC() {
+  const g = new THREE.Group();
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.35, 8), MAT.silver);
+  staff.position.y = 0.68; staff.castShadow = true;
+  g.add(staff);
+  // 4 英尺铝箔收集器
+  const foil = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.0, 0.42, 12, 4),
+    new THREE.MeshStandardMaterial({ color: 0xcfcfd2, roughness: 0.18, metalness: 0.95, side: THREE.DoubleSide })
+  );
+  const p = foil.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9) * 0.012);
+  foil.geometry.computeVertexNormals();
+  foil.position.set(0.52, 1.06, 0);
+  foil.rotation.y = 0.15;
+  foil.castShadow = true;
+  g.add(foil);
+  const cross = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 6), MAT.silver);
+  cross.rotation.z = Math.PI / 2; cross.position.set(0.52, 0.9, 0);
+  g.add(cross);
+  // 三角支腿
+  for (let i = 0; i < 3; i++) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.92, 6), MAT.grayMetal);
+    const a = i * Math.PI * 2 / 3;
+    leg.position.set(Math.cos(a) * 0.2, 0.44, Math.sin(a) * 0.2);
+    leg.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
+    leg.castShadow = true;
+    g.add(leg);
+  }
+  return g;
+}
+
+function buildTVCamera() {
+  const g = new THREE.Group();
+  const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.42), MAT.grayMetal);
+  camBody.position.y = 0.92; camBody.castShadow = true;
+  g.add(camBody);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.14, 14), MAT.blackFoil);
+  lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.92, -0.26);
+  g.add(lens);
+  // 三脚架
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3;
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.95, 6), MAT.silver);
+    l.position.set(Math.cos(a) * 0.22, 0.46, Math.sin(a) * 0.22);
+    l.rotation.z = 0.24 * Math.cos(a); l.rotation.x = -0.24 * Math.sin(a);
+    l.castShadow = true;
+    g.add(l);
+  }
+  return g;
+}
+
+/* ---------------- 石块散布（West Crater 溅射物） ---------------- */
+function buildRocks(count = 700) {
+  const geoA = new THREE.IcosahedronGeometry(1, 1);
+  // 顶点扰动，避免过于规整
+  const pos = geoA.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setXYZ(i,
+      pos.getX(i) * (0.75 + Math.random() * 0.5),
+      pos.getY(i) * (0.6 + Math.random() * 0.5),
+      pos.getZ(i) * (0.75 + Math.random() * 0.5));
+  }
+  geoA.computeVertexNormals();
+
+  const inst = new THREE.InstancedMesh(geoA, MAT.rock, count);
+  inst.castShadow = true; inst.receiveShadow = true;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  let s = 7717;
+  const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  let n = 0, guard = 0;
+  while (n < count && guard++ < count * 12) {
+    const a = rnd() * Math.PI * 2;
+    const rad = Math.pow(rnd(), 0.5) * 150;
+    const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    if (Math.hypot(x, z) < 6.2) continue;
+    // 东侧（West Crater 方向）石块密度更高
+    const eastBias = 0.35 + 0.65 * clamp((x + 60) / 200, 0, 1);
+    if (rnd() > eastBias) continue;
+    // 靠近 Little West 坑缘更密
+    const dlw = Math.hypot(x - 56, z + 4);
+    if (dlw < 22 && rnd() > 0.55) continue;
+    const dist = Math.hypot(x, z);
+    const sizeMax = dist < 18 ? 0.32 : dist < 45 ? 0.55 : 0.9;
+    const size = 0.05 + Math.pow(rnd(), 3.6) * sizeMax;
+    e.set((rnd() - 0.5) * 0.6, rnd() * 6.28, (rnd() - 0.5) * 0.6);
+    q.setFromEuler(e);
+    m.compose(
+      new THREE.Vector3(x, terrainH(x, z) + size * 0.24, z),
+      q,
+      new THREE.Vector3(size * (1.0 + rnd() * 0.5), size * (0.55 + rnd() * 0.35), size * (1.0 + rnd() * 0.5))
+    );
+    inst.setMatrixAt(n++, m);
+  }
+  inst.count = n;
+  inst.frustumCulled = false;
+  return inst;
+}
+
+/* ---------------- 足印系统 ---------------- */
+class Footprints {
+  constructor(max = 900) {
+    const geo = new THREE.PlaneGeometry(0.36, 0.46);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      map: bootPrintTexture(), transparent: true, depthWrite: false,
+      color: 0xffffff, opacity: 1, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6
+    });
+    this.mesh = new THREE.InstancedMesh(geo, mat, max);
+    this.mesh.renderOrder = 4;
+    this.mesh.frustumCulled = false;   // 实例跨越几十米，禁用整体剔除
+    this.mesh.receiveShadow = false;
+    this.mesh.count = 0;
+    this.max = max;
+    this.i = 0;
+    this.mtx = new THREE.Matrix4();
+    this.q = new THREE.Quaternion();
+    this.q2 = new THREE.Quaternion();
+    this.up = new THREE.Vector3(0, 1, 0);
+    this.v = new THREE.Vector3();
+  }
+  add(x, z, yaw) {
+    if (this.i >= this.max) return;
+    const n = terrainNormal(x, z);
+    this.q.setFromUnitVectors(this.up, n);
+    this.q2.setFromAxisAngle(this.up, yaw);
+    this.q.multiply(this.q2);
+    this.v.set(x, terrainH(x, z) + 0.008, z);
+    this.mtx.compose(this.v, this.q, new THREE.Vector3(1, 1, 1));
+    this.mesh.setMatrixAt(this.i++, this.mtx);
+    this.mesh.count = this.i;
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  clear() { this.i = 0; this.mesh.count = 0; }
+}
+
+/* =====================================================================
+   场景、光照、动画与交互
+   ===================================================================== */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+scene.fog = null;
+
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.2, 14000);
+
+initMaterials();
+
+/* ---------------- 环境光照贴图（真空月面：上方全黑，下方月壤反照） ---------------- */
+function buildEnvironment() {
+  const W = 1024, H = 512;
+  const cv = mkCanvas(W, H), g = cv.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#000000');
+  grad.addColorStop(0.5, '#020203');
+  grad.addColorStop(0.52, '#6d675c');
+  grad.addColorStop(0.75, '#a49c8c');
+  grad.addColorStop(1, '#c8bfae');
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  // 太阳高光（约东偏南上方）
+  const sx = ((88.8 + 180) / 360) * W, sy = (1 - (13.84 + 90) / 180) * H;
+  const sg = g.createRadialGradient(sx, sy, 0, sx, sy, 90);
+  sg.addColorStop(0, 'rgba(255,255,255,1)');
+  sg.addColorStop(0.25, 'rgba(255,250,235,.55)');
+  sg.addColorStop(1, 'rgba(255,245,220,0)');
+  g.fillStyle = sg; g.fillRect(sx - 120, sy - 120, 240, 240);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(tex).texture;
+  pmrem.dispose(); tex.dispose();
+  return env;
+}
+scene.environment = buildEnvironment();
+
+/* ---------------- 光照 ---------------- */
+const sunAnchor = new THREE.Vector3(-6, 0, 0);
+const sunLight = new THREE.DirectionalLight(0xfff7ec, 2.32);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(4096, 4096);
+sunLight.shadow.camera.left = -70;
+sunLight.shadow.camera.right = 70;
+sunLight.shadow.camera.top = 70;
+sunLight.shadow.camera.bottom = -70;
+sunLight.shadow.camera.near = 1;
+sunLight.shadow.camera.far = 420;
+sunLight.shadow.bias = -0.0006;
+sunLight.shadow.normalBias = 0.035;
+sunLight.target.position.copy(sunAnchor);
+scene.add(sunLight, sunLight.target);
+
+const hemi = new THREE.HemisphereLight(0x141a20, 0xa39a8c, 0.42);
+scene.add(hemi);
+const bounce = new THREE.DirectionalLight(0xa89e8f, 0.3);
+bounce.position.set(-0.4, -0.4, 0.6);
+scene.add(bounce);
+
+/* ---------------- 地形 ---------------- */
+function buildTerrain() {
+  const group = new THREE.Group();
+  const { albedo, normal } = buildRegolithTextures();
+  const mat = new THREE.MeshStandardMaterial({
+    map: albedo, normalMap: normal, normalScale: new THREE.Vector2(1.45, 1.45),
+    color: 0xffffff, roughness: 0.97, metalness: 0.0, envMapIntensity: 0.10
+  });
+
+  const SIZE = 340, SEG = 680;
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, terrainH(x, z));
+  }
+  geo.computeVertexNormals();
+  const near = new THREE.Mesh(geo, mat);
+  near.receiveShadow = true;
+  near.castShadow = false;
+  group.add(near);
+
+  // 远景
+  const farGeo = new THREE.PlaneGeometry(7000, 7000, 220, 220);
+  farGeo.rotateX(-Math.PI / 2);
+  const fp = farGeo.attributes.position;
+  for (let i = 0; i < fp.count; i++) {
+    const x = fp.getX(i), z = fp.getZ(i);
+    let h = (fbm(x * 0.0055 + 11.3, z * 0.0055 + 7.9) - 0.5) * 3.4;
+    for (let k = 0; k < CRATERS.length; k++) {
+      const c = CRATERS[k];
+      if (!c.small && Math.abs(x - c.x) < c.r * 3 && Math.abs(z - c.z) < c.r * 3) h += craterProfile(c, x, z);
+    }
+    fp.setY(i, h - 0.28);
+  }
+  farGeo.computeVertexNormals();
+  const farTex = albedo.clone();
+  farTex.wrapS = farTex.wrapT = THREE.RepeatWrapping;
+  farTex.repeat.set(14, 14);
+  farTex.needsUpdate = true;
+  const farMat = new THREE.MeshStandardMaterial({ map: farTex, color: 0xd8d2c6, roughness: 1, metalness: 0, envMapIntensity: 0.04 });
+  const farMesh = new THREE.Mesh(farGeo, farMat);
+  farMesh.receiveShadow = false;
+  group.add(farMesh);
+
+  return group;
+}
+const terrain = buildTerrain();
+scene.add(terrain);
+
+/* ---------------- 天空 ---------------- */
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(6200, 32, 16),
+  new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, fog: false })
+);
+scene.add(skyDome);
+
+const sunSprite = buildSun();
+scene.add(sunSprite);
+const earthMesh = buildEarth();
+scene.add(earthMesh);
+const earthTexLoader = new THREE.TextureLoader();
+earthTexLoader.setCrossOrigin('anonymous');
+earthTexLoader.load(
+  'https://fastly.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg',
+  tex => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    if (earthMesh.userData.sphere) {
+      const m = earthMesh.userData.sphere.material;
+      m.map = tex; m.needsUpdate = true;
+    }
+  },
+  undefined,
+  () => {}
+);
+
+let starGroup = null;
+let starOpacity = 0.9;
+function rebuildStars(lstDeg) {
+  if (starGroup) { scene.remove(starGroup); starGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  starGroup = buildStars(lstDeg);
+  starGroup.userData.layers.forEach(m => { m.opacity = m.size === 3.4 ? 0.95 * starOpacity : 0.7 * starOpacity; });
+  scene.add(starGroup);
+}
+
+/* ---------------- 天体位置 ---------------- */
+let currentSunAlt = DATA.sunElLanding;
+function setSun(altDeg, animateEarth = true) {
+  currentSunAlt = altDeg;
+  const dir = dirFromAltAz(altDeg, DATA.sunAzLanding);
+  sunLight.position.copy(dir).multiplyScalar(200).add(sunAnchor);
+  sunSprite.position.copy(dir).multiplyScalar(4400);
+  const lst = LST_AT_STEP + (altDeg - DATA.sunElEva) * 1.10;
+  rebuildStars(lst);
+  const earthEl = DATA.earthEl + (altDeg - DATA.sunElEva) * 0.09;
+  earthMesh.position.copy(dirFromAltAz(earthEl, DATA.earthAz)).multiplyScalar(4400);
+  document.getElementById('hSunEl').textContent = altDeg.toFixed(2) + '°';
+  document.getElementById('hSunAz').textContent = DATA.sunAzLanding.toFixed(1) + '°';
+}
+
+/* ---------------- 场景对象 ---------------- */
+const lm = buildLM();
+const lmBaseY = (() => {
+  const hs = [-4.7, 4.7].map(x => terrainH(x, 0)).concat([-4.7, 4.7].map(z => terrainH(0, z)));
+  return hs.reduce((a, b) => a + b, 0) / hs.length + 0.02;
+})();
+lm.position.set(0, lmBaseY, 0);
+scene.add(lm);
+
+const armstrong = buildAstronaut();
+const aldrin = buildAstronaut();
+armstrong.userData.partName = '尼尔·阿姆斯特朗 · 指令长';
+armstrong.userData.partKey = 'a_armstrong';
+armstrong.userData.partDesc = '1969-07-20 22:56 UTC 踏上月面，是第一位登上月球的人；本次舱外活动约 2 小时 31 分。';
+aldrin.userData.partName = '巴兹·奥尔德林 · 登月舱驾驶员';
+aldrin.userData.partKey = 'a_aldrin';
+aldrin.userData.partDesc = '第二位踏上月面的航天员，用「壮丽的荒凉」形容静海；出舱时留下著名的靴印照片 AS11-40-5877。';
+scene.add(armstrong, aldrin);
+
+const flag = buildFlag();
+flag.userData.partName = '月面旗帜';
+flag.userData.partKey = 'flag';
+flag.userData.partDesc = '3 × 5 英尺尼龙旗，插在 8 英尺铝制旗杆上；横杆未能完全伸展，旗面始终呈褶皱状。';
+const evaProps = [];
+const FLAG_SITE = new THREE.Vector3(-4.15, 0, -4.55);   // 距登月舱约 6 m
+flag.position.copy(FLAG_SITE);
+flag.rotation.y = 1.62;
+scene.add(flag);
+
+const swc = buildSWC(); swc.position.set(3.4, terrainH(3.4, -5.2), -5.2); swc.rotation.y = 0.1; scene.add(swc);
+swc.userData.partName = '太阳风收集器 SWC';
+swc.userData.partDesc = '一块 1.2 × 0.3 m 的铝箔，正对太阳悬挂，用来捕获太阳风粒子；返回地球后分析其成分。';
+
+const tv = buildTVCamera(); tv.position.set(-13.2, terrainH(-13.2, -2.6), -2.6); tv.rotation.y = Math.PI * 0.52; scene.add(tv);
+tv.userData.partName = '月面电视摄像机';
+tv.userData.partDesc = '架在三脚架上的慢扫描电视摄像机，向地球直播航天员走下舷梯的画面。';
+
+function showProps(flagOn, instOn) {
+  flag.visible = flagOn;
+  [swc, tv].forEach(o => { o.visible = instOn; });
+}
+
+// 地面物件贴合地形
+[swc, tv, flag].forEach(o => {
+    o.position.y = 0;
+    o.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(o);
+    o.position.y = terrainH(o.position.x, o.position.z) - bb.min.y;
+  });
+
+scene.add(buildRocks(760));
+const prints = new Footprints(900);
+scene.add(prints.mesh);
+
+/* ---------------- 着陆扬尘 ---------------- */
+const DUST_N = 900;
+const dustGeo = new THREE.BufferGeometry();
+const dustPos = new Float32Array(DUST_N * 3);
+const dustAng = new Float32Array(DUST_N);
+const dustSpd = new Float32Array(DUST_N);
+const dustHgt = new Float32Array(DUST_N);
+for (let i = 0; i < DUST_N; i++) {
+  dustAng[i] = Math.random() * Math.PI * 2;
+  dustSpd[i] = 0.8 + Math.pow(Math.random(), 0.6) * 4.6;
+  dustHgt[i] = Math.pow(Math.random(), 2.4) * 0.55;
+}
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustCv = mkCanvas(64, 64);
+{
+  const g = dustCv.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(226,220,206,.95)');
+  grd.addColorStop(1, 'rgba(226,220,206,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+}
+const dustTex = new THREE.CanvasTexture(dustCv);
+const dustMat = new THREE.PointsMaterial({
+  size: 0.42, map: dustTex, transparent: true, opacity: 0, depthWrite: false,
+  color: 0xb8b1a0, sizeAttenuation: true
+});
+const dustCloud = new THREE.Points(dustGeo, dustMat);
+dustCloud.frustumCulled = false;
+scene.add(dustCloud);
+
+/* ---------------- 下降发动机尾焰 ---------------- */
+// 燃气贴图：纵向条纹 + 噪声，顶部浓、向下变淡（无大气环境下的快速膨胀射流）
+function gasTex() {
+  const S = 128, H = 256;
+  const cv = mkCanvas(S, H), g = cv.getContext('2d');
+  g.clearRect(0, 0, S, H);
+  for (let x = 0; x < S; x++) {
+    const u = x / (S - 1);
+    const edge = Math.pow(Math.sin(Math.PI * u), 0.55);
+    const n = 0.55 + 0.45 * Math.sin(x * 0.9) * Math.sin(x * 0.31 + 1.7);
+    // v=0 顶部（喷口）浓 -> 底部（地面）散
+    const grd = g.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, `rgba(255,255,255,${0.92 * edge * n})`);
+    grd.addColorStop(0.45, `rgba(248,246,240,${0.62 * edge * n})`);
+    grd.addColorStop(0.8, `rgba(232,228,220,${0.24 * edge * n})`);
+    grd.addColorStop(1, 'rgba(220,216,208,0)');
+    g.fillStyle = grd;
+    g.fillRect(x, 0, 1.4, H);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const GT = gasTex();
+const exhaust = new THREE.Group();
+exhaust.visible = false;
+scene.add(exhaust);
+
+// 外层：膨胀的燃气射流（正常混合，读作气体而不是发光锥）
+const gasMat = new THREE.MeshBasicMaterial({
+  map: GT, color: 0xe6e0d4, transparent: true, opacity: 0.42,
+  blending: THREE.NormalBlending, side: THREE.DoubleSide, depthWrite: false, fog: false
+});
+const gas = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 1.25, 1, 32, 1, true), gasMat);
+gas.position.y = -0.5; gas.renderOrder = 3;
+exhaust.add(gas);
+
+// 内层：靠近喷口的炽亮核心（窄、短，避免"白色大锥"）
+const coreMat = new THREE.MeshBasicMaterial({
+  map: GT, color: 0xfff0cf, transparent: true, opacity: 0.75,
+  blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false
+});
+const core = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.5, 1, 20, 1, true), coreMat);
+core.position.y = -0.5; core.renderOrder = 3;
+exhaust.add(core);
+
+// 喷口小光点
+const glowCv = mkCanvas(64, 64);
+{
+  const g = glowCv.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,248,230,.9)');
+  grd.addColorStop(0.5, 'rgba(255,226,176,.25)');
+  grd.addColorStop(1, 'rgba(255,210,150,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+}
+const glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: new THREE.CanvasTexture(glowCv), color: 0xfff2d8, transparent: true, opacity: 0.7,
+  blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+}));
+glowSprite.scale.setScalar(0.85);
+exhaust.add(glowSprite);
+
+// 地面冲刷：被吹向四周的月尘盘
+const washCv = mkCanvas(256, 256);
+{
+  const g = washCv.getContext('2d');
+  const grd = g.createRadialGradient(128, 128, 8, 128, 128, 126);
+  grd.addColorStop(0, 'rgba(206,200,188,.85)');
+  grd.addColorStop(0.35, 'rgba(190,184,172,.55)');
+  grd.addColorStop(0.7, 'rgba(170,164,152,.22)');
+  grd.addColorStop(1, 'rgba(160,154,142,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+}
+const wash = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(washCv), transparent: true, opacity: 0,
+    depthWrite: false, fog: false
+  })
+);
+wash.renderOrder = 2;
+exhaust.add(wash);
+
+// 贴地翻卷的尘团（软精灵，弥补点粒子不够"成片"的问题）
+const billowTex = (() => {
+  const S = 256, cv = mkCanvas(S, S), g = cv.getContext('2d');
+  for (let k = 0; k < 26; k++) {
+    const cx = S / 2 + (Math.random() - 0.5) * 120, cy = S / 2 + (Math.random() - 0.5) * 120;
+    const r = 24 + Math.random() * 62;
+    const grd = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    grd.addColorStop(0, 'rgba(214,208,194,.30)');
+    grd.addColorStop(1, 'rgba(214,208,194,0)');
+    g.fillStyle = grd; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+  }
+  return new THREE.CanvasTexture(cv);
+})();
+const billows = [];
+for (let i = 0; i < 5; i++) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: billowTex, transparent: true, opacity: 0, depthWrite: false, color: 0xd8d2c4, fog: false
+  }));
+  sp.center.set(0.5, 0.15);
+  exhaust.add(sp);
+  billows.push({ sp, ang: i * 1.256 + 0.3, r0: 1.4 + i * 0.5 });
+}
+
+function setExhaust(alt, t, burning) {
+  const near0 = clamp(1 - alt / 26, 0, 1);
+  // 发动机熄火后，燃气立刻消失，但扬尘继续铺开
+  exhaust.visible = burning || near0 > 0.06;
+  if (!exhaust.visible) return;
+  gas.visible = core.visible = glowSprite.visible = burning;
+  if (!burning) {
+    gasMat.opacity = 0; coreMat.opacity = 0; glowSprite.material.opacity = 0;
+  }
+  const k0 = clamp(1 - alt / 14, 0, 1);
+  billows.forEach((b, i) => {
+    const rad = b.r0 + (1 - k0) * 1.0 + k0 * 6.5;
+    const wob = Math.sin(t * 0.9 + i * 1.7) * 0.4;
+    b.sp.position.set(Math.cos(b.ang + wob * 0.1) * rad, -alt + 0.55, Math.sin(b.ang + wob * 0.1) * rad);
+    const sc = (2.2 + k0 * 6.0) * (0.9 + 0.1 * Math.sin(t * 3 + i));
+    b.sp.scale.set(sc, sc * 0.40, 1);
+    b.sp.material.opacity = 0.46 * Math.pow(k0, 1.4);
+  });
+  wash.position.y = -alt + 0.05;
+  const wr = 3.0 + 16 * near0;
+  wash.scale.set(wr, 1, wr);
+  wash.material.opacity = (burning ? 0.7 : 0.55) * Math.pow(k0, 1.1);
+  if (!burning) return;
+  const near = clamp(1 - alt / 26, 0, 1);        // 越接近地面越强
+  const len = Math.min(alt + 0.9, 7.5);          // 尾焰长度随高度，触地为止
+  const spread = 1.0 + Math.pow(near, 0.6) * 1.4; // 真空下射流迅速膨胀
+  const flick = 0.88 + 0.08 * Math.sin(t * 41) + 0.04 * Math.sin(t * 97 + 1.3);
+  gas.scale.set(spread, len, spread);
+  gasMat.opacity = (0.16 + 0.34 * near) * flick;
+  core.scale.set(0.40 + spread * 0.22, Math.min(len * 0.34, 1.8), 0.40 + spread * 0.22);
+  coreMat.opacity = (0.18 + 0.32 * near) * flick;
+  glowSprite.material.opacity = (0.35 + 0.4 * near) * flick;
+  glowSprite.scale.setScalar(0.7 + 0.5 * near);
+  wash.material.map.rotation = t * 0.25;
+}
+
+/* ---------------- 相机与控制 ---------------- */
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+controls.minDistance = 1.4;
+controls.maxDistance = 220;
+controls.maxPolarAngle = Math.PI * 0.995;   // 允许抬头看天（地球高度 59°）
+controls.target.set(0, 2.4, 0);
+controls.rotateSpeed = 0.75;
+controls.addEventListener('start', () => { state.userMoved = true; });
+
+camera.position.set(-46, 3.0, 27);
+camera.lookAt(0, 2.4, 0);
+
+let flight = null;
+function flyTo(pos, target, dur = 1.7) {
+  const p1 = Array.isArray(pos) ? new THREE.Vector3().fromArray(pos) : new THREE.Vector3().copy(pos);
+  const t1 = Array.isArray(target) ? new THREE.Vector3().fromArray(target) : new THREE.Vector3().copy(target);
+  flight = {
+    p0: camera.position.clone(), p1,
+    t0: controls.target.clone(), t1,
+    t: 0, dur
+  };
+  state.userMoved = false;
+}
+
+/* ---------------- 章节数据 ---------------- */
+const CHAPTERS = [
+  {
+    key: 'LANDING', label: '着陆', idx: '01 / 04 · LANDING',
+    title: '着陆 · 鹰已着陆',
+    time: '1969-07-20 20:17:40 UTC · GET 102:45:39',
+    desc: '登月舱「鹰」在静海西南部触月。最后约 2.5 分钟阿姆斯特朗改为手动操纵，飞越布满碎块的溅射区后落地，落点比预定位置靠前约 335 米，机身向后（东）倾斜约 4.5°。',
+    facts: [
+      ['着陆坐标', '0.6741°N 23.4731°E'],
+      ['着陆点地形', '月海玄武岩平原'],
+      ['风化层厚度', '约 3–6 m'],
+      ['太阳高度 / 方位', '10.65° / 88.8°'],
+      ['发动机喷口离地', '约 0.3 m']
+    ],
+    src: 'NASA ALSJ《Apollo 11 Mission Overview》；Apollo 11 Mission Report (MSC-00171)',
+    sunAlt: 10.65,
+    cam: { pos: [-15.5, 3.0, 13.0], target: [1.2, 4.6, 0] },
+    dur: 12,
+    setup() {
+      lm.visible = true;
+      lm.rotation.y = 0;
+      lm.position.set(16, lmBaseY + 30, 0);
+      dustMat.opacity = 0;
+      exhaust.visible = false;
+      armstrong.visible = false; aldrin.visible = false;
+      showProps(false, false);
+      prints.clear();
+      return;
+    },
+    update(t) {
+      const T = 8.4;
+      const p = clamp(t / T, 0, 1);
+      const alt = 30 * Math.pow(1 - p, 1.9);
+      const drift = 16 * Math.pow(1 - p, 1.5);
+      lm.position.set(drift, lmBaseY + alt + (t > T ? -0.03 : 0), 0);
+      lm.rotation.y = -0.04 * (1 - p);
+      // 羽流与扬尘
+      const rise = clamp((24 - alt) / 24, 0, 1);
+      const settle = t < T + 0.4 ? 1 : clamp(1 - (t - T - 0.4) / 3.4, 0, 1);
+      const dustAmt = rise * settle;
+      const burning = t < T + 0.12;
+      setExhaust(alt, t, burning);
+      if (burning) exhaust.position.set(lm.position.x, lm.position.y + 0.3, lm.position.z);
+      dustMat.opacity = 0.20 * dustAmt;
+      for (let i = 0; i < DUST_N; i++) {
+        const r = 0.9 + dustSpd[i] * Math.min(t, 3.4) * (0.18 + 0.40 * rise);
+        const a = dustAng[i] + t * 0.28;
+        dustPos[i * 3] = lm.position.x + Math.cos(a) * r;
+        dustPos[i * 3 + 1] = lmBaseY + 0.04 + dustHgt[i] * (0.4 + dustAmt * 1.0);
+        dustPos[i * 3 + 2] = lm.position.z + Math.sin(a) * r;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+      // 相机跟拍
+      if (!state.userMoved && !flight) {
+        controls.target.lerp(new THREE.Vector3(lm.position.x * 0.5, lm.position.y + 1.0, 0), 0.06);
+      }
+    }
+  },
+  {
+    key: 'EGRESS', label: '出舱', idx: '02 / 04 · EGRESS',
+    title: '出舱 · 一小步',
+    time: '109:07:33 开舱门 · 02:56:15 UTC 触月',
+    desc: '舱门向外弹开，阿姆斯特朗背身退出，沿近乎垂直的前梯 9 级缓降。先放下 MESA 设备架，在最后一级停住，转身踏上脚垫，再迈到月面——左脚触月面的一刻为 02:56:15 UTC。',
+    facts: [
+      ['开舱门', '109:07:33'],
+      ['完全出舱', '109:19:16'],
+      ['首次触月面', '109:24:15'],
+      ['脚垫下陷', '3–4 英寸'],
+      ['靴底陷入月壤', '约 1/8 英寸']
+    ],
+    src: 'NASA History SP-4029《Apollo 11》；Apollo 11 Mission Report',
+    sunAlt: 13.6,
+    cam: { pos: [-13.0, 2.3, 10.2], target: [-2.3, 1.9, 0] },
+    dur: 15,
+    setup() {
+      lm.visible = true;
+      lm.position.set(0, lmBaseY, 0);
+      lm.rotation.y = 0;
+      lm.userData.hatchPivot.rotation.y = 0;      // 关闭
+      dustMat.opacity = 0;
+      exhaust.visible = false;
+      armstrong.visible = true;
+      aldrin.visible = false;
+      showProps(false, false);
+      armstrong.position.set(-1.74, lmBaseY + 3.20, 0);   // 站在舱门内（躬身）
+      armstrong.rotation.y = Math.PI / 2;
+      armstrong.scale.y = 0.60;
+      poseStand(armstrong);
+      prints.clear();
+      return;
+    },
+    update(t) {
+      // 舱门向外（-X）开启，1.9 s 转到位
+      const door = easeInOut(clamp((t - 0.2) / 1.9, 0, 1));
+      lm.userData.hatchPivot.rotation.y = 1.28 * door;
+
+      const lt = lm.userData.ladderTop, lb = lm.userData.ladderBot;
+      const groundY = terrainH(-3.9, 0);
+      let y = lb.y, x = lt.x - 0.20;
+      let face = Math.PI / 2;          // 面朝登月舱（+X）
+
+      let squash = 1;                 // 舱门高度只有 0.84 m，出舱时必须躬身，否则会穿模
+      if (t < 2.9) {
+        // 舱门口躬身转身，跨到平台
+        const k = easeInOut(clamp((t - 1.9) / 1.0, 0, 1));
+        x = lerp(-1.74, lt.x - 0.14, k);
+        y = 3.20;
+        squash = lerp(0.60, 0.95, k);
+        poseStand(armstrong);
+      } else if (t < 10.4) {
+        // 沿垂直前梯逐级下降（身体在梯面外侧）
+        const s = easeInOut(clamp((t - 2.9) / 7.5, 0, 1));
+        x = lt.x - 0.14;
+        y = lerp(lt.y, lb.y + 0.02, s);
+        poseLadder(armstrong, s * 6.0);
+      } else if (t < 11.8) {
+        // 停在梯脚
+        x = lt.x - 0.14; y = lb.y + 0.02;
+        poseStand(armstrong);
+      } else {
+        // 迈下最后一步，踏上月面
+        const k = easeInOut(clamp((t - 11.8) / 1.6, 0, 1));
+        x = lerp(lt.x - 0.14, -3.55, k);
+        y = lerp(lb.y + 0.02, groundY, k);
+        face = Math.PI / 2 - 0.5 * k;
+        poseStand(armstrong);
+        if (k > 0.5 && !state.firstPrint) {
+          state.firstPrint = true;
+          prints.add(-3.3, 0.22, -Math.PI / 2);
+          prints.add(-3.55, -0.18, -Math.PI / 2);
+        }
+      }
+      armstrong.position.set(x, y, 0);
+      armstrong.rotation.y = face;
+      armstrong.scale.y = squash;
+      if (t > 12.9) {
+        const k = clamp((t - 12.9) / 1.2, 0, 1);
+        armstrong.userData.body.position.y = -0.05 * (1 - k);
+      }
+      if (!state.userMoved && !flight) controls.target.lerp(new THREE.Vector3(-2.9, Math.max(1.1, y + 0.85), 0), 0.05);
+    }
+  },
+  {
+    key: 'WALK', label: '月面行走', idx: '03 / 04 · SURFACE',
+    title: '月面行走 · 六分之一重力',
+    time: '109:43:15 奥尔德林踏上月面 · 03:15:15 UTC',
+    desc: '在 1/6 地球重力、真空、无大气散射的条件下行走。两人在 2 小时 31 分钟内活动约 250 米，采集 21.55 kg 月壤与岩石；细密的灰色粉尘极易附着在靴面与服装上。',
+    facts: [
+      ['月面重力', '1.62 m/s²'],
+      ['舱外活动时长', '2 h 31 min'],
+      ['活动距离', '约 250 m'],
+      ['采集样品', '21.55 kg'],
+      ['奥尔德林描述', '「壮丽的荒凉」']
+    ],
+    src: 'NSSDCA Apollo 11 航天器资料；NASA ALSJ',
+    sunAlt: 13.84,
+    cam: { pos: [-19, 4.2, 13], target: [-1.5, 1.6, -1] },
+    dur: 22,
+    setup() {
+      lm.visible = true; lm.position.set(0, lmBaseY, 0); lm.rotation.y = 0;
+      lm.userData.hatchPivot.rotation.y = -1.55;
+      showProps(true, true);
+      armstrong.visible = true;
+      armstrong.position.set(-3.95, lmBaseY, 0.45);
+      armstrong.rotation.y = -Math.PI / 2 + 0.4;
+      poseStand(armstrong);
+      const cA = [[-3.95, 0.45], [-6.2, -0.5], [-6.1, -3.0], [-4.95, -5.15]];
+      const cB = [[-4.95, -5.15], [-7.5, -6.3], [-8.9, -1.2], [-6.4, 3.4], [-0.5, 6.2], [9.0, 5.0]];
+      state.curveA = new THREE.CatmullRomCurve3(cA.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+      state.curveB = new THREE.CatmullRomCurve3(cB.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+      aldrin.visible = false;   // 奥尔德林此时仍在舱内，月面上只有阿姆斯特朗一人
+      showProps(false, false);
+      prints.clear();
+      prints.add(-5.8, 0.1, -Math.PI / 2);
+      state.footPhase = 0;
+      state.lastFoot = 0;
+      state.flagPlanted = false;
+      flag.visible = false;
+      flag.scale.set(1, 1, 1);
+      flag.position.copy(FLAG_SITE);
+      dustMat.opacity = 0; exhaust.visible = false;
+      return;
+    },
+    update(t, dt) {
+      if (t > 2.0 && !tv.visible) [swc, tv].forEach(o => { o.visible = true; });
+
+      // 先走到旗位竖旗，再绕过着陆器继续行走
+      const PT0 = 4.6, HOLD = 2.4;
+      const S = new THREE.Vector3(-4.95, 0, -5.15);
+      let pt, tg = null, planting = false;
+      if (t < PT0) {
+        const u = clamp(easeInOut(t / PT0), 0.0001, 0.9999);
+        pt = state.curveA.getPoint(u);
+        tg = state.curveA.getTangent(u);
+      } else if (t < PT0 + HOLD) {
+        pt = S; planting = true;
+      } else {
+        const u = clamp(easeInOut((t - PT0 - HOLD) / (this.dur - 1.6 - PT0 - HOLD)), 0.0001, 0.9999);
+        pt = state.curveB.getPoint(u);
+        tg = state.curveB.getTangent(u);
+      }
+      armstrong.position.set(pt.x, terrainH(pt.x, pt.z), pt.z);
+      if (tg) armstrong.rotation.y = Math.atan2(tg.x, tg.z);
+
+      if (planting) {
+        armstrong.rotation.y = Math.atan2(FLAG_SITE.x - pt.x, FLAG_SITE.z - pt.z);
+        poseStand(armstrong);
+        armstrong.userData.armR && (armstrong.userData.armR.shoulder.rotation.set(-1.15, 0, 0.12));
+      } else if (t >= this.dur - 1.2) {
+        poseStand(armstrong);
+      } else {
+        state.footPhase += dt * 4.8;
+        poseWalk(armstrong, state.footPhase, t);
+      }
+
+      // 国旗：就在原位竖起（不瞬移）
+      if (t >= PT0 && !state.flagPlanted) {
+        state.flagPlanted = true;
+        flag.position.copy(FLAG_SITE);
+        flag.visible = true;
+        caption('国旗于 110:09:43 竖立', '3 × 5 英尺尼龙旗 + 8 英尺铝杆，距登月舱约 6 m', 6500);
+      }
+      if (state.flagPlanted) {
+        const k = clamp((t - PT0) / 1.6, 0, 1);
+        flag.scale.set(1, Math.max(0.02, 1 - Math.pow(1 - k, 3)), 1);
+      }
+      // 落脚时留下足印
+      const step = Math.floor(state.footPhase / Math.PI);
+      if (step !== state.lastFoot) {
+        state.lastFoot = step;
+        const side = step % 2 === 0 ? 1 : -1;
+        const off = new THREE.Vector3(side * 0.17, 0, 0.02).applyAxisAngle(new THREE.Vector3(0, 1, 0), armstrong.rotation.y);
+        prints.add(armstrong.position.x + off.x, armstrong.position.z + off.z, armstrong.rotation.y + (side > 0 ? 0.1 : -0.1));
+      }
+      // 跟随镜头：保持宇航员在画面中部
+      if (!state.userMoved && !flight) {
+        controls.target.lerp(new THREE.Vector3(pt.x, 1.15, pt.z), 0.06);
+        const want = new THREE.Vector3(pt.x - 9.0, 3.0, pt.z + 9.0);
+        camera.position.lerp(want, 0.04);
+      }
+    }
+  },
+  {
+    key: 'PHOTO', label: '拍照', idx: '04 / 04 · PHOTOGRAPHY',
+    title: '拍照 · 哈苏 70 mm',
+    time: '国旗于 110:09:43 竖立 · 哈苏 70 mm 月面相机',
+    desc: '两人共用一台哈苏 70 mm 月面相机（带十字标线板）。阿姆斯特朗拍下奥尔德林站在国旗旁的 AS11-40-5875，以及面窗里映出摄影师与登月舱的 AS11-40-5903。',
+    facts: [
+      ['相机', '哈苏 70 mm 月面相机'],
+      ['国旗', '3 × 5 英尺尼龙'],
+      ['旗杆', '8 英尺铝杆'],
+      ['旗与登月舱距离', '约 6 m（20 ft）'],
+      ['代表画面', 'AS11-40-5875 / 5903']
+    ],
+    src: 'NASA 图片说明 AS11-40-5866 / 5875 / 5903；NASA《50 Years Ago: One Small Step》',
+    sunAlt: 14.2,
+    cam: { pos: [-12.2, 3.4, -10.8], target: [-3.4, 1.5, -5.0] },
+    dur: 14,
+    setup() {
+      lm.visible = true; lm.position.set(0, lmBaseY, 0); lm.rotation.y = 0;
+      lm.userData.hatchPivot.rotation.y = -1.55;
+      aldrin.visible = true;
+      aldrin.position.set(-4.55, terrainH(-4.55, -6.55), -6.55);
+      aldrin.rotation.y = Math.atan2(0.2 + 4.55, -7.6 + 6.55);  // 面向摄影师
+      poseStand(aldrin);
+      armstrong.visible = true;
+      armstrong.position.set(0.2, terrainH(0.2, -7.6), -7.6);
+      armstrong.rotation.y = Math.atan2(-4.15 - 0.2, -4.55 + 7.6);
+      posePhoto(armstrong, 0);
+      showProps(true, true);
+      flag.visible = true;
+      flag.scale.set(1, 1, 1);
+      flag.position.copy(FLAG_SITE);
+      prints.clear();
+      state.photoShot = false;
+      dustMat.opacity = 0; exhaust.visible = false;
+      return;
+    },
+    update(t) {
+      posePhoto(armstrong, clamp(t / 5, 0, 1));
+      if (t > 5.6 && !state.photoShot) {
+        state.photoShot = true;
+        shootPhoto();
+      }
+      if (!state.userMoved && t > 0.3) {
+        
+        controls.target.lerp(new THREE.Vector3(-3.2, 1.9, -4.6), 0.05);
+      }
+    }
+  }
+];
+
+/* ---------------- 姿态 ---------------- */
+function poseStand(a) {
+  const u = a.userData;
+  u.body.position.y = 0;
+  u.body.rotation.set(0, 0, 0);
+  u.torso.rotation.set(0, 0, 0);
+  u.armL.shoulder.rotation.set(0.1, 0, -0.16);
+  u.armR.shoulder.rotation.set(0.1, 0, 0.16);
+  u.armL.elbow.rotation.set(-0.35, 0, 0);
+  u.armR.elbow.rotation.set(-0.35, 0, 0);
+  u.legL.hip.rotation.set(0.02, 0, 0.04);
+  u.legR.hip.rotation.set(-0.02, 0, -0.04);
+  u.legL.knee.rotation.set(0.04, 0, 0);
+  u.legR.knee.rotation.set(0.04, 0, 0);
+}
+function poseLadder(a, rung) {
+  const u = a.userData;
+  // 手扶两轨、脚尖踩横档
+  u.armL.shoulder.rotation.set(-1.5, 0, -0.5);
+  u.armR.shoulder.rotation.set(-1.5, 0, 0.5);
+  u.armL.elbow.rotation.set(-0.5, 0, 0);
+  u.armR.elbow.rotation.set(-0.5, 0, 0);
+  u.legL.hip.rotation.set(0.55, 0, 0.05);
+  u.legL.knee.rotation.set(-0.75, 0, 0);
+  u.legR.hip.rotation.set(0.1, 0, -0.05);
+  u.legR.knee.rotation.set(-0.3, 0, 0);
+  u.body.rotation.z = 0.04;
+  u.body.position.y = 0;
+}
+function poseWalk(a, phase, t) {
+  const u = a.userData;
+  const s = Math.sin(phase), c = Math.cos(phase);
+  // 低重力步态：长滞空、身体起伏大
+  const lift = Math.max(0, Math.sin(phase * 2)) * 0.075;
+  u.body.position.y = lift;
+  u.body.rotation.z = Math.sin(phase) * 0.03;
+  u.torso.rotation.x = 0.1;
+  u.legL.hip.rotation.set(s * 0.62 - 0.05, 0, 0.04);
+  u.legR.hip.rotation.set(-s * 0.62 - 0.05, 0, -0.04);
+  u.legL.knee.rotation.set(Math.max(0, -Math.sin(phase - 0.9)) * 1.05, 0, 0);
+  u.legR.knee.rotation.set(Math.max(0, Math.sin(phase - 0.9)) * 1.05, 0, 0);
+  u.armL.shoulder.rotation.set(-s * 0.42 + 0.05, 0, -0.2);
+  u.armR.shoulder.rotation.set(s * 0.42 + 0.05, 0, 0.2);
+  u.armL.elbow.rotation.set(-0.5, 0, 0);
+  u.armR.elbow.rotation.set(-0.5, 0, 0);
+  u.head.rotation.x = -0.05;
+}
+function posePhoto(a, p) {
+  const u = a.userData;
+  poseStand(a);
+  // 双手在胸前持相机，抬升取景
+  u.armL.shoulder.rotation.set(-1.15 * p, 0.3 * p, -0.55 * p);
+  u.armR.shoulder.rotation.set(-1.15 * p, -0.3 * p, 0.55 * p);
+  u.armL.elbow.rotation.set(-1.35 * p, 0, -0.2 * p);
+  u.armR.elbow.rotation.set(-1.35 * p, 0, 0.2 * p);
+  u.torso.rotation.x = -0.04 * p;
+  u.head.rotation.x = -0.06 * p;
+  u.camMount.rotation.x = -0.16 * p;
+}
+
+/* ---------------- 拍照 ---------------- */
+const photoCam = new THREE.PerspectiveCamera(49.6, 1, 0.1, 14000);
+let lastShot = null;
+function shootPhoto() {
+  const el = document.getElementById('flash');
+  el.style.opacity = '0.85';
+  setTimeout(() => { el.style.opacity = '0'; }, 90);
+
+  armstrong.updateMatrixWorld(true);
+  aldrin.updateMatrixWorld(true);
+  const fwd = new THREE.Vector3(Math.sin(armstrong.rotation.y), 0, Math.cos(armstrong.rotation.y));
+  photoCam.position.set(
+    armstrong.position.x + fwd.x * 0.55,
+    armstrong.position.y + 1.55,
+    armstrong.position.z + fwd.z * 0.55
+  );
+  if (photoCam.fov !== 124) { photoCam.fov = 124; photoCam.updateProjectionMatrix(); }
+  // 视线略抬 25°，让高度 59.4° 的地球进入画面上部
+  const dir = new THREE.Vector3(FLAG_SITE.x - photoCam.position.x, 0, FLAG_SITE.z - photoCam.position.z).normalize();
+  dir.y = Math.tan(0.16);
+  dir.normalize();
+  photoCam.lookAt(photoCam.position.clone().addScaledVector(dir, 24));
+  photoCam.updateMatrixWorld(true);
+  armstrong.visible = false;
+
+  const prev = renderer.getRenderTarget();
+  renderer.render(scene, photoCam);
+  armstrong.visible = true;
+
+  const srcCanvas = renderer.domElement;
+  const W = 900, H = 900;
+  const out = mkCanvas(W, H);
+  const g = out.getContext('2d');
+  const sw = Math.min(srcCanvas.width, srcCanvas.height);
+  g.drawImage(srcCanvas, (srcCanvas.width - sw) / 2, (srcCanvas.height - sw) / 2, sw, sw, 0, 0, W, H);
+  // 十字标线板（reseau marks）
+  g.strokeStyle = 'rgba(255,255,255,.32)';
+  g.lineWidth = 1;
+  const m = 46;
+  for (let i = 1; i <= 2; i++) {
+    const x = W * i / 3, y = H * i / 3;
+    g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x + 7, y); g.moveTo(x, y - 7); g.lineTo(x, y + 7); g.stroke();
+  }
+  g.strokeStyle = 'rgba(0,0,0,.55)';
+  g.strokeRect(m, m, W - m * 2, H - m * 2);
+  lastShot = out.toDataURL('image/jpeg', 0.92);
+
+  renderer.setRenderTarget(prev);
+  setTimeout(() => showPhoto(), 320);
+}
+
+function showPhoto() {
+  const img = document.getElementById('photoImg');
+  img.src = lastShot;
+  document.getElementById('photoCap').innerHTML =
+    '<b>哈苏 70 mm 月面机位 · 实时渲染</b><br>' +
+    '画面由页面内的三维场景按哈苏相机机位实时生成，不是历史照片。<br>' +
+    '构图对应 NASA 公开照片 AS11-40-5875：奥尔德林立于国旗旁，登月舱在左后方；' +
+    '另一张著名画面 AS11-40-5903 中，摄影者与登月舱映在奥尔德林的面窗上。';
+  document.getElementById('photo').classList.add('on');
+}
+
+/* ---------------- 章节切换 ---------------- */
+const state = {
+  chapter: 0, t: 0, playing: true, userMoved: false,
+  footPhase: 0, lastFoot: 0, photoShot: false, firstPrint: false, flagPlanted: false
+};
+
+function updatePanel(i) {
+  const c = CHAPTERS[i];
+  document.getElementById('pIdx').textContent = c.idx;
+  document.getElementById('pTitle').textContent = c.title;
+  document.getElementById('pTime').textContent = c.time;
+  document.getElementById('pDesc').textContent = c.desc;
+  document.getElementById('pFacts').innerHTML = c.facts.map(f => `<li><span>${f[0]}</span><span>${f[1]}</span></li>`).join('');
+  document.getElementById('pSrc').textContent = '资料：' + c.src;
+  document.querySelectorAll('.ch').forEach((b, k) => b.classList.toggle('on', k === i));
+}
+
+function setChapter(i, autoplay = true) {
+  if (window.__ttsStopIfOther) window.__ttsStopIfOther('aCh' + i);
+  state.chapter = i;
+  state.t = 0;
+  state.userMoved = false;
+  state.firstPrint = false;
+  state.photoShot = false;
+  state.playing = autoplay;
+  const c = CHAPTERS[i];
+  c.setup();
+  setSun(c.sunAlt);
+  updatePanel(i);
+  const cp = fitCam(c.cam.pos, c.cam.target);
+  flyTo(cp.pos, cp.target, 1.8);
+  document.getElementById('bar').classList.add('on');
+  document.getElementById('btnPlay').textContent = state.playing ? '❚❚' : '▶';
+}
+
+/* ---------------- 字幕 ---------------- */
+const capEl = document.getElementById('cap');
+let capTimer = null;
+function caption(text, sub = '', dur = 4200) {
+  capEl.innerHTML = text + (sub ? `<em>${sub}</em>` : '');
+  capEl.classList.add('on');
+  clearTimeout(capTimer);
+  capTimer = setTimeout(() => capEl.classList.remove('on'), dur);
+}
+const fired = new Set();
+function once(key, t, fn) {
+  if (!fired.has(key + '|' + state.chapter)) {
+    if (state.t >= t) { fired.add(key + '|' + state.chapter); fn(); }
+  }
+}
+
+/* ---------------- 交互 ---------------- */
+const rail = document.getElementById('rail');
+CHAPTERS.forEach((c, i) => {
+  const b = document.createElement('button');
+  b.className = 'ch';
+  b.innerHTML = `<span class="n">0${i + 1}</span><span class="t">${c.label}</span>`;
+  b.onclick = () => setChapter(i);
+  rail.appendChild(b);
+});
+
+document.getElementById('btnReset').onclick = () => {
+  const i = state.chapter;
+  fired.clear();
+  setChapter(i);
+  caption('已复位到本章起点', '镜头与人物回到初始位置', 2600);
+};
+function lookEarth() {
+  const dir = dirFromAltAz(DATA.earthEl, DATA.earthAz);
+  const p0 = new THREE.Vector3(-8.5, 3.2, 2.0);
+  const tg = p0.clone().addScaledVector(dir, 260);
+  flyTo([p0.x, p0.y, p0.z], [tg.x, tg.y, tg.z], 1.6);
+  state.userMoved = true;
+  caption('回望地球', '地球高度 59.4° · 方位 272.2°（正西）；视直径约 1.9°', 5200);
+}
+document.getElementById('btnEarth').onclick = lookEarth;
+
+document.getElementById('btnStar').onclick = (e) => {
+  const btn = e.currentTarget;
+  const on = btn.classList.toggle('on');
+  starOpacity = on ? 0.9 : 0.14;
+  if (starGroup) starGroup.userData.layers.forEach(m => { m.opacity = (m.size === 4.6 ? 0.95 : 0.75) * starOpacity; });
+  btn.querySelector('span').textContent = on ? '星空：增强' : '星空：真实曝光';
+  if (!on) caption('真实曝光下，明亮的月面会让人眼与相机都看不到星星', 'NASA 记录：阿波罗航天员在月面日间很少看到恒星', 6000);
+};
+
+const drawer = document.getElementById('drawer');
+function openDrawer(mode) {
+  const title = document.getElementById('drawerTitle');
+  const hint = document.getElementById('drawerHint');
+  const body = document.getElementById('drawerBody');
+  if (mode === 'data') {
+    title.textContent = '任务数据';
+    hint.textContent = '下列数值全部取自 NASA 公开资料；页面按这些数值建模，不做推测性改写。';
+    body.innerHTML = DATA_ROWS;
+  } else {
+    title.textContent = '资料来源';
+    hint.textContent = '本页仅以 NASA 官方与 NASA 委托出版的公开资料为制作依据。';
+    body.innerHTML = SOURCES_HTML;
+  }
+  const tb = document.getElementById('ttsData');
+  if (tb) { tb.style.display = mode === 'data' ? 'inline-flex' : 'none'; if (window.__ttsStop) window.__ttsStop(); }
+  drawer.classList.add('open');
+}
+document.getElementById('btnData').onclick = () => openDrawer('data');
+document.getElementById('btnSrc').onclick = () => openDrawer('src');
+document.getElementById('closeD').onclick = () => { if (window.__ttsStop) window.__ttsStop(); drawer.classList.remove('open'); };
+
+document.getElementById('photoClose').onclick = () => document.getElementById('photo').classList.remove('on');
+document.getElementById('photoSave').onclick = () => {
+  if (!lastShot) return;
+  const a = document.createElement('a');
+  a.href = lastShot;
+  a.download = 'apollo11-hasselblad-render.jpg';
+  a.click();
+};
+/* ---- 登月舱部件点击说明 ---- */
+const PART_AUDIO = {"ascent": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Z2nBbJxyGofabHxbiJtcT94Nndf","descent": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Lf5cbDIDHoFjCUxq5FJcgGKenrb","engine": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HivRbjHjNoIjWDxBNsVc9DGMnjb","leg": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LQFYbvcXPoH1s0xa2AycjOdjnAc","ladder": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Av1Fb5nJho662hxJRmkcmP3JnWc","porch": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GfTzbqkX0oe9tHxMTVrcnzDfnMb","hatch": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZeCbbAVH4o2AR5xRc8Mci6UJnoe","window": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VsKcbhwihoK6L1xybvVcUsx6nwd","rcs": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C74AblgrzoAMZ6xRQgqcAB1inGf","antenna": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MEq4bb80pouaVfxoIt7cKTa5nzf","top": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GGkwb9wGToCprBxeUIFcXq7QnRe","lamp": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FrVWbvgJBo3dRBxBLjjcWDMpnBd","a_armstrong": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MPnobX6FcoJ8EtxJcmmcApTDn9d","a_aldrin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HSgfbzA4gokA1SxoQT6cF894nDf","flag": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AvrlbegxLoY0smxzHmZcEreXnrb"};
+const partEl = document.getElementById('part');
+const partName = document.getElementById('partName');
+const partDesc = document.getElementById('partDesc');
+document.getElementById('partClose').onclick = () => { if (window.__ttsStop) window.__ttsStop(); partEl.classList.remove('on'); };
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const isUI = t => !!(t && t.closest && t.closest('button, a, #drawer, #part, #bar, #rail, #photo, #tools, #hud, #cap'));
+
+function pickAt(cx, cy) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  let best = null, bestD = Infinity;
+  for (const obj of [lm, swc, tv, flag, armstrong, aldrin]) {
+    if (!obj.visible) continue;
+    const hh = ray.intersectObject(obj, true);
+    if (hh.length && hh[0].distance < bestD) { bestD = hh[0].distance; best = hh[0].object; }
+  }
+  if (!best) { partEl.classList.remove('on'); return false; }
+  let o = best;
+  while (o && !o.userData.partName) o = o.parent;
+  if (!o) { partEl.classList.remove('on'); return false; }
+  partName.textContent = o.userData.partName;
+  partDesc.textContent = o.userData.partDesc;
+  const pb = document.getElementById('ttsPart');
+  if (pb) { pb.dataset.key = o.userData.partKey || ''; pb.style.display = (o.userData.partKey && PART_AUDIO[o.userData.partKey]) ? 'inline-flex' : 'none'; }
+  if (window.__ttsStop) window.__ttsStop();
+  partEl.classList.add('on');
+  return true;
+}
+window.__pickAt = pickAt;
+
+let downPt = null;
+window.addEventListener('pointerdown', (e) => {
+  if (isUI(e.target)) { downPt = null; return; }
+  downPt = { x: e.clientX, y: e.clientY };
+}, true);
+window.addEventListener('pointerup', (e) => {
+  if (!downPt || isUI(e.target)) { downPt = null; return; }
+  const moved = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
+  downPt = null;
+  if (moved > 7) return;
+  pickAt(e.clientX, e.clientY);
+}, true);
+let hoverT = 0;
+window.addEventListener('pointermove', (e) => {
+  const now = performance.now();
+  if (now - hoverT < 90 || isUI(e.target)) return;
+  hoverT = now;
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  renderer.domElement.style.cursor = ray.intersectObject(lm, true).length ? 'pointer' : '';
+});
+
+document.getElementById('photo').addEventListener('click', (e) => {
+  if (e.target.id === 'photo') document.getElementById('photo').classList.remove('on');
+});
+
+document.getElementById('btnPlay').onclick = (e) => {
+  state.playing = !state.playing;
+  e.currentTarget.textContent = state.playing ? '❚❚' : '▶';
+  if (state.playing && state.t >= CHAPTERS[state.chapter].dur - 0.05) {
+    setChapter(state.chapter);
+  }
+};
+const track = document.getElementById('track');
+track.addEventListener('click', (e) => {
+  const r = track.getBoundingClientRect();
+  const p = clamp((e.clientX - r.left) / r.width, 0, 1);
+  state.t = p * CHAPTERS[state.chapter].dur;
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') setChapter((state.chapter + 1) % 4);
+  if (e.key === 'ArrowLeft') setChapter((state.chapter + 3) % 4);
+  if (e.key === ' ') { e.preventDefault(); document.getElementById('btnPlay').click(); }
+});
+
+/* ---------------- 循环 ---------------- */
+let lastT = performance.now();
+const compassNeedle = document.getElementById('needle');
+const hdgEl = document.getElementById('hdg');
+
+function tick(now) {
+  const dt = clamp((now - lastT) / 1000, 0.0005, 0.05);
+  lastT = now;
+
+  const ch = CHAPTERS[state.chapter];
+  if (state.playing) {
+    state.t = Math.min(ch.dur, state.t + dt);
+    if (state.t >= ch.dur) {
+      state.playing = false;
+      document.getElementById('btnPlay').textContent = '▶';
+    }
+  }
+  ch.update(state.t, state.playing ? dt : 0);
+
+  // 字幕节点
+  if (state.chapter === 0) {
+    once('c1', 0.4, () => caption('动力下降 · 手动操纵', '102:45:00 GET · 高度约 30 m'));
+    once('c1b', 8.3, () => caption('接触月面', '102:45:39 GET'));
+    once('c1c', 9.2, () => caption('「休斯敦，这里是静海基地。鹰已着陆。」', '20:17:40 UTC', 6500));
+  } else if (state.chapter === 1) {
+    once('c2', 0.6, () => caption('舱门开启 · 放下 MESA 设备架', '109:07:33 GET'));
+    once('c2b', 4.0, () => caption('沿前梯 9 级下降', '舱内为纯氧 4.8 psi'));
+    once('c2c', 12.4, () => caption('「这是个人的一小步，却是人类的一大步。」', '02:56:15 UTC', 7000));
+  } else if (state.chapter === 2) {
+    once('c3', 0.6, () => caption('1/6 g 步态 · 身体起伏大、滞空时间长', '重力 1.62 m/s²'));
+    once('c3b', 10, () => caption('细粉尘附着靴面与服装', '「壮丽的荒凉」— 奥尔德林', 6000));
+  } else {
+    once('c4', 0.6, () => caption('取景 · 对焦', '哈苏 70 mm · 60 mm 镜头'));
+    once('c4b', 6.2, () => caption('按下快门', '对应 NASA 照片 AS11-40-5875', 6000));
+  }
+
+  // 相机飞行
+  if (flight) {
+    flight.t += dt;
+    const p = easeInOut(clamp(flight.t / flight.dur, 0, 1));
+    camera.position.lerpVectors(flight.p0, flight.p1, p);
+    controls.target.lerpVectors(flight.t0, flight.t1, p);
+    if (p >= 1) flight = null;
+  }
+
+  if (earthMesh.userData.sphere) earthMesh.userData.sphere.rotation.y += dt * 0.11;
+  if (earthMesh.userData.clouds) earthMesh.userData.clouds.rotation.y += dt * 0.16;
+  // 航标指示灯：呼吸式明暗
+  if (lm.userData.lights) {
+    const k = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(performance.now() / 1000 * 1.9));
+    lm.userData.lights.forEach(l => { l.material.opacity = 0.25 + 0.75 * k; l.scale.setScalar(0.85 + 0.35 * k); if (l.userData.glow) { l.userData.glow.material.opacity = 0.15 + 0.85 * k; l.userData.glow.scale.setScalar(0.42 + 0.34 * k); } });
+  }
+  controls.update();
+  {const th=terrainH(camera.position.x,camera.position.z);if(camera.position.y<th+0.45)camera.position.y=th+0.45;}
+  // 防止镜头穿地
+  const camGround = terrainH(camera.position.x, camera.position.z) + 0.45;
+  if (camera.position.y < camGround) camera.position.y = camGround;
+
+  renderer.render(scene, camera);
+
+  // HUD
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  let hdg = (Math.atan2(dir.x, -dir.z) / DEG + 360) % 360;
+  compassNeedle.setAttribute('transform', `rotate(${hdg} 20 20)`);
+  hdgEl.textContent = '航向 ' + String(Math.round(hdg)).padStart(3, '0') + '°';
+
+  const p = clamp(state.t / ch.dur, 0, 1);
+  track.querySelector('i').style.width = (p * 100) + '%';
+  track.querySelector('b').style.left = (p * 100) + '%';
+  const mm = Math.floor(state.t / 60), ss = Math.floor(state.t % 60);
+  document.getElementById('barTime').textContent = String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+
+  requestAnimationFrame(tick);
+}
+
+/* ---------------- 窗口 ---------------- */
+// 竖屏手机：把机位整体后撤，避免主体被裁掉
+function fitCam(pos, target) {
+  if (window.innerWidth / window.innerHeight >= 0.82) return { pos, target };
+  const t = target || [0, 1, 0];
+  const back = 1.6;
+  return {
+    pos: [t[0] + (pos[0] - t[0]) * back, t[1] + (pos[1] - t[1]) * back, t[2] + (pos[2] - t[2]) * back],
+    target: t.slice()
+  };
+}
+
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  // 竖屏手机视野更宽，避免登月舱被裁掉
+  camera.fov = w / h < 0.82 ? 68 : 52;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+/* ---------------- 移动端：章节卡可收起 ---------------- */
+(function panelToggle(){
+  const panel = document.getElementById('panel');
+  const btn = document.getElementById('panelToggle');
+  if (!panel || !btn) return;
+  const narrow = () => window.innerWidth <= 820;
+  const setMin = (min) => {
+    panel.classList.toggle('min', min);
+    btn.textContent = min ? '展开' : '收起';
+  };
+  if (narrow()) setMin(true);
+  btn.addEventListener('click', (e) => { e.stopPropagation(); setMin(!panel.classList.contains('min')); });
+  panel.addEventListener('click', () => { if (narrow() && panel.classList.contains('min')) setMin(false); });
+  window.addEventListener('resize', () => { if (!narrow()) setMin(false); });
+})();
+
+/* ---------------- 数据抽屉内容 ---------------- */
+const DATA_ROWS = `
+<h4>着陆点</h4>
+<table>
+<tr><td>着陆坐标</td><td>0.67416°N / 23.47314°E</td></tr>
+<tr><td>所在月海</td><td>静海（Mare Tranquillitatis）西南部</td></tr>
+<tr><td>着陆时间</td><td>1969-07-20 20:17:40 UTC</td></tr>
+<tr><td>任务经过时间</td><td>GET 102:45:39</td></tr>
+<tr><td>落点偏差</td><td>较预定位置靠前约 335 m（1100 ft）</td></tr>
+<tr><td>着陆姿态</td><td>向后（东）倾斜约 4.5°</td></tr>
+<tr><td>太阳高度/方位</td><td>10.65° / 88.81°</td></tr>
+<tr><td>地球高度/方位</td><td>59.43° / 272.16°</td></tr>
+</table>
+<h4>地形与地质</h4>
+<table>
+<tr><td>West Crater</td><td>直径 180 m，深 30 m，约 400 m 以东</td></tr>
+<tr><td>溅射覆盖</td><td>块状喷出物环，半径约 250 m</td></tr>
+<tr><td>Little West</td><td>直径约 33 m，约 50 m 以东</td></tr>
+<tr><td>双坑</td><td>约 10 m 以西</td></tr>
+<tr><td>风化层厚度</td><td>约 3–6 m</td></tr>
+<tr><td>表面物质</td><td>未分选的碎屑，细粒至极粗</td></tr>
+</table>
+<h4>登月舱「鹰」</h4>
+<table>
+<tr><td>总高（着陆腿展开）</td><td>约 6.98 m（22 ft 11 in）</td></tr>
+<tr><td>下降级</td><td>八棱柱，对径 4.2 m，高 1.7 m</td></tr>
+<tr><td>上升级</td><td>高约 2.8 m，4.0 × 4.3 m</td></tr>
+<tr><td>脚垫中心跨距</td><td>9.4 m</td></tr>
+<tr><td>下降级底面离地</td><td>1.5 m</td></tr>
+<tr><td>发动机喷口离地</td><td>约 0.3 m（未形成着陆坑）</td></tr>
+<tr><td>舱内环境</td><td>100% 氧气，4.8 psi</td></tr>
+</table>
+<h4>舱外活动</h4>
+<table>
+<tr><td>开舱门</td><td>GET 109:07:33（02:39:33 UTC）</td></tr>
+<tr><td>完全出舱</td><td>GET 109:19:16</td></tr>
+<tr><td>首次触月面</td><td>GET 109:24:15（02:56:15 UTC）</td></tr>
+<tr><td>奥尔德林出舱</td><td>GET 109:39:00 / 触月面 109:43:15</td></tr>
+<tr><td>舱门关闭</td><td>GET 111:39:12（05:11:12 UTC）</td></tr>
+<tr><td>舱外活动时长</td><td>2 h 31 min</td></tr>
+<tr><td>活动距离</td><td>约 250 m</td></tr>
+<tr><td>采集样品</td><td>21.55 kg</td></tr>
+<tr><td>月面停留</td><td>21 h 36 min</td></tr>
+</table>
+<h4>月面器材</h4>
+<table>
+<tr><td>国旗</td><td>3 × 5 英尺尼龙，8 英尺铝杆</td></tr>
+<tr><td>旗与登月舱距离</td><td>约 6 m（20 ft）</td></tr>
+<tr><td>EASEP 部署距离</td><td>约 12 m（40 ft）</td></tr>
+<tr><td>PSEP</td><td>被动地震实验包</td></tr>
+<tr><td>LRRR</td><td>激光测距反射器，100 个角反射器</td></tr>
+<tr><td>SWC</td><td>太阳风收集器，铝箔约 4 英尺，暴露 77 min</td></tr>
+<tr><td>相机</td><td>哈苏 70 mm 月面相机</td></tr>
+</table>
+<h4>环境</h4>
+<table>
+<tr><td>月面重力</td><td>1.62 m/s²（约地球 1/6）</td></tr>
+<tr><td>大气</td><td>无（真空）</td></tr>
+<tr><td>太阳高度（出舱）</td><td>13.84°</td></tr>
+<tr><td>月面纬度</td><td>0.6875°N（天极贴近正北地平线）</td></tr>
+</table>
+<p style="font-size:10.5px;color:#5f6c78;line-height:1.8;margin-top:18px;font-family:var(--mono)">
+星空按真实星表（2119 颗，视星等 ≤ 5.2）的赤经赤纬，结合 ALSJ 给出的太阳高度/方位反解当地恒星时后投影。
+日间阳光下的月面极亮，人眼与胶片都难以记录恒星；「星空：真实曝光」模式下按此压暗。
+</p>`;
+
+const SOURCES_HTML = `
+<ul class="srcs">
+<li><b>NASA · Apollo 11 Mission Overview（ALSJ）</b>着陆坐标、任务时间线、EVA 数据<a href="https://www.nasa.gov/history/alsj/a11/a11ov.html" target="_blank" rel="noopener">nasa.gov/history/alsj/a11/a11ov.html</a></li>
+<li><b>NASA History · Apollo 11（SP-4029）</b>舱门、出舱、触月时间；国旗尺寸与竖立时间<a href="https://history.nasa.gov/SP-4029/Apollo_11a_Summary.htm" target="_blank" rel="noopener">history.nasa.gov/SP-4029/Apollo_11a_Summary.htm</a></li>
+<li><b>Apollo 11 Mission Report（MSC-00171）</b>Landing/Egress 时间、Little West 与双坑位置、着陆姿态<a href="https://www.hq.nasa.gov/alsj/a11/A11_MissionReport.pdf" target="_blank" rel="noopener">hq.nasa.gov/alsj/a11/A11_MissionReport.pdf</a></li>
+<li><b>NASA SP-214 · Apollo 11 Preliminary Science Report</b>West Crater 直径/深度、溅射覆盖、风化层<a href="https://www.lpi.usra.edu/lunar/documents/NASA-SP-214.pdf" target="_blank" rel="noopener">lpi.usra.edu/lunar/documents/NASA-SP-214.pdf</a></li>
+<li><b>NSSDCA · Apollo 11 Lunar Module</b>下降级/上升级尺寸、脚垫跨距、离地高度<a href="https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-059C" target="_blank" rel="noopener">nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-059C</a></li>
+<li><b>LROC · Spacecraft Related Coordinates (2016)</b>着陆器与 PSE 的精确坐标<a href="http://lroc.sese.asu.edu/images/938" target="_blank" rel="noopener">lroc.sese.asu.edu/images/938</a></li>
+<li><b>ALSJ · Sun and Earth Altitudes and Azimuths</b>太阳/地球高度与方位角表<a href="https://www.nasa.gov/wp-content/uploads/static/history/alsj/Scotti_AltAz.txt" target="_blank" rel="noopener">nasa.gov/…/alsj/Scotti_AltAz.txt</a></li>
+<li><b>NASA · 50 Years Ago: One Small Step</b>国旗、EASEP、SWC 部署过程<a href="https://www.nasa.gov/history/50-years-ago-one-small-step-one-giant-leap/" target="_blank" rel="noopener">nasa.gov/history/50-years-ago-one-small-step-one-giant-leap/</a></li>
+<li><b>NASA Image Article</b>AS11-40-5866 / 5875 / 5903 图片说明<a href="https://www.nasa.gov/image-article/apollo-11-moonwalk/" target="_blank" rel="noopener">nasa.gov/image-article/apollo-11-moonwalk/</a></li>
+<li><b>NASA History · LM &amp; SLA Overview</b>下降级与上升级结构尺寸<a href="https://history.nasa.gov/alsj/CSM08_LM_&amp;_SLA_Overview_pp61-68.pdf" target="_blank" rel="noopener">history.nasa.gov/alsj/CSM08_LM_&amp;_SLA_Overview_pp61-68.pdf</a></li>
+</ul>
+<p style="font-size:10.5px;color:#5f6c78;line-height:1.8;margin-top:16px;font-family:var(--mono)">
+本页为三维复原，不是历史影像。小于报告记载尺度的地形细节（细坑、石块分布、月壤纹理）由程序按同一套参数生成；航天员与登月舱外观按公开照片与结构尺寸建模，非工程图纸级复原。
+</p>`;
+
+/* ---------------- 启动 ---------------- */
+function boot() {
+  const bar = document.getElementById('bootBar');
+  bar.style.width = '35%';
+  setChapter(0, true);
+
+  // 便于分享具体镜头：#ch=2&t=9
+  const hp = new URLSearchParams(location.hash.replace('#', ''));
+  if (hp.has('ch')) {
+    const i = clamp(parseInt(hp.get('ch'), 10) || 0, 0, 3);
+    setChapter(i, false);
+    state.t = hp.has('t') ? parseFloat(hp.get('t')) : 0;
+    state.playing = false;
+    document.getElementById('btnPlay').textContent = '▶';
+    // 逐帧快进到指定时刻，保证足印/国旗/尾焰等随动状态与真实播放一致
+    {
+      const step = 1 / 60;
+      for (let tt = 0; tt <= state.t; tt += step) CHAPTERS[i].update(tt, step);
+      CHAPTERS[i].update(state.t, step);
+    }
+    const cp0 = fitCam(CHAPTERS[i].cam.pos, CHAPTERS[i].cam.target);
+    camera.position.fromArray(cp0.pos);
+    controls.target.fromArray(cp0.target);
+    flight = null;
+  }
+  if (hp.has('earth')) { setTimeout(lookEarth, 400); }
+  if (hp.has('cam')) { const v = hp.get('cam').split(',').map(Number); camera.position.set(v[0],v[1],v[2]); controls.target.set(v[3]||0,v[4]||1,(v[5]||0)); state.userMoved = true; }
+
+  bar.style.width = '100%';
+  setTimeout(() => {
+    document.getElementById('boot').classList.add('done');
+    if (!hp.has('ch')) caption('静海基地 · 日落前 5 天', '太阳高度 10.65° · 长影', 5000);
+  }, 420);
+  requestAnimationFrame(tick);
+}
+boot();
+
+/* ---------------- 语音朗读（微软 Edge「晓晓」预生成音频，语速 -8%） ---------------- */
+(function ttsPlayer() {
+  const IDS = ['aCh0', 'aCh1', 'aCh2', 'aCh3', 'aData', 'aPart'];
+  const btnCh = document.getElementById('ttsCh');
+  const btnData = document.getElementById('ttsData');
+  const btnPart = document.getElementById('ttsPart');
+  let cur = null, curBtn = null;
+
+  function reset() {
+    IDS.forEach(id => { const a = document.getElementById(id); if (a) { a.pause(); try { a.currentTime = 0; } catch (e) {} } });
+    if (curBtn) { curBtn.classList.remove('on'); curBtn.textContent = curBtn.dataset.idle || '▸ 朗读'; }
+    cur = null; curBtn = null;
+  }
+  window.__ttsStop = reset;
+  window.__ttsStopIfOther = function (keep) { if (cur && cur.id !== keep) reset(); };
+
+  const btns = [btnCh, btnData, btnPart];
+  btns.forEach(b => { if (b) b.dataset.idle = b.textContent.trim(); });
+
+  function toggle(a, btn) {
+    if (!a || !btn) return;
+    if (cur === a) { reset(); return; }
+    reset();
+    cur = a; curBtn = btn;
+    btn.classList.add('on');
+    btn.textContent = '❚❚ 停止';
+    a.onended = reset;
+    a.onerror = reset;
+    try { a.currentTime = 0; } catch (e) {}
+    const p = a.play();
+    if (p && p.catch) p.catch(() => reset());
+  }
+
+  if (btnCh) btnCh.addEventListener('click', (e) => { e.stopPropagation(); toggle(document.getElementById('aCh' + state.chapter), btnCh); });
+  if (btnData) btnData.addEventListener('click', () => toggle(document.getElementById('aData'), btnData));
+  if (btnPart) btnPart.addEventListener('click', () => {
+    const a = document.getElementById('aPart');
+    const url = PART_AUDIO[btnPart.dataset.key];
+    if (!a || !url) return;
+    if (a.dataset.url !== url) { a.dataset.url = url; a.src = url; }
+    toggle(a, btnPart);
+  });
+})();
+
+</script>
+<audio id="aCh0" preload="auto" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/V9KTb7jC6oGTJFxZjeYc3eygneg"></audio>
+<audio id="aCh1" preload="auto" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PB2Ib1AtvonXrWxxfMCcKko3nIX"></audio>
+<audio id="aCh2" preload="auto" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QR7zbL8h0ovjgYxwKtbce9W4nbf"></audio>
+<audio id="aCh3" preload="auto" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JGNfb8AtyodSaJxSioOcpHKknhd"></audio>
+<audio id="aPart" preload="none"></audio>
+<audio id="aData" preload="metadata" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CSIkbV80kopavoxfFB5cvCxWnqb"></audio>
+
+<script>
+/* 顶部导航：手机汉堡菜单 */
+(function(){
+  var menu=document.getElementById('navMenu'), btn=document.getElementById('navMore');
+  function close(){menu.classList.remove('show');menu.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');}
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var open=!menu.classList.contains('show');
+    menu.classList.toggle('show',open);menu.setAttribute('aria-hidden',open?'false':'true');
+    btn.setAttribute('aria-expanded',open?'true':'false');});
+  menu.addEventListener('click',close);
+  document.addEventListener('click',function(e){if(menu.classList.contains('show')&&!menu.contains(e.target)&&e.target!==btn)close();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+})();
+</script>
+
+</body>
+</html>

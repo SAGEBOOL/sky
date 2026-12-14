@@ -254,9 +254,48 @@
     #btnIntro{height:24px;font-size:10.5px;padding:0 9px 0 8px}
     #top h1{font-size:19px}
   }
+
+/* ===== 顶部导航：返回 / 互探 ===== */
+#pgNav{position:fixed;z-index:90;top:14px;left:50%;transform:translateX(-50%);
+  display:flex;gap:8px;align-items:center}
+#pgNav a{display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  font-size:12px;line-height:1;padding:9px 15px;border-radius:9px;text-decoration:none;
+  color:#e8e6e1;background:rgba(16,19,24,.86);border:1px solid rgba(242,181,68,.42);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 6px 20px rgba(0,0,0,.45);white-space:nowrap;cursor:pointer;transition:.18s}
+#pgNav a:hover{background:rgba(242,181,68,.24);border-color:#f2b544;color:#fff}
+#pgNav a.alt{color:#ffd9a0;border-color:rgba(255,170,70,.5)}
+#pgNav a.alt:hover{background:rgba(110,60,15,.8);border-color:#fbbf24;color:#fff}
+#navMore{display:none}
+#navMenu{position:fixed;z-index:91;top:calc(52px + env(safe-area-inset-top,0px));left:50%;
+  transform:translateX(-50%);display:none;flex-direction:column;gap:4px;padding:8px;min-width:170px;
+  background:rgba(16,19,24,.97);border:1px solid rgba(242,181,68,.42);border-radius:11px;
+  box-shadow:0 14px 34px rgba(0,0,0,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#navMenu.show{display:flex}
+#navMenu a{display:block;font-size:13px;line-height:1.4;color:#e8e6e1;text-decoration:none;
+  padding:11px 13px;border-radius:7px;background:rgba(255,255,255,.06);white-space:nowrap}
+#navMenu a:active,#navMenu a:hover{background:rgba(242,181,68,.22);color:#fff}
+@media (max-width:760px){
+  #pgNav{display:none}
+  #navMore{display:inline-flex;position:fixed;z-index:90;
+    top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+    min-height:34px;padding:0 14px;font-size:12px;border-radius:9px;
+    color:#e8e6e1;background:rgba(16,19,24,.88);border:1px solid rgba(242,181,68,.46)}
+}
+
 </style>
 </head>
 <body>
+<nav id="pgNav" aria-label="页面导航">
+  <a href="rover.html" title="返回">← 返回</a>
+  <a class="alt" href="Apollo11.html" title="探索阿波罗降落">探索阿波罗降落 ↗</a>
+</nav>
+<button id="navMore" type="button" aria-label="更多导航" aria-expanded="false" aria-controls="navMenu">☰ 导航</button>
+<div id="navMenu" aria-hidden="true">
+  <a href="rover.html">← 返回</a>
+  <a href="Apollo11.html">探索阿波罗降落 ↗</a>
+</div>
+
 
 <canvas id="c"></canvas>
 <div id="labels"></div>
@@ -3930,5 +3969,21 @@ if (btnSpeak) btnSpeak.addEventListener('click', function(){ playVoice(window.__
 if (btnIntro) btnIntro.addEventListener('click', function(){ playVoice('intro', btnIntro); });
 
 </script>
+
+<script>
+/* 顶部导航：手机汉堡菜单 */
+(function(){
+  var menu=document.getElementById('navMenu'), btn=document.getElementById('navMore');
+  function close(){menu.classList.remove('show');menu.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false');}
+  btn.addEventListener('click',function(e){e.stopPropagation();
+    var open=!menu.classList.contains('show');
+    menu.classList.toggle('show',open);menu.setAttribute('aria-hidden',open?'false':'true');
+    btn.setAttribute('aria-expanded',open?'true':'false');});
+  menu.addEventListener('click',close);
+  document.addEventListener('click',function(e){if(menu.classList.contains('show')&&!menu.contains(e.target)&&e.target!==btn)close();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+})();
+</script>
+
 </body>
 </html>
