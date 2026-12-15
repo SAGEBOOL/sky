@@ -43,25 +43,6 @@ body.labels-off #labels,body.labels-off #leaders{opacity:0;pointer-events:none}
 .brand p{font-size:9.5px;letter-spacing:.16em;color:#66799a;margin-top:4px}
 .backProbe{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:4px 10px;border-radius:7px;font-size:10.5px;font-weight:600;letter-spacing:.06em;color:#ffd79a;text-decoration:none;background:rgba(255,207,130,.10);border:1px solid rgba(255,207,130,.38);pointer-events:auto;transition:.2s}
 .backProbe:hover{background:rgba(255,207,130,.22);border-color:rgba(255,207,130,.7);color:#ffeccb}
-.galileo-tag{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 8px;border-radius:7px;
-  font-size:10px;letter-spacing:.08em;color:#c8b8ff;background:rgba(132,108,220,.16);
-  border:1px solid rgba(168,146,255,.36);transition:.16s}
-.galileo-tag:hover{color:#efe8ff;background:rgba(132,108,220,.28);border-color:rgba(168,146,255,.65)}
-.galileo-tag::after{content:'▾';font-size:9px;opacity:.75}
-.galileo-pop{position:absolute;left:0;top:60px;width:310px;padding:13px 14px 12px;border-radius:13px;
-  background:rgba(13,17,29,.96);border:1px solid rgba(168,146,255,.32);box-shadow:0 20px 60px rgba(0,0,0,.6);
-  backdrop-filter:blur(16px);pointer-events:auto;z-index:60;display:none}
-.galileo-pop.show{display:block}
-.galileo-pop h3{font-size:15px;color:#efe9ff;font-weight:600;letter-spacing:.06em}
-.galileo-pop h3 small{display:block;font-size:9px;color:#8d80b8;letter-spacing:.16em;margin-top:3px;font-weight:400}
-.galileo-pop dl{display:grid;grid-template-columns:62px 1fr;gap:5px 8px;margin:11px 0;font-size:10.5px;line-height:1.5}
-.galileo-pop dt{color:#7789a8}
-.galileo-pop dd{color:#d7c6ff}
-.galileo-pop p{font-size:10.5px;line-height:1.7;color:#9fb0cc;margin-bottom:9px}
-.galileo-pop .pop-links{display:flex;gap:6px;flex-wrap:wrap}
-.galileo-pop a{font-size:10px;text-decoration:none;color:#b9a3e8;border:1px solid rgba(168,146,255,.28);
-  border-radius:7px;padding:4px 7px;background:rgba(132,108,220,.10)}
-.galileo-pop a:hover{background:rgba(132,108,220,.22);color:#fff}
 
 .modes{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:3px;padding:4px;
   background:rgba(10,16,28,.81);border:1px solid rgba(150,180,230,.15);border-radius:12px;backdrop-filter:blur(14px);pointer-events:auto}
@@ -174,7 +155,6 @@ body.labels-off #labels,body.labels-off #leaders{opacity:0;pointer-events:none}
   .top-actions{position:absolute;right:12px;top:10px}.top-actions .btn:not(.icon){display:none}
   .modes{left:12px;right:12px;top:52px;transform:none;max-width:none;justify-content:center;overflow-x:auto}
   .mode-tip{top:96px;max-width:calc(100vw - 28px);font-size:10.5px}
-  .galileo-pop{top:48px;width:min(310px,calc(100vw - 24px))}
   .panel{top:auto;bottom:112px;left:12px;right:12px;width:auto;max-height:38vh;display:none}
   .panel.show-mobile{display:flex}
   .dock{left:12px;right:12px;width:auto;bottom:10px;padding:9px 10px 10px;transform:none}
@@ -204,23 +184,9 @@ body.labels-off #labels,body.labels-off #leaders{opacity:0;pointer-events:none}
 <div id="ui">
   <header class="topbar">
     <div class="brand">
-      <h1><b>伽利略号</b><span>GALILEO</span><button class="galileo-tag" id="galileoTag" aria-expanded="false">Galileo</button></h1>
+      <h1><b>伽利略号</b><span>GALILEO</span></h1>
       <p>NASA 3D RESOURCES · JUPITER ORBITER</p>
       <a class="backProbe" href="probe.html" title="返回行星探测器教学页">← 返回行星探测器</a>
-      <div class="galileo-pop" id="galileoPop" role="dialog" aria-label="Galileo 模型资料">
-        <h3>Galileo<small>NASA 3D RESOURCES</small></h3>
-        <dl>
-          <dt>模型</dt><dd>Galileo.glb</dd>
-          <dt>发布</dt><dd>2025-03-27</dd>
-          <dt>大小</dt><dd>242.71 KB</dd>
-          <dt>来源</dt><dd>NASA/JPL/Solar System Simulator</dd>
-        </dl>
-        <p>NASA 官方 3D 资源库提供的伽利略号探测器模型；本页直接载入该 GLB，并补充任务结构与时间线说明。</p>
-        <div class="pop-links">
-          <a href="https://science.nasa.gov/3d-resources/galileo/" target="_blank" rel="noopener">官方模型页面</a>
-          <a href="https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Galileo" target="_blank" rel="noopener">GitHub 仓库</a>
-        </div>
-      </div>
     </div>
     <nav class="modes" id="modes">
       <button class="on" data-mode="structure">结构解剖</button>
@@ -1168,11 +1134,6 @@ function buildUI(){
   $('#tourTabs').innerHTML=TOUR_STOPS.map(s=>`<button data-stop="${s.id}">${s.name}</button>`).join('');
 }
 function bindUI(){
-  $('#galileoTag').addEventListener('click',e=>{
-    e.stopPropagation();const pop=$('#galileoPop'),open=pop.classList.toggle('show');
-    $('#galileoTag').setAttribute('aria-expanded',String(open));
-  });
-  document.addEventListener('click',e=>{ if(!e.target.closest('#galileoPop')&&!e.target.closest('#galileoTag')){ $('#galileoPop').classList.remove('show');$('#galileoTag').setAttribute('aria-expanded','false'); } });
   $('#modes').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(b)setMode(b.dataset.mode);});
   $('#partsList').addEventListener('click',e=>{const b=e.target.closest('.parts-item');if(b)focusPart(b.dataset.id);});
   $('#timeline').addEventListener('click',e=>{const b=e.target.closest('.mile');if(b)setMilestone(+b.dataset.i);});

@@ -42,17 +42,6 @@ body.labels-off #labels,body.labels-off #leaders{opacity:0;pointer-events:none}
 .brand p{font-size:9.5px;letter-spacing:.14em;color:#9c8164;margin-top:4px}
 .backProbe{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:4px 10px;border-radius:7px;font-size:10.5px;font-weight:600;letter-spacing:.06em;color:#f0c48c;text-decoration:none;background:rgba(196,124,58,.12);border:1px solid rgba(240,196,140,.40);pointer-events:auto;transition:.2s}
 .backProbe:hover{background:rgba(196,124,58,.26);border-color:rgba(255,202,136,.75);color:#fff0d4}
-.brand-tag{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 8px;border-radius:7px;
- font-size:10px;letter-spacing:.06em;color:#ffd79a;background:rgba(196,124,58,.16);border:1px solid rgba(231,168,96,.38);transition:.16s}
-.brand-tag:hover{color:#fff0d4;background:rgba(196,124,58,.30);border-color:rgba(255,202,136,.7)}
-.brand-tag::after{content:'▾';font-size:9px;opacity:.75}
-.brand-pop{position:absolute;left:0;top:58px;width:326px;padding:13px 14px 12px;border-radius:13px;
- background:rgba(24,17,12,.97);border:1px solid rgba(231,168,96,.34);box-shadow:0 20px 60px rgba(0,0,0,.6);
- backdrop-filter:blur(16px);pointer-events:auto;z-index:60;display:none}
-.brand-pop.show{display:block}
-.brand-pop h3{font-size:14px;color:#ffe0ad;margin-bottom:7px}
-.brand-pop p,.brand-pop div{font-size:11px;line-height:1.75;color:#cbb39a}
-.brand-pop a{color:#ffd79a;text-decoration:none;border-bottom:1px dotted rgba(255,215,154,.5)}
 .modes{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;
  border-radius:12px;background:rgba(20,15,12,.78);border:1px solid rgba(231,189,134,.18);backdrop-filter:blur(12px);pointer-events:auto}
 .modes button{padding:7px 12px;border-radius:8px;font-size:11.5px;color:#b8a48d;white-space:nowrap;transition:.18s}
@@ -166,15 +155,9 @@ body.labels-off #labels,body.labels-off #leaders{opacity:0;pointer-events:none}
 <div id="ui">
   <header class="topbar">
     <div class="brand">
-      <h1><b>麦哲伦号</b><span>金星探测器</span><button class="brand-tag" id="brandTag" title="查看模型来源与资料说明">资料来源</button></h1>
+      <h1><b>麦哲伦号</b><span>金星探测器</span></h1>
       <p>美国航天局官方模型 · 互动结构教学</p>
       <a class="backProbe" href="probe.html" title="返回行星探测器教学页">← 返回行星探测器</a>
-      <div class="brand-pop" id="brandPop">
-        <h3>模型与资料说明</h3>
-        <p>三维模型来自美国航天局科学网「三维资源」中的麦哲伦号条目，文件发布于 2025 年 4 月 9 日，大小约 3.01 兆字节；署名：美国航天局／布莱恩·库曼奇克，美国航天局／克里斯蒂安·洛佩兹。</p>
-        <div>任务事实依据美国航天局麦哲伦号任务页；中文内容为教学整理。模型结构标注与拆解为教学示意，非工程图纸。</div>
-        <div style="margin-top:8px"><a href="https://science.nasa.gov/3d-resources/magellan/" target="_blank" rel="noopener">打开官方三维资源页</a></div>
-      </div>
     </div>
     <nav class="modes" id="modes">
       <button class="on" data-mode="structure">结构解剖</button>
@@ -418,8 +401,6 @@ function bindUI(){
   $('#btnRotate').addEventListener('click',()=>{state.rotating=!state.rotating;controls.autoRotate=state.rotating;$('#btnRotate').classList.toggle('on',state.rotating);});
   $('#btnLabels').addEventListener('click',()=>{state.labels=!state.labels;document.body.classList.toggle('labels-off',!state.labels);$('#btnLabels').classList.toggle('on',state.labels);});
   $('#btnReset').addEventListener('click',()=>{flyTo(overviewView());toast('视角已复位');});
-  $('#brandTag').addEventListener('click',e=>{e.stopPropagation();$('#brandPop').classList.toggle('show');});
-  document.addEventListener('click',e=>{if(!e.target.closest('.brand'))$('#brandPop').classList.remove('show');});
   $('#panelClose').addEventListener('click',()=>{$('#panel').classList.remove('show-mobile');});
   $('#explodeRange').addEventListener('input',e=>setExplode(+e.target.value/100));
   $('#explodeReset').addEventListener('click',()=>{setExplode(0);toast('结构已合拢');});
